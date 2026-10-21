@@ -16,9 +16,20 @@ def create_app(config_class=Config):
 
     Path(app.instance_path).mkdir(parents=True, exist_ok=True)
 
+    # Import model definitions to register the Flask-Login user loader and database tables.
+    from app.models import User as _User
+
     db.init_app(app)
     migrate.init_app(app, db)
     login_manager.init_app(app)
+    login_manager.login_view = "login.index"
+    login_manager.login_message = "Please sign in to view this page."
     csrf.init_app(app)
+
+    from app.routes.main import main_bp
+    from app.routes.login import login_bp
+
+    app.register_blueprint(main_bp)
+    app.register_blueprint(login_bp)
 
     return app

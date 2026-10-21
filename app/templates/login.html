@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles/login.css') }}">
+    <title>StandBy. - Login</title>
+</head>
+<body>
+    
+    <nav>
+        <div class="logo-container">
+            <img src="../static/images/cogligts.png" alt="">
+        </div>
+    </nav>
+
+    <div class="wrapper">
+        <form method="post">
+            <h1>Login</h1>
+            <div class="input-bx">
+                {{ form.hidden_tag() }}
+                {{ form.member_id(class="wtfinput") }}
+            </div>
+            <div class="input-bx">
+                {{ form.password(class="wtfinput") }}
+            </div>
+            <div class="forgot-bx">
+                <a href="#">Forgot password</a>
+            </div>
+            {{ form.submit(class="login-btn") }}
+        </form>
+    </div>
+
+</body>
+</html>
