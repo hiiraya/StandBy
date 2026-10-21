@@ -7,14 +7,18 @@
     <title>StandBy. - Login</title>
 </head>
 <body>
-    
-    <nav>
-        <div class="logo-container">
-            <img src="../static/images/cogligts.png" alt="">
-        </div>
-    </nav>
+    <div class="page-vignette"></div>
+
+    <div class="toast-container" aria-live="polite" aria-atomic="true">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <p class="toast {{ category }}" role="alert">{{ message }}</p>
+            {% endfor %}
+        {% endwith %}
+    </div>
 
     <div class="wrapper">
+         <img src="../static/images/cogligts.png" alt="COG-Lights Logo">
         <form method="post">
             <h1>Login</h1>
             <div class="input-bx">
@@ -25,11 +29,17 @@
                 {{ form.password(class="wtfinput") }}
             </div>
             <div class="forgot-bx">
-                <a href="#">Forgot password</a>
+                <span>Forgot your password? Contact a site administrator.</span>
             </div>
             {{ form.submit(class="login-btn") }}
         </form>
     </div>
 
+    <footer class="site-footer">
+        <img src="../static/images/logo.png" alt="StandBy. Logo">
+        <p>&copy; 2026 StandBy. All rights reserved</p>
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/login.js') }}"></script>
 </body>
 </html>

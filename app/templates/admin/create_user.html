@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StandBy. - Create account</title>
+</head>
+<body>
+    <main>
+        <h1>Create user account</h1>
+        <p><a href="{{ url_for('main.index') }}">Back to dashboard</a></p>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <p role="alert">{{ message }}</p>
+            {% endfor %}
+        {% endwith %}
+
+        <form method="post">
+            {{ form.hidden_tag() }}
+            {% for field in [form.member_id, form.firstname, form.lastname, form.email, form.password] %}
+                <p>
+                    {{ field.label }}
+                    {{ field() }}
+                    {% for error in field.errors %}<span role="alert">{{ error }}</span>{% endfor %}
+                </p>
+            {% endfor %}
+            <p>{{ form.is_admin() }} {{ form.is_admin.label }}</p>
+            {{ form.submit() }}
+        </form>
+    </main>
+</body>
+</html>

@@ -31,12 +31,20 @@ The development server is available at `http://127.0.0.1:5000`. The default data
 
 ## Database migrations
 
-Flask-Migrate is configured. After adding SQLAlchemy models, initialize migrations once, then generate and apply migrations as the schema changes:
+Flask-Migrate is configured. Apply the migrations included in the project with:
 
 ```powershell
-flask --app run.py db init
-flask --app run.py db migrate -m "Initial schema"
 flask --app run.py db upgrade
 ```
 
-Keep the generated `migrations/` directory in version control.
+For future model changes, generate and apply a migration with `flask --app run.py db migrate -m "Describe the change"` and `flask --app run.py db upgrade`. Keep the `migrations/` directory in version control.
+
+## Accounts
+
+There is no public registration page. After applying the database migration, create the first administrator from a terminal; the password is entered as a hidden prompt:
+
+```powershell
+flask --app run.py create-admin
+```
+
+Administrators can create accounts at `/admin/users/new` after signing in. Passwords are stored as hashes.

@@ -28,8 +28,11 @@ def create_app(config_class=Config):
 
     from app.routes.main import main_bp
     from app.routes.login import login_bp
+    from app.routes.admin import admin_bp, create_admin_command
 
     app.register_blueprint(main_bp)
     app.register_blueprint(login_bp)
+    app.register_blueprint(admin_bp)
+    app.cli.add_command(create_admin_command)
 
     return app
