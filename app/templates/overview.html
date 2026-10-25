@@ -37,18 +37,18 @@
     </aside>
 
     <main class="main">
-        <section class="stats-grid">
+        <article class="welcome-card">
+            <div class="welcome-text">
+                <p class="welcome-label">Welcome back</p>
+                <h1 class="welcome-name">{{ current_user.firstname or current_user.member_id }}</h1>
+            </div>
+            <blockquote class="verse">
+                <p class="verse-text">&ldquo;{{ verse.text }}&rdquo;</p>
+                <cite class="verse-ref">{{ verse.reference }}</cite>
+            </blockquote>
+        </article>
 
-            <article class="welcome-card">
-                <div class="welcome-text">
-                    <p class="welcome-label">Welcome back</p>
-                    <h1 class="welcome-name">{{ current_user.firstname or current_user.member_id }}</h1>
-                </div>
-                <blockquote class="verse">
-                    <p class="verse-text">&ldquo;{{ verse.text }}&rdquo;</p>
-                    <cite class="verse-ref">{{ verse.reference }}</cite>
-                </blockquote>
-            </article>
+        <section class="stats-grid">
 
             <article class="stat-card">
                 <div class="stat-head">

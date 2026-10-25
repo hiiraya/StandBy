@@ -127,10 +127,17 @@ body {
     padding: 30px;
 }
 
+/* Three equal cards that share the full width of the main area */
 .stats-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 20px;
+}
+
+@media (max-width: 860px) {
+    .stats-grid {
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    }
 }
 
 .stat-card {
@@ -216,13 +223,13 @@ body {
 }
 /* Welcome banner: full-width row above the stat cards */
 .welcome-card {
-    grid-column: 1 / -1;
     display: flex;
     align-items: center;
     justify-content: space-between;
     flex-wrap: wrap;
     gap: 24px;
     padding: 26px 28px;
+    margin-bottom: 20px;
     border: 1px solid rgba(255, 255, 255, 0.12);
     border-radius: 16px;
     color: white;
