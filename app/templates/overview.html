@@ -45,8 +45,16 @@
                     <img src="{{ url_for('static', filename='images/Icons/users.svg') }}" class="stat-icon" alt="">
                 </div>
                 <div class="stat-value">{{ checked_in }}<span class="stat-total">/{{ crew_total }}</span></div>
-                <progress class="progress" value="{{ checked_in }}" max="{{ crew_total }}"></progress>
-                <p class="stat-note">{{ checked_in }} crew currently on board</p>
+                <progress class="progress" value="{{ checked_in }}" max="{{ crew_total or 1 }}"></progress>
+                <p class="stat-note">
+                    {%- if crew_total == 0 -%}
+                        No crew accounts yet
+                    {%- elif checked_in == 0 -%}
+                        No one on board yet
+                    {%- else -%}
+                        {{ checked_in }} crew currently on board
+                    {%- endif -%}
+                </p>
             </article>
 
             <article class="stat-card">
@@ -55,8 +63,14 @@
                     <img src="{{ url_for('static', filename='images/Icons/scroll.svg') }}" class="stat-icon" alt="">
                 </div>
                 <div class="stat-value">{{ tasks_done }}<span class="stat-total">/{{ tasks_total }}</span></div>
-                <progress class="progress" value="{{ tasks_done }}" max="{{ tasks_total }}"></progress>
-                <p class="stat-note">{{ tasks_total - tasks_done }} sign-offs pending</p>
+                <progress class="progress" value="{{ tasks_done }}" max="{{ tasks_total or 1 }}"></progress>
+                <p class="stat-note">
+                    {%- if tasks_total == 0 -%}
+                        No checklist items yet
+                    {%- else -%}
+                        {{ tasks_total - tasks_done }} sign-offs pending
+                    {%- endif -%}
+                </p>
             </article>
 
             <article class="stat-card">
@@ -65,8 +79,16 @@
                     <img src="{{ url_for('static', filename='images/Icons/shelving-unit.svg') }}" class="stat-icon" alt="">
                 </div>
                 <div class="stat-value">{{ gear_out }}<span class="stat-total"> checked out</span></div>
-                <progress class="progress warn" value="{{ gear_issues }}" max="{{ gear_total }}"></progress>
-                <p class="stat-note">{{ gear_issues }} item(s) flagged</p>
+                <progress class="progress warn" value="{{ gear_issues }}" max="{{ gear_total or 1 }}"></progress>
+                <p class="stat-note">
+                    {%- if gear_total == 0 -%}
+                        No gear recorded yet
+                    {%- elif gear_issues == 0 -%}
+                        No items flagged
+                    {%- else -%}
+                        {{ gear_issues }} item(s) flagged
+                    {%- endif -%}
+                </p>
             </article>
 
             <article class="stat-card">

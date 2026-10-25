@@ -17,7 +17,13 @@ def create_app(config_class=Config):
     Path(app.instance_path).mkdir(parents=True, exist_ok=True)
 
     # Import model definitions to register the Flask-Login user loader and database tables.
-    from app.models import Equipment as _Equipment, User as _User
+    from app.models import (  # noqa: F401
+        Attendance,
+        ChecklistItem,
+        Equipment,
+        ScheduleCue,
+        User,
+    )
 
     db.init_app(app)
     migrate.init_app(app, db)
@@ -29,11 +35,13 @@ def create_app(config_class=Config):
     from app.routes.main import main_bp
     from app.routes.login import login_bp
     from app.routes.admin import admin_bp, create_admin_command
+    from app.cli import seed_demo_command
 
     app.register_blueprint(main_bp)
     app.register_blueprint(login_bp)
     app.register_blueprint(admin_bp)
     app.cli.add_command(create_admin_command)
+    app.cli.add_command(seed_demo_command)
 
     @app.before_request
     def require_login():

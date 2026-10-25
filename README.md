@@ -39,6 +39,34 @@ flask --app run.py db upgrade
 
 For future model changes, generate and apply a migration with `flask --app run.py db migrate -m "Describe the change"` and `flask --app run.py db upgrade`. Keep the `migrations/` directory in version control.
 
+## Demo data
+
+To fill a fresh database with sample crew accounts, attendance, checklist items,
+equipment, and schedule cues (useful for working on the dashboard), run:
+
+```powershell
+flask --app run.py seed-demo
+```
+
+The command refuses to run against a database that already has data unless you
+pass `--force`, which only tops up tables that are still empty. It creates the
+demo accounts listed below; sign in with `SB-001` / `standby123`.
+
+## Overview dashboard
+
+The overview page reads every card from the database on each request:
+
+| Card | Source |
+| --- | --- |
+| Crew Check-In | `attendance` rows without a `checked_out_at`, over the `user` total |
+| Pre-Show Checklist | `checklist_item` rows marked done, over the item total |
+| Gear Registry | summed `equipment.quantity` for `Checked Out`, plus items flagged `Maintenance` or `Missing` |
+| Next Cue | the soonest `schedule_cue.starts_at` at or after now, shown as a T-minus countdown |
+
+Timestamps are stored as naive UTC. If the cue card shows `--:--` /
+"No cue scheduled", there are no upcoming cues; if a card shows `0/0`, its table
+is empty.
+
 ## Accounts
 
 There is no public registration page. After applying the database migration, create the first administrator from a terminal; the password is entered as a hidden prompt:
