@@ -70,20 +70,31 @@ Timestamps are stored as naive UTC. If a card shows `0/0`, its table is empty.
 
 ## Loading screen
 
-Every page renders a full-screen overlay (`.page-loader` in
-`app/static/styles/loader.css`) as the first element inside `<body>`, so it covers
-the page from the first paint. `app/static/js/loader.js` fades it out once the
-`load` event fires, holding it for at least 700ms so fast pages don't flash.
+`app/static/styles/loader.css` and `app/static/js/loader.js` provide three
+distinct loading states:
 
-The same overlay reappears during page transitions:
+| Situation | What the user sees |
+| --- | --- |
+| Hard page load, back/forward, non-dashboard links, form submits | Full-screen overlay with the wordmark and a cyan sweep (minimum 700ms) |
+| Moving between dashboard pages (sidebar links, browser back/forward) | A spinner inside `<main>` only; the sidebar stays put |
+| Signing in | Full-screen overlay only after the credentials are accepted |
 
-- clicking an internal link shows it with the default "Loading workspace" label
-- submitting a form shows it with the form's `data-loader-message`, e.g. the login
-  form says "Signing you in…"
+**Dashboard navigation is soft.** Internal links fetch the next page and replace
+only `<main>`, so the page never reloads. The sidebar highlight, `<title>`, and
+history entry update to match. If the session has expired the response has no
+`<main>`, and the script falls back to a normal navigation instead of swapping in
+a broken page.
 
-Add `data-loader-message="..."` to any link or form to customise the text. A
-15-second safety timeout hides the overlay if a navigation never happens, and
-`prefers-reduced-motion` swaps the sweep animation for a static bar.
+**The login form posts through `fetch`** (`forms[data-ajax]`). A rejected
+sign-in returns 200 with a flash message rather than a redirect, so the script
+swaps the error toast in place: the page does not reload, the overlay never
+appears, and the typed values stay in the fields. Only an accepted sign-in (a
+redirect response) shows the overlay and navigates; it flags the next page so the
+overlay does not flash twice.
+
+Add `data-loader-message="..."` to any link or form to customise the overlay
+label. A 15-second safety timeout hides the overlay if a navigation never
+happens, and `prefers-reduced-motion` swaps the sweep for a static bar.
 
 ## Design tokens
 

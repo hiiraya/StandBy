@@ -119,6 +119,13 @@ body{
     scale: .95;
 }
 
+.wrapper .login-btn:disabled {
+    cursor: progress;
+    opacity: 0.75;
+    transform: none;
+    box-shadow: 0 0 10px rgba(0, 0, 0, .5);
+}
+
 .site-footer {
     background: transparent;
     backdrop-filter: blur(5px);

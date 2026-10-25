@@ -16,6 +16,15 @@
             <p class="page-loader__label" data-loader-label>Loading workspace</p>
         </div>
     </div>
+    <script>
+        // Hide the overlay before first paint when a fetch-based flow already showed it.
+        try {
+            if (sessionStorage.getItem("standby:skip-page-loader") === "1") {
+                sessionStorage.removeItem("standby:skip-page-loader");
+                document.currentScript.previousElementSibling.classList.add("page-loader--instant", "is-hidden");
+            }
+        } catch (error) { /* storage unavailable */ }
+    </script>
     <div class="page-vignette"></div>
 
     <div class="toast-container" aria-live="polite" aria-atomic="true">
@@ -28,7 +37,7 @@
 
     <div class="wrapper">
         <!-- <img src="../static/images/cogligts.png" alt="COG-Lights Logo"> -->
-        <form method="post" data-loader-message="Signing you in&hellip;">
+        <form method="post" data-ajax data-loader-message="Signing you in&hellip;">
             <h1>Login</h1>
             <div class="input-bx">
                 {{ form.hidden_tag() }}
