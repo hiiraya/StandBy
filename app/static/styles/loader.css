@@ -1,0 +1,99 @@
+/*
+ * Full-screen loading overlay.
+ * Markup lives directly after <body> so it paints on the first frame, before
+ * the page content. loader.js removes it once the page has finished loading.
+ */
+
+.page-loader {
+    position: fixed;
+    inset: 0;
+    z-index: 100000;                 /* above the footer, vignette and toasts */
+    display: grid;
+    place-items: center;
+    background: var(--neutral);
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.4s ease, visibility 0.4s ease;
+}
+
+.page-loader.is-hidden {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+/* Stop the page scrolling behind the overlay until it is dismissed */
+body:has(> .page-loader:not(.is-hidden)) {
+    overflow: hidden;
+}
+
+.page-loader__inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    width: min(240px, 60vw);
+}
+
+.page-loader__logo {
+    width: 156px;
+    height: auto;
+    animation: loader-breathe 2.4s ease-in-out infinite;
+}
+
+.page-loader__track {
+    position: relative;
+    width: 100%;
+    height: 3px;
+    border-radius: 999px;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.12);
+}
+
+.page-loader__bar {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 40%;
+    border-radius: 999px;
+    background: var(--primary);
+    box-shadow: 0 0 14px var(--primary-glow);
+    animation: loader-sweep 1.15s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+}
+
+.page-loader__label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    text-align: center;
+}
+
+@keyframes loader-sweep {
+    0%   { transform: translateX(-110%); }
+    100% { transform: translateX(260%); }
+}
+
+@keyframes loader-breathe {
+    0%, 100% { opacity: 1; }
+    50%      { opacity: 0.55; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .page-loader,
+    .page-loader.is-hidden {
+        transition: none;
+    }
+
+    .page-loader__logo {
+        animation: none;
+    }
+
+    .page-loader__bar {
+        width: 100%;
+        opacity: 0.85;
+        animation: none;
+    }
+}

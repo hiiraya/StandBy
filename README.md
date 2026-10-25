@@ -68,6 +68,23 @@ Below that, every card is read from the database on each request:
 
 Timestamps are stored as naive UTC. If a card shows `0/0`, its table is empty.
 
+## Loading screen
+
+Every page renders a full-screen overlay (`.page-loader` in
+`app/static/styles/loader.css`) as the first element inside `<body>`, so it covers
+the page from the first paint. `app/static/js/loader.js` fades it out once the
+`load` event fires, holding it for at least 700ms so fast pages don't flash.
+
+The same overlay reappears during page transitions:
+
+- clicking an internal link shows it with the default "Loading workspace" label
+- submitting a form shows it with the form's `data-loader-message`, e.g. the login
+  form says "Signing you in…"
+
+Add `data-loader-message="..."` to any link or form to customise the text. A
+15-second safety timeout hides the overlay if a navigation never happens, and
+`prefers-reduced-motion` swaps the sweep animation for a static bar.
+
 ## Design tokens
 
 Colours and surfaces come from `app/static/styles/palette.css`, which every

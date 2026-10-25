@@ -4,10 +4,18 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" href="{{ url_for('static', filename='styles/palette.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles/loader.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='styles/login.css') }}">
     <title>StandBy. - Login</title>
 </head>
 <body>
+    <div class="page-loader" data-loader role="status" aria-live="polite" aria-label="Loading">
+        <div class="page-loader__inner">
+            <img class="page-loader__logo" src="{{ url_for('static', filename='images/logo.png') }}" alt="StandBy.">
+            <div class="page-loader__track" aria-hidden="true"><span class="page-loader__bar"></span></div>
+            <p class="page-loader__label" data-loader-label>Loading workspace</p>
+        </div>
+    </div>
     <div class="page-vignette"></div>
 
     <div class="toast-container" aria-live="polite" aria-atomic="true">
@@ -20,7 +28,7 @@
 
     <div class="wrapper">
         <!-- <img src="../static/images/cogligts.png" alt="COG-Lights Logo"> -->
-        <form method="post">
+        <form method="post" data-loader-message="Signing you in&hellip;">
             <h1>Login</h1>
             <div class="input-bx">
                 {{ form.hidden_tag() }}
@@ -42,5 +50,6 @@
     </footer>
 
     <script src="{{ url_for('static', filename='js/login.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/loader.js') }}"></script>
 </body>
 </html>
