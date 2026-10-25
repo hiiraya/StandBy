@@ -1,0 +1,40 @@
+/*
+ * StandBy design tokens
+ * ---------------------
+ * Palette:  Primary #00E5FF   Secondary #FF3366   Tertiary #FF9900   Neutral #0B0D14
+ * Typeface: Plus Jakarta Sans
+ *
+ * Load this file before dashboard.css / login.css. Components should reference
+ * these tokens instead of literal colours.
+ */
+
+:root {
+    /* Brand */
+    --primary: #00e5ff;
+    --secondary: #ff3366;
+    --tertiary: #ff9900;
+    --neutral: #0b0d14;
+
+    /* Surfaces, all derived from the neutral base */
+    --bg-app: var(--neutral);
+    --bg-sidebar: #07080f;
+    --bg-card: rgba(255, 255, 255, 0.04);
+    --bg-inner: rgba(255, 255, 255, 0.08);
+    --bg-hover: rgba(255, 255, 255, 0.06);
+
+    /* Lines */
+    --line: rgba(255, 255, 255, 0.10);
+    --line-strong: rgba(255, 255, 255, 0.14);
+
+    /* Text */
+    --ink: #e9ecf5;
+    --ink-muted: #8a90a6;
+    --on-primary: #04131a;
+
+    /* Tints and glows */
+    --primary-soft: rgba(0, 229, 255, 0.16);
+    --primary-halo: rgba(0, 229, 255, 0.22);
+    --primary-glow: rgba(0, 229, 255, 0.35);
+    --secondary-soft: rgba(255, 51, 102, 0.16);
+    --tertiary-soft: rgba(255, 153, 0, 0.16);
+}

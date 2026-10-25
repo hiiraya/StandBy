@@ -68,6 +68,26 @@ Below that, every card is read from the database on each request:
 
 Timestamps are stored as naive UTC. If a card shows `0/0`, its table is empty.
 
+## Design tokens
+
+Colours and surfaces come from `app/static/styles/palette.css`, which every
+template loads before its page stylesheet. Reference the tokens rather than
+literal hex values when adding styles.
+
+| Token | Value | Used for |
+| --- | --- | --- |
+| `--primary` | `#00E5FF` | active nav item, progress bars, focus rings, login button |
+| `--secondary` | `#FF3366` | flagged gear, error toasts |
+| `--tertiary` | `#FF9900` | warning toasts |
+| `--neutral` | `#0B0D14` | page background |
+| `--bg-sidebar` | `#07080F` | sidebar (a shade below neutral) |
+| `--bg-card` | `white 4%` | cards and banner |
+| `--ink` / `--ink-muted` | `#E9ECF5` / `#8A90A6` | body and secondary text |
+
+Surface tints are derived with `rgba()` over the neutral base, so cards and
+dividers read correctly on any dark backdrop. Typography is Plus Jakarta Sans
+throughout.
+
 ## Accounts
 
 There is no public registration page. After applying the database migration, create the first administrator from a terminal; the password is entered as a hidden prompt:
