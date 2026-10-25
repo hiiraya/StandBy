@@ -1,8 +1,8 @@
 from pathlib import Path
 
 from dotenv import load_dotenv
-from flask import Flask
-from flask_migrate import Migrate
+from flask import Flask, request
+from flask_login import current_user
 
 load_dotenv()
 
@@ -17,7 +17,7 @@ def create_app(config_class=Config):
     Path(app.instance_path).mkdir(parents=True, exist_ok=True)
 
     # Import model definitions to register the Flask-Login user loader and database tables.
-    from app.models import User as _User
+    from app.models import Equipment as _Equipment, User as _User
 
     db.init_app(app)
     migrate.init_app(app, db)
@@ -34,5 +34,16 @@ def create_app(config_class=Config):
     app.register_blueprint(login_bp)
     app.register_blueprint(admin_bp)
     app.cli.add_command(create_admin_command)
+
+    @app.before_request
+    def require_login():
+        if current_user.is_authenticated:
+            return None
+
+        endpoint = request.endpoint
+        if endpoint is None or endpoint == "static" or endpoint.startswith("login."):
+            return None
+
+        return login_manager.unauthorized()
 
     return app

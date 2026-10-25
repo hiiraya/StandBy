@@ -46,7 +46,7 @@ def create_user():
                 lastname=form.lastname.data.strip(),
                 email=email,
                 password_hash=generate_password_hash(form.password.data),
-            is_admin=form.is_admin.data,
+                is_admin=form.is_admin.data,
             )
             db.session.add(user)
             db.session.commit()
@@ -67,7 +67,7 @@ def create_admin_command():
         lastname = click.prompt("Last name").strip()
         email = click.prompt("Email").strip().lower()
         password = click.prompt(
-            "Password (at least 8 characters)", hide_input=True, confirmation_prompt=True
+            "Password (at least 8 characters)", confirmation_prompt=True
         )
 
         if len(password) < 8:

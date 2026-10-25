@@ -18,7 +18,7 @@
     </div>
 
     <div class="wrapper">
-         <img src="../static/images/cogligts.png" alt="COG-Lights Logo">
+        <!-- <img src="../static/images/cogligts.png" alt="COG-Lights Logo"> -->
         <form method="post">
             <h1>Login</h1>
             <div class="input-bx">
@@ -29,14 +29,14 @@
                 {{ form.password(class="wtfinput") }}
             </div>
             <div class="forgot-bx">
-                <span>Forgot your password? Contact a site administrator.</span>
+                <a href="#">Forgot Password</a>
             </div>
             {{ form.submit(class="login-btn") }}
         </form>
     </div>
 
     <footer class="site-footer">
-        <img src="../static/images/logo.png" alt="StandBy. Logo">
+        <img src="{{ url_for('static', filename='images/logo.png') }}" alt="StandBy. Logo">
         <p>&copy; 2026 StandBy. All rights reserved</p>
     </footer>
 

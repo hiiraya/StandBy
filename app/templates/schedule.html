@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles/dashboard.css') }}">
+    <title>StandBy. - Dashboard</title>
+</head>
+<body>
+    
+    <div class="layout">
+    <aside class="sidebar">
+        <div class="logo">
+            StandBy.
+        </div>
+
+        <p class="nav-label">Operations</p>
+        <nav>
+            <ul>
+                <li><a href="{{ url_for('main.overview') }}"><img src="{{ url_for('static', filename='images/Icons/square-kanban.svg') }}" class = "icons">Overview</a></li>
+                <li><a href="{{ url_for('main.members') }}"><img src="{{ url_for('static', filename='images/Icons/users.svg') }}" class = "icons">Members</a></li>
+                <li><a href="{{ url_for('main.inventory') }}"><img src="{{ url_for('static', filename='images/Icons/shelving-unit.svg') }}" class = "icons">Inventory</a></li>
+                <li><a href="{{ url_for('main.schedule') }}" class="active"><img src="{{ url_for('static', filename='images/Icons/calendar-plus.svg') }}" class = "icons">Schedule</a></li>
+                <li><a href="{{ url_for('main.attendance') }}"><img src="{{ url_for('static', filename='images/Icons/square-check.svg') }}" class = "icons">Attendance</a></li>
+                <li><a href="{{ url_for('main.checklist') }}"><img src="{{ url_for('static', filename='images/Icons/scroll.svg') }}" class = "icons">Checklist</a></li>
+            </ul>
+        </nav>
+
+        <p class="nav-label">Personal</p>
+        <nav>
+            <ul>
+                <li><a href="#">My Schedule</a></li>
+                <li><a href="#">Check-In Pass</a></li>
+                <li><a href="#">My Data &amp; Docs</a></li>
+            </ul>
+        </nav>
+    </aside>
+
+  <main class="main"></main>
+    </div>
+
+</body>
+</html>

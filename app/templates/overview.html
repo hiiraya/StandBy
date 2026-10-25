@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles/dashboard.css') }}">
+    <title>StandBy. - Dashboard</title>
+</head>
+<body>
+    
+    <div class="layout">
+    <aside class="sidebar">
+        <div class="logo">
+            StandBy.
+        </div>
+
+        <p class="nav-label">Operations</p>
+        <nav>
+            <ul>
+                <li><a href="{{ url_for('main.overview') }}" class="active"><img src="{{ url_for('static', filename='images/Icons/square-kanban.svg') }}" class = "icons">Overview</a></li>
+                <li><a href="{{ url_for('main.members') }}"><img src="{{ url_for('static', filename='images/Icons/users.svg') }}" class = "icons">Members</a></li>
+                <li><a href="{{ url_for('main.inventory') }}"><img src="{{ url_for('static', filename='images/Icons/shelving-unit.svg') }}" class = "icons">Inventory</a></li>
+                <li><a href="{{ url_for('main.schedule') }}"><img src="{{ url_for('static', filename='images/Icons/calendar-plus.svg') }}" class = "icons">Schedule</a></li>
+                <li><a href="{{ url_for('main.attendance') }}"><img src="{{ url_for('static', filename='images/Icons/square-check.svg') }}" class = "icons">Attendance</a></li>
+                <li><a href="{{ url_for('main.checklist') }}"><img src="{{ url_for('static', filename='images/Icons/scroll.svg') }}" class = "icons">Checklist</a></li>
+            </ul>
+        </nav>
+
+        <p class="nav-label">Personal</p>
+        <nav>
+            <ul>
+                <li><a href="#">My Schedule</a></li>
+                <li><a href="#">Check-In Pass</a></li>
+                <li><a href="#">My Data &amp; Docs</a></li>
+            </ul>
+        </nav>
+    </aside>
+
+    <main class="main">
+        <section class="stats-grid">
+
+            <article class="stat-card">
+                <div class="stat-head">
+                    <span class="stat-label">Crew Check-In</span>
+                    <img src="{{ url_for('static', filename='images/Icons/users.svg') }}" class="stat-icon" alt="">
+                </div>
+                <div class="stat-value">{{ checked_in }}<span class="stat-total">/{{ crew_total }}</span></div>
+                <progress class="progress" value="{{ checked_in }}" max="{{ crew_total }}"></progress>
+                <p class="stat-note">{{ checked_in }} crew currently on board</p>
+            </article>
+
+            <article class="stat-card">
+                <div class="stat-head">
+                    <span class="stat-label">Pre-Show Checklist</span>
+                    <img src="{{ url_for('static', filename='images/Icons/scroll.svg') }}" class="stat-icon" alt="">
+                </div>
+                <div class="stat-value">{{ tasks_done }}<span class="stat-total">/{{ tasks_total }}</span></div>
+                <progress class="progress" value="{{ tasks_done }}" max="{{ tasks_total }}"></progress>
+                <p class="stat-note">{{ tasks_total - tasks_done }} sign-offs pending</p>
+            </article>
+
+            <article class="stat-card">
+                <div class="stat-head">
+                    <span class="stat-label">Gear Registry</span>
+                    <img src="{{ url_for('static', filename='images/Icons/shelving-unit.svg') }}" class="stat-icon" alt="">
+                </div>
+                <div class="stat-value">{{ gear_out }}<span class="stat-total"> checked out</span></div>
+                <progress class="progress warn" value="{{ gear_issues }}" max="{{ gear_total }}"></progress>
+                <p class="stat-note">{{ gear_issues }} item(s) flagged</p>
+            </article>
+
+            <article class="stat-card">
+                <div class="stat-head">
+                    <span class="stat-label">Next Cue</span>
+                    <img src="{{ url_for('static', filename='images/Icons/calendar-plus.svg') }}" class="stat-icon" alt="">
+                </div>
+                <div class="stat-value">{{ next_time }}</div>
+                <p class="stat-note">{{ next_cue }}</p>
+            </article>
+
+        </section>
+    </main>
+    </div>
+
+</body>
+</html>

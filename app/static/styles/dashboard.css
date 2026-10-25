@@ -1,0 +1,216 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&display=swap');
+* {
+   margin: 0;
+   padding: 0;
+   box-sizing: border-box;
+   font-family: "Plus Jakarta Sans", sans-serif;
+}
+
+
+:root {
+    --background-color: #191B23;
+    --sidebar-color: #12141b;      /* darker than the page, like your screenshot */
+    --border-color: rgba(255, 255, 255, 0.08);
+    --text-muted: #8b90a3;
+    --text-color: #e4e6ef;
+    --cyan: #22d3ee;
+}
+
+html{
+    scrollbar-width: thin;
+    scrollbar-color: var(--sidebar-color) var(--border-color);
+}
+
+body {
+    background: var(--background-color);
+}
+
+.sidebar {
+    width: 240px;
+    height: 100vh;
+    position: sticky;              /* stays put while the main area scrolls */
+    top: 0;
+    overflow-y: auto;
+    background: var(--sidebar-color);
+    border-right: 1px solid var(--border-color);
+    padding: 24px 14px;
+}
+
+.sidebar .icons {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;             
+    filter: invert(1);
+}
+
+.sidebar a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+/* Logo */
+.logo {
+    font-size: 1.3rem;
+    font-weight: 800;
+    color: #fff;
+    padding: 0 12px 20px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.logo span {
+    display: block;
+    font-size: 0.65rem;
+    font-weight: 500;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-top: 2px;
+}
+
+/* Section labels */
+.nav-label {
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    padding: 0 12px;
+    margin: 20px 0 8px;
+}
+
+/* Links */
+.sidebar ul {
+    list-style: none;
+}
+
+.sidebar li {
+    margin-bottom: 4px;
+}
+
+.sidebar a {
+    display: flex;              /* was block */
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    color: var(--text-color);
+    text-decoration: none;
+    transition: background 0.2s, color 0.2s;
+}
+
+
+.sidebar a:hover {
+    background: rgba(255, 255, 255, 0.06);
+}
+
+/* Active item: cyan with a glow */
+.sidebar a.active {
+    background: var(--cyan);
+    color: #0b1220;
+    font-weight: 700;
+    box-shadow: 0 0 16px rgba(34, 211, 238, 0.35);
+}
+
+.sidebar a.active .icons {
+    filter: none;   /* back to the icon's original dark color */
+}
+
+.layout {
+    display: flex;
+    min-height: 100vh;
+}
+
+.main {
+    flex: 1;
+    padding: 30px;
+}
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 20px;
+}
+
+.stat-card {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 16px;
+    padding: 20px;
+    color: white;
+}
+
+.stat-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+}
+
+.stat-label {
+    font-size: 12px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    opacity: 0.7;
+}
+
+.stat-icon {
+    width: 20px;
+    height: 20px;
+    padding: 6px;
+    box-sizing: content-box;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.08);
+    filter: invert(1);
+}
+
+.stat-value {
+    font-size: 40px;
+    font-weight: 700;
+    margin-bottom: 12px;
+}
+
+.stat-total {
+    font-size: 16px;
+    font-weight: 400;
+    opacity: 0.6;
+}
+
+.stat-note {
+    font-size: 13px;
+    opacity: 0.7;
+}
+
+/* Progress bars */
+.progress {
+    -webkit-appearance: none;
+    appearance: none;
+    display: block;
+    width: 100%;
+    height: 6px;
+    border: none;
+    border-radius: 999px;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.1);
+    margin-bottom: 10px;
+}
+
+.progress::-webkit-progress-bar {
+    background: rgba(255, 255, 255, 0.1);
+}
+.progress::-webkit-progress-value {
+    background: #00d4ff;
+    border-radius: 999px;
+}
+.progress.warn::-webkit-progress-value {
+    background: #ff3b5c;
+}
+
+.progress::-moz-progress-bar {
+    background: #00d4ff;
+    border-radius: 999px;
+}
+.progress.warn::-moz-progress-bar {
+    background: #ff3b5c;
+}

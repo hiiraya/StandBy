@@ -1,10 +1,9 @@
-@import url('https://fonts.googleapis.com/css2?family=Cascadia+Mono:ital,wght@0,200..700;1,200..700&family=Libertinus+Mono&family=Space+Mono:ital,wght@0,400;0,700;1,400;1,700&display=swap');
-
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&display=swap');
 * {
    margin: 0;
    padding: 0;
    box-sizing: border-box;
-   font-family: "Cascadia Mono", sans-serif;
+   font-family: "Plus Jakarta Sans", sans-serif;
 }
 
 body{
@@ -13,10 +12,10 @@ body{
     justify-content: center;
     align-items: center;
     min-height: 100vh;
-    background-image: url("../images/background.jpg");
+    background-image:  linear-gradient(rgba(0, 0, 0, 0.2), rgba(0, 0, 0, 0.2)), url("../images/bgblyell-Picsart-AiImageEnhancer.jpeg");
     background-repeat: no-repeat;
     background-size: cover;
-    background-color: #f0f0f0;
+    background-color: #050505;
 }
 
 .page-vignette{
@@ -30,58 +29,55 @@ body{
     box-shadow: inset 0 0 150px rgba(0, 0, 0, 0.7);
 }
 
-.wrapper{
-    width: 450px;
+.wrapper {
+    width: clamp(400px, 32vw, 200px);   /* min, preferred, max */
     background: transparent;
-    border: 1px solid rgba(255, 255, 255, 0.25);
-    backdrop-filter: blur(25px) saturate(65%);
-    -webkit-backdrop-filter: blur(25px) saturate(65%);
+    backdrop-filter: blur(15px) ;
     color: white;
-    border-radius: 25px;
-    padding: 130px 30px;
-    box-shadow: 10px 25px 10px rgba(0, 0, 0, .5);
+    border-radius: 15px;
+    padding: clamp(40px, 7vh, 70px) clamp(20px, 2vw, 28px);
+    box-shadow: 10px 25px 20px rgba(0, 0, 0, .4);
 }
 
 .wrapper h1 {
-    font-size: 40px;
+    font-size: clamp(28px, 2.2vw, 36px);
     text-align: center;
 }
 
 .wrapper img {
     display: block;
-    width: 250px;      /* Adjust the image width */
-    height: auto;      /* Maintain aspect ratio */
-    margin: -45px auto 45px; /* Center the image */
+    width: clamp(160px, 14vw, 220px);
+    height: auto;
+    margin: -30px auto 30px;
 }
 
-.wrapper .input-bx{
+.wrapper .input-bx {
     width: 100%;
-    height: 50px;
-    margin: 30px 0px;
+    height: clamp(42px, 5vh, 50px);
+    margin: clamp(18px, 3vh, 30px) 0;
 }
 
 .wrapper .wtfinput {
     width: 100%;
-    height: 50px;
+    height: clamp(42px, 5vh, 50px);
     background: transparent;
-    border: none;
+    border: 1px solid rgba(255, 255, 255, .5);
     outline: none;
-    border: 2px solid rgba(255, 255, 255, .5);
-    border-radius: 40px;
-    font-size: 16px;
+    border-radius: 10px;
+    font-size: clamp(13px, 1vw, 16px);
     font-weight: bold;
     color: white;
-    padding: 20px 45px 20px 20px;
+    padding: 0 45px 0 18px;
 }
 
-.wrapper .wtfinput::placeholder {
+.wrapper .wtfinput::placeholder{
     color: white;
 }
 
 .wrapper .forgot-bx {
     text-align: center;
-    margin-bottom: 25px;
-    margin-top: -10px;
+    margin: clamp(14px, 2.5vh, 25px);
+    font-size: clamp(12px, 0.9vw, 14px);
 }
 
 .wrapper .forgot-bx a {
@@ -93,19 +89,19 @@ body{
     text-decoration: underline;
 }
 
-.wrapper .login-btn{
+.wrapper .login-btn {
     width: 100%;
-    height: 60px;
+    height: clamp(46px, 6vh, 60px);
+    font-size: clamp(18px, 1.5vw, 24px);
     background: white;
     border: none;
     outline: none;
-    border-radius: 40px;
+    border-radius: 10px;
     box-shadow: 0 0 10px rgba(0, 0, 0, .5);
     cursor: pointer;
-    font-size: 20px;
     color: black;
     font-weight: bolder;
-     transition: transform 0.3s ease, box-shadow 0.3s ease; 
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
 }
 
 .wrapper .login-btn:hover{
@@ -117,6 +113,8 @@ body{
 }
 
 .site-footer {
+    background: transparent;
+    backdrop-filter: blur(5px);
     position: fixed;
     bottom: 0;
     left: 0;
