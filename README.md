@@ -54,18 +54,19 @@ demo accounts listed below; sign in with `SB-001` / `standby123`.
 
 ## Overview dashboard
 
-The overview page reads every card from the database on each request:
+The overview page opens with a full-width welcome banner that greets the signed-in
+member by first name and shows a Bible verse. The verse text and reference live in
+the `VERSE` dictionary at the top of `app/routes/main.py`.
+
+Below that, every card is read from the database on each request:
 
 | Card | Source |
 | --- | --- |
 | Crew Check-In | `attendance` rows without a `checked_out_at`, over the `user` total |
 | Pre-Show Checklist | `checklist_item` rows marked done, over the item total |
 | Gear Registry | summed `equipment.quantity` for `Checked Out`, plus items flagged `Maintenance` or `Missing` |
-| Next Cue | the soonest `schedule_cue.starts_at` at or after now, shown as a T-minus countdown |
 
-Timestamps are stored as naive UTC. If the cue card shows `--:--` /
-"No cue scheduled", there are no upcoming cues; if a card shows `0/0`, its table
-is empty.
+Timestamps are stored as naive UTC. If a card shows `0/0`, its table is empty.
 
 ## Accounts
 

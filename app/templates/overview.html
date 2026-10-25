@@ -39,6 +39,17 @@
     <main class="main">
         <section class="stats-grid">
 
+            <article class="welcome-card">
+                <div class="welcome-text">
+                    <p class="welcome-label">Welcome back</p>
+                    <h1 class="welcome-name">{{ current_user.firstname or current_user.member_id }}</h1>
+                </div>
+                <blockquote class="verse">
+                    <p class="verse-text">&ldquo;{{ verse.text }}&rdquo;</p>
+                    <cite class="verse-ref">{{ verse.reference }}</cite>
+                </blockquote>
+            </article>
+
             <article class="stat-card">
                 <div class="stat-head">
                     <span class="stat-label">Crew Check-In</span>
@@ -89,15 +100,6 @@
                         {{ gear_issues }} item(s) flagged
                     {%- endif -%}
                 </p>
-            </article>
-
-            <article class="stat-card">
-                <div class="stat-head">
-                    <span class="stat-label">Next Cue</span>
-                    <img src="{{ url_for('static', filename='images/Icons/calendar-plus.svg') }}" class="stat-icon" alt="">
-                </div>
-                <div class="stat-value">{{ next_time }}</div>
-                <p class="stat-note">{{ next_cue }}</p>
             </article>
 
         </section>

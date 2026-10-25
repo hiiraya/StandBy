@@ -2,10 +2,15 @@ from flask import Blueprint, redirect, render_template, url_for
 from flask_login import current_user, login_required
 
 from app.extensions import db
-from app.models import Attendance, ChecklistItem, Equipment, ScheduleCue, User
-from app.utils import utcnow
+from app.models import Attendance, ChecklistItem, Equipment, User
 
 main_bp = Blueprint("main", __name__)
+
+# Shown on the overview welcome banner.
+VERSE = {
+    "text": "And God said, Let there be light: and there was light.",
+    "reference": "Genesis 1:3",
+}
 
 
 def _scalar(statement, default=0):
@@ -36,30 +41,6 @@ def _gear_totals():
     return checked_out, total, flagged
 
 
-def _next_cue(now):
-    """Return the soonest upcoming cue as (countdown label, title)."""
-    cue = db.session.scalar(
-        db.select(ScheduleCue)
-        .where(ScheduleCue.starts_at >= now)
-        .order_by(ScheduleCue.starts_at)
-        .limit(1)
-    )
-    if cue is None:
-        return "--:--", "No cue scheduled"
-
-    return _countdown(cue.starts_at - now), cue.title
-
-
-def _countdown(delta):
-    """Format a timedelta as a T-minus label, e.g. ``T-14:00`` or ``T-1d 02:30``."""
-    minutes = max(int(delta.total_seconds() // 60), 0)
-    days, remainder = divmod(minutes, 24 * 60)
-    hours, minutes = divmod(remainder, 60)
-    if days:
-        return f"T-{days}d {hours:02d}:{minutes:02d}"
-    return f"T-{hours:02d}:{minutes:02d}"
-
-
 @main_bp.route("/index")
 @login_required
 def index():
@@ -71,8 +52,6 @@ def index():
 @main_bp.route("/overview")
 @login_required
 def overview():
-    now = utcnow()
-
     crew_total = _scalar(db.select(db.func.count(User.id)))
     checked_in = _scalar(
         db.select(db.func.count(db.distinct(Attendance.user_id))).where(
@@ -88,7 +67,6 @@ def overview():
     )
 
     gear_out, gear_total, gear_issues = _gear_totals()
-    next_time, next_cue = _next_cue(now)
 
     return render_template(
         "overview.html",
@@ -99,8 +77,7 @@ def overview():
         gear_out=gear_out,
         gear_total=gear_total,
         gear_issues=gear_issues,
-        next_time=next_time,
-        next_cue=next_cue,
+        verse=VERSE,
     )
 
 
