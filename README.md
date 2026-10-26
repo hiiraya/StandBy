@@ -96,6 +96,37 @@ Add `data-loader-message="..."` to any link or form to customise the overlay
 label. A 15-second safety timeout hides the overlay if a navigation never
 happens, and `prefers-reduced-motion` swaps the sweep for a static bar.
 
+## Checklist
+
+`/checklist` is a working sign-off sheet, not a static page. Each submission
+records:
+
+| Field | Notes |
+| --- | --- |
+| Operator | Free text, pre-filled with the signed-in member's name |
+| Date | Native date picker, defaults to today |
+| Location | `Sanctuary` or `Satellite` |
+| Photo | Optional PNG/JPG, max 5 MB |
+| Items | Every ticked checklist row |
+
+Submitting creates a `checklist_report` row, links the ticked items through
+`checklist_report_item`, and resets each item's state to match the submission —
+so the overview's "Pre-Show Checklist" card always reflects the latest sign-off.
+The page also lists the eight most recent submissions with a link to the photo.
+
+Uploads are stored in `instance/uploads/checklist/` under a random name and are
+served through the login-protected route `/checklist/photo/<report_id>`, never
+straight from `/static`. Validation runs on both sides:
+
+- the browser checks the MIME type and 5 MB limit as soon as a file is picked
+- the server rejects anything whose extension or magic bytes aren't PNG/JPEG
+  (a text file renamed to `.png` is refused), enforces the 5 MB cap, and stores
+  the file under a `uuid4` name with `secure_filename` kept only for the
+  download name
+
+`MAX_CONTENT_LENGTH` (8 MB) caps the whole request; `MAX_UPLOAD_BYTES` (5 MB)
+caps the photo itself. Both live in `config.py`.
+
 ## Design tokens
 
 Colours and surfaces come from `app/static/styles/palette.css`, which every

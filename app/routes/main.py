@@ -1,8 +1,30 @@
-from flask import Blueprint, redirect, render_template, url_for
+import uuid
+from pathlib import Path
+
+from flask import (
+    Blueprint,
+    abort,
+    current_app,
+    flash,
+    redirect,
+    render_template,
+    request,
+    send_from_directory,
+    url_for,
+)
 from flask_login import current_user, login_required
+from werkzeug.utils import secure_filename
 
 from app.extensions import db
-from app.models import Attendance, ChecklistItem, Equipment, User
+from app.forms import ChecklistForm
+from app.models import (
+    Attendance,
+    ChecklistItem,
+    ChecklistReport,
+    Equipment,
+    User,
+)
+from app.utils import utcnow
 
 main_bp = Blueprint("main", __name__)
 
@@ -106,7 +128,155 @@ def attendance():
     return render_template("attendance.html")
 
 
-@main_bp.route("/checklist")
+# Magic bytes for the image types the checklist accepts.
+IMAGE_SIGNATURES = (
+    (b"\x89PNG\r\n\x1a\n", "png"),
+    (b"\xff\xd8\xff", "jpg"),
+)
+
+UPLOAD_SUBDIR = "uploads/checklist"
+
+
+def _checklist_upload_dir():
+    folder = Path(current_app.instance_path) / UPLOAD_SUBDIR
+    folder.mkdir(parents=True, exist_ok=True)
+    return folder
+
+
+def _looks_like_image(head):
+    return any(head.startswith(signature) for signature, _ in IMAGE_SIGNATURES)
+
+
+def _store_photo(photo):
+    """Save an uploaded PNG/JPG and return (stored name, original name).
+
+    Returns (None, None) when no file was supplied. Raises ValueError with a
+    user-facing message when the upload is not an acceptable image.
+    """
+    if photo is None or not photo.filename:
+        return None, None
+
+    original = secure_filename(photo.filename)
+    suffix = original.rsplit(".", 1)[-1].lower() if "." in original else ""
+    if suffix not in {"png", "jpg", "jpeg"}:
+        raise ValueError("Upload a PNG or JPG photo.")
+
+    head = photo.stream.read(8)
+    photo.stream.seek(0)
+    if not _looks_like_image(head):
+        raise ValueError("That file is not a PNG or JPG image.")
+
+    photo.stream.seek(0, 2)
+    size = photo.stream.tell()
+    photo.stream.seek(0)
+    if size > current_app.config["MAX_UPLOAD_BYTES"]:
+        limit_mb = current_app.config["MAX_UPLOAD_BYTES"] // (1024 * 1024)
+        raise ValueError(f"That photo is larger than {limit_mb} MB.")
+
+    stored = f"{uuid.uuid4().hex}.{suffix}"
+    photo.save(_checklist_upload_dir() / stored)
+    return stored, original
+
+
+def _checked_item_ids():
+    ids = []
+    for raw in request.form.getlist("items"):
+        try:
+            ids.append(int(raw))
+        except (TypeError, ValueError):
+            continue
+    if not ids:
+        return []
+    return list(
+        db.session.scalars(
+            db.select(ChecklistItem.checklist_item_id).where(
+                ChecklistItem.checklist_item_id.in_(ids)
+            )
+        )
+    )
+
+
+@main_bp.route("/checklist", methods=["GET", "POST"])
 @login_required
 def checklist():
-    return render_template("checklist.html")
+    form = ChecklistForm()
+
+    if request.method == "GET":
+        form.operator.data = form.operator.data or (
+            f"{current_user.firstname} {current_user.lastname}".strip()
+        )
+
+    if form.validate_on_submit():
+        try:
+            stored_name, original_name = _store_photo(form.photo.data)
+        except ValueError as error:
+            db.session.rollback()
+            flash(str(error), "error")
+        else:
+            selected = _checked_item_ids()
+            report = ChecklistReport(
+                operator=form.operator.data.strip(),
+                service_date=form.service_date.data,
+                venue=form.venue.data,
+                photo_filename=stored_name,
+                photo_original_name=original_name,
+                submitted_by_id=current_user.id,
+                created_at=utcnow(),
+                items=list(
+                    db.session.scalars(
+                        db.select(ChecklistItem).where(
+                            ChecklistItem.checklist_item_id.in_(selected)
+                        )
+                    )
+                )
+                if selected
+                else [],
+            )
+            db.session.add(report)
+
+            # Keep the item state (and the overview card) in step with this
+            # submission: ticked items are done, everything else is pending.
+            now = utcnow()
+            for item in db.session.scalars(db.select(ChecklistItem)):
+                done = item.checklist_item_id in selected
+                item.is_done = done
+                item.completed_at = now if done else None
+                item.completed_by_id = current_user.id if done else None
+
+            db.session.commit()
+            flash(
+                f"Checklist saved for {report.service_date:%b %d, %Y} "
+                f"({report.venue}) \u2014 {len(report.items)} item(s) signed off.",
+                "success",
+            )
+            return redirect(url_for("main.checklist"))
+
+    items = db.session.scalars(
+        db.select(ChecklistItem).order_by(ChecklistItem.checklist_item_id)
+    ).all()
+    reports = db.session.scalars(
+        db.select(ChecklistReport)
+        .order_by(ChecklistReport.service_date.desc(), ChecklistReport.report_id.desc())
+        .limit(8)
+    ).all()
+
+    return render_template(
+        "checklist.html",
+        form=form,
+        items=items,
+        reports=reports,
+        checked_ids={item.checklist_item_id for item in items if item.is_done},
+    )
+
+
+@main_bp.route("/checklist/photo/<int:report_id>")
+@login_required
+def checklist_photo(report_id):
+    report = db.session.get(ChecklistReport, report_id)
+    if report is None or not report.photo_filename:
+        abort(404)
+    return send_from_directory(
+        _checklist_upload_dir(),
+        report.photo_filename,
+        download_name=report.photo_original_name or report.photo_filename,
+    )

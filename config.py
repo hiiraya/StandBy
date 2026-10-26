@@ -7,3 +7,8 @@ class Config:
     SQLALCHEMY_DATABASE_URI = os.environ.get("DATABASE_URL", "sqlite:///standby.db")
 
     SQLALCHEMY_TRACK_MODIFICATIONS = False
+
+    # Checklist photo uploads (PNG/JPG). Kept in the instance folder, served
+    # through a login-protected route rather than straight from /static.
+    MAX_CONTENT_LENGTH = 8 * 1024 * 1024
+    MAX_UPLOAD_BYTES = 5 * 1024 * 1024
