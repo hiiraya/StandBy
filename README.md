@@ -58,15 +58,34 @@ The overview page opens with a full-width welcome banner that greets the signed-
 member by first name and shows a Bible verse. The verse text and reference live in
 the `VERSE` dictionary at the top of `app/routes/main.py`.
 
-Below that, every card is read from the database on each request:
+Below that, every card is read from the database on each request, and each card
+links to the page behind it:
 
-| Card | Source |
-| --- | --- |
-| Crew Check-In | `attendance` rows without a `checked_out_at`, over the `user` total |
-| Pre-Show Checklist | `checklist_item` rows marked done, over the item total |
-| Gear Registry | summed `equipment.quantity` for `Checked Out`, plus items flagged `Maintenance` or `Missing` |
+| Card | Source | Goes to |
+| --- | --- | --- |
+| Crew Check-In | `attendance` rows without a `checked_out_at`, over the `user` total | Members |
+| Pending Checklists | locations with no `checklist_report` for today, over the number of locations | Checklist Status (admins) / Checklist (everyone else) |
+| Gear Registry | summed `equipment.quantity` for `Checked Out`, plus items flagged `Maintenance` or `Missing` | Inventory |
 
 Timestamps are stored as naive UTC. If a card shows `0/0`, its table is empty.
+
+## Checklist status (admin only)
+
+`/admin/checklist-status` answers "which locations still owe a checklist?" for a
+given day (today by default, `?date=YYYY-MM-DD` to look back). Each location gets
+a card showing *Submitted* with the operator, timestamp, and photo link, or
+*Pending* with the last date it did submit — or a note that it never has. The ten
+most recent submissions are listed underneath.
+
+A location counts as submitted when a `checklist_report` exists for it with a
+matching `service_date`; if several were logged, the most recent wins. The same
+calculation feeds the overview card, and both live in `app/services.py`
+(`checklist_status()`).
+
+The route is protected by `admin_required` (403 for signed-in non-admins, and a
+login redirect for anonymous visitors). The sidebar link only renders for
+admins, and non-admin users see the Checklist form instead when they click the
+overview card. Location names come from `LOCATIONS` in `app/models/checklist.py`.
 
 ## Loading screen
 

@@ -13,6 +13,8 @@ from wtforms import (
 )
 from wtforms.validators import DataRequired, Email, Length
 
+from app.models.checklist import LOCATIONS
+
 # Shared by dashboard form controls; styled through .wtfinput in palette.css
 INPUT_CLASS = "wtfinput"
 
@@ -59,11 +61,6 @@ class UserForm(FlaskForm):
     )
     is_admin = BooleanField("Administrator account")
     submit = SubmitField("Create account")
-
-
-# Locations where a checklist can be submitted. Kept here so the form and the
-# model agree on the same set of values.
-LOCATIONS = ("COG Dasma-Main", "COG Silang")
 
 
 class ChecklistForm(FlaskForm):

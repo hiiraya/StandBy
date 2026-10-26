@@ -17,13 +17,8 @@ from werkzeug.utils import secure_filename
 
 from app.extensions import db
 from app.forms import ChecklistForm
-from app.models import (
-    Attendance,
-    ChecklistItem,
-    ChecklistReport,
-    Equipment,
-    User,
-)
+from app.models import Attendance, ChecklistReport, Equipment, User
+from app.services import checklist_status
 from app.utils import utcnow
 
 main_bp = Blueprint("main", __name__)
@@ -81,21 +76,16 @@ def overview():
         )
     )
 
-    tasks_total = _scalar(db.select(db.func.count(ChecklistItem.checklist_item_id)))
-    tasks_done = _scalar(
-        db.select(db.func.count(ChecklistItem.checklist_item_id)).where(
-            ChecklistItem.is_done.is_(True)
-        )
-    )
-
+    checklist = checklist_status()
     gear_out, gear_total, gear_issues = _gear_totals()
 
     return render_template(
         "overview.html",
         checked_in=checked_in,
         crew_total=crew_total,
-        tasks_done=tasks_done,
-        tasks_total=tasks_total,
+        pending_checklists=checklist["pending"],
+        checklist_total=checklist["total"],
+        checklist_rows=checklist["rows"],
         gear_out=gear_out,
         gear_total=gear_total,
         gear_issues=gear_issues,

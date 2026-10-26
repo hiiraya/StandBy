@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles/palette.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles/loader.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles/dashboard.css') }}">
+    <title>StandBy. - Checklist Status</title>
+</head>
+<body>
+    <div class="page-loader" data-loader role="status" aria-live="polite" aria-label="Loading">
+        <div class="page-loader__inner">
+            <img class="page-loader__logo" src="{{ url_for('static', filename='images/logo.png') }}" alt="StandBy.">
+            <div class="page-loader__track" aria-hidden="true"><span class="page-loader__bar"></span></div>
+            <p class="page-loader__label" data-loader-label>Loading workspace</p>
+        </div>
+    </div>
+    <script>
+        // Hide the overlay before first paint when a fetch-based flow already showed it.
+        try {
+            if (sessionStorage.getItem("standby:skip-page-loader") === "1") {
+                sessionStorage.removeItem("standby:skip-page-loader");
+                document.currentScript.previousElementSibling.classList.add("page-loader--instant", "is-hidden");
+            }
+        } catch (error) { /* storage unavailable */ }
+    </script>
+
+    <div class="toast-container" aria-live="polite" aria-atomic="true">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <p class="toast {{ category }}" role="alert">{{ message }}</p>
+            {% endfor %}
+        {% endwith %}
+    </div>
+
+    <div class="layout">
+    <aside class="sidebar">
+        <div class="logo">
+            StandBy.
+        </div>
+
+        <p class="nav-label">Operations</p>
+        <nav>
+            <ul>
+                <li><a href="{{ url_for('main.overview') }}"><img src="{{ url_for('static', filename='images/Icons/square-kanban.svg') }}" class = "icons">Overview</a></li>
+                <li><a href="{{ url_for('main.members') }}"><img src="{{ url_for('static', filename='images/Icons/users.svg') }}" class = "icons">Members</a></li>
+                <li><a href="{{ url_for('main.inventory') }}"><img src="{{ url_for('static', filename='images/Icons/shelving-unit.svg') }}" class = "icons">Inventory</a></li>
+                <li><a href="{{ url_for('main.schedule') }}"><img src="{{ url_for('static', filename='images/Icons/calendar-plus.svg') }}" class = "icons">Schedule</a></li>
+                <li><a href="{{ url_for('main.attendance') }}"><img src="{{ url_for('static', filename='images/Icons/square-check.svg') }}" class = "icons">Attendance</a></li>
+                <li><a href="{{ url_for('main.checklist') }}"><img src="{{ url_for('static', filename='images/Icons/scroll.svg') }}" class = "icons">Checklist</a></li>
+                {% if current_user.is_admin %}
+                <li><a href="{{ url_for('admin.checklist_status') }}" class="active"><img src="{{ url_for('static', filename='images/Icons/square-check.svg') }}" class = "icons">Checklist Status</a></li>
+                {% endif %}
+            </ul>
+        </nav>
+
+        <p class="nav-label">Personal</p>
+        <nav>
+            <ul>
+                <li><a href="#">My Schedule</a></li>
+                <li><a href="#">Check-In Pass</a></li>
+                <li><a href="#">My Data &amp; Docs</a></li>
+            </ul>
+        </nav>
+    </aside>
+
+    <main class="main">
+        <header class="page-head">
+            <h1>Checklist Status</h1>
+            <p class="page-sub">
+                {{ pending | length }} of {{ total }} location{{ '' if total == 1 else 's' }} still pending
+                for {{ day.strftime('%b %d, %Y') }}{% if day == today %} (today){% endif %}
+            </p>
+        </header>
+
+        <form class="status-filter" method="get" action="{{ url_for('admin.checklist_status') }}">
+            <label class="field-label" for="date">Check another date</label>
+            <div class="status-filter-row">
+                <input class="wtfinput" type="date" id="date" name="date"
+                       value="{{ day.isoformat() }}" max="{{ today.isoformat() }}">
+                <button class="btn-primary" type="submit">Show</button>
+                {% if day != today %}
+                <a class="btn-ghost" href="{{ url_for('admin.checklist_status') }}">Back to today</a>
+                {% endif %}
+            </div>
+        </form>
+
+        <section class="status-grid">
+            {% for row in rows %}
+            <article class="status-card {{ 'status-card--pending' if not row.submitted else 'status-card--done' }}">
+                <div class="status-card-head">
+                    <h2 class="status-card-title">{{ row.location }}</h2>
+                    <span class="pill {{ 'pill--warning' if not row.submitted else 'pill--success' }}">
+                        {{ 'Pending' if not row.submitted else 'Submitted' }}
+                    </span>
+                </div>
+
+                {% if row.report %}
+                <dl class="status-facts">
+                    <div><dt>Operator</dt><dd>{{ row.report.operator }}</dd></div>
+                    <div><dt>Logged</dt><dd>{{ row.report.created_at.strftime('%b %d, %Y %H:%M') }} UTC</dd></div>
+                    <div><dt>By</dt><dd>
+                        {%- if row.report.submitted_by -%}
+                            {{ row.report.submitted_by.firstname }} {{ row.report.submitted_by.lastname }}
+                        {%- else -%}
+                            &mdash;
+                        {%- endif -%}
+                    </dd></div>
+                </dl>
+                {% if row.report.has_photo %}
+                <a class="photo-link" href="{{ url_for('main.checklist_photo', report_id=row.report.report_id) }}"
+                   target="_blank" rel="noopener">View checklist photo</a>
+                {% endif %}
+                {% else %}
+                <p class="status-empty">
+                    No checklist submitted for this date.
+                    {% set last = latest.get(row.location) %}
+                    {% if last %}
+                    <span class="muted">Last one was {{ last.service_date.strftime('%b %d, %Y') }} by {{ last.operator }}.</span>
+                    {% else %}
+                    <span class="muted">This location has never submitted a checklist.</span>
+                    {% endif %}
+                </p>
+                {% endif %}
+            </article>
+            {% endfor %}
+        </section>
+
+        <section class="panel">
+            <h2 class="panel-title">Recent submissions</h2>
+            {% if recent %}
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Service date</th>
+                            <th>Location</th>
+                            <th>Operator</th>
+                            <th>Logged</th>
+                            <th>Photo</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for report in recent %}
+                        <tr>
+                            <td>{{ report.service_date.strftime('%b %d, %Y') }}</td>
+                            <td><span class="pill pill--{{ report.venue | lower | replace(' ', '-') }}">{{ report.venue }}</span></td>
+                            <td>{{ report.operator }}</td>
+                            <td class="muted">{{ report.created_at.strftime('%b %d, %Y %H:%M') }} UTC</td>
+                            <td>
+                                {% if report.has_photo %}
+                                <a class="photo-link" href="{{ url_for('main.checklist_photo', report_id=report.report_id) }}"
+                                   target="_blank" rel="noopener">View photo</a>
+                                {% else %}
+                                <span class="muted">&mdash;</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="empty-note">No checklists have been submitted yet.</p>
+            {% endif %}
+        </section>
+    </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/toast.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/loader.js') }}"></script>
+</body>
+</html>
