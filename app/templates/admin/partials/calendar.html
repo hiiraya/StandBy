@@ -17,34 +17,40 @@
         </div>
     </header>
 
-    <div class="calendar-scroll">
+    <p class="calendar-scroll-hint">
+        <span aria-hidden="true">↔</span> Swipe to browse all seven days, then tap a date to edit its roster.
+    </p>
+    <div class="calendar-scroll" role="region" tabindex="0"
+         aria-label="{{ month_name }} {{ year }} lighting roster calendar. Swipe or scroll horizontally to browse the full week.">
         <div class="calendar-inner">
             <div class="calendar-grid calendar-grid--head">
                 {% for label in ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] %}
-                <div class="cal-dow">{{ label }}</div>
+                {% set weekend_class = 'cal-dow--saturday' if loop.index0 == 5 else ('cal-dow--sunday' if loop.index0 == 6 else '') %}
+                <div class="cal-dow {{ weekend_class }}">{{ label }}</div>
                 {% endfor %}
             </div>
 
             <div class="calendar-grid calendar-grid--slots">
                 {% for week in weeks %}
                     {% for day in week %}
+                        {% set weekend_class = 'cal-cell--weekend cal-cell--saturday' if loop.index0 == 5 else ('cal-cell--weekend cal-cell--sunday' if loop.index0 == 6 else '') %}
                         {% if day is none %}
-                        <div class="cal-cell cal-cell--blank"></div>
+                        <div class="cal-cell cal-cell--blank {{ weekend_class }}"></div>
                         {% else %}
                         {% set cell_date = '%04d-%02d-%02d' % (year, month, day) %}
                         {% set day_events = events_by_day.get(day, []) %}
                         {% set draft_slots = day_events | rejectattr('is_published') | list %}
-                        <a class="cal-cell
+                        <a class="cal-cell {{ weekend_class }}
                                   {{ 'cal-cell--today' if today.year == year and today.month == month and today.day == day }}
                                   {{ 'cal-cell--selected' if selected and selected.year == year and selected.month == month and selected.day == day }}
                                   {{ 'cal-cell--filled' if day_events }}
                                   {{ 'cal-cell--draft' if draft_slots }}"
                            href="{{ url_for('admin.schedule', year=year, month=month, date=cell_date) }}"
                            data-cal-day="{{ cell_date }}"
-                           aria-label="Open {{ cell_date }} schedule">
+                           aria-label="Open {{ cell_date }} schedule{% if day_events %}, {{ day_events | length }} service slot{{ '' if day_events | length == 1 else 's' }}{% endif %}">
                             <span class="cal-day">{{ day }}</span>
                             {% for event in day_events %}
-                            <span class="cal-slot {{ 'cal-slot--draft' if not event.is_published else 'cal-slot--published' }}">
+                            <span class="cal-slot {{ 'cal-slot--draft' if not event.is_published else 'cal-slot--published' }} {{ 'cal-slot--tone-' ~ (loop.index0 % 3) if event.is_published else '' }}">
                                 <span class="cal-slot-head">
                                     <strong class="cal-slot-title">{{ event.slot_label }}</strong>
                                     <span class="cal-slot-time">{{ event.starts_at.strftime('%I:%M %p').lstrip('0') }}</span>

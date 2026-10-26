@@ -4375,3 +4375,254 @@ body {
         transition: none;
     }
 }
+
+/* ------------------------------------------------------------------ *
+ * Colourful month calendar
+ * Weekend columns borrow the compact, colour-led calendar language from the
+ * mobile reference while keeping the roster's scrollable seven-day grid.
+ * Saturday is warm amber; Sunday is rose, so colour never has to carry the
+ * only meaning — the weekday labels remain visible at every size.
+ * ------------------------------------------------------------------ */
+
+.calendar-scroll-hint {
+    display: none;
+}
+
+.calendar--roster .calendar-scroll {
+    scroll-behavior: smooth;
+    scrollbar-color: rgba(0, 229, 255, 0.42) transparent;
+}
+
+.calendar--roster .cal-dow--saturday {
+    color: var(--tertiary);
+    background:
+        linear-gradient(180deg, rgba(255, 153, 0, 0.14), transparent 88%),
+        var(--bg-card);
+}
+
+.calendar--roster .cal-dow--sunday {
+    color: var(--secondary);
+    background:
+        linear-gradient(180deg, rgba(255, 51, 102, 0.15), transparent 88%),
+        var(--bg-card);
+}
+
+.calendar--roster .cal-cell--saturday:not(.cal-cell--today):not(.cal-cell--selected) {
+    background: linear-gradient(180deg, rgba(255, 153, 0, 0.09), rgba(255, 153, 0, 0.018) 48%, rgba(255, 255, 255, 0.012));
+    box-shadow: inset 0 2px 0 rgba(255, 153, 0, 0.68);
+}
+
+.calendar--roster .cal-cell--sunday:not(.cal-cell--today):not(.cal-cell--selected) {
+    background: linear-gradient(180deg, rgba(255, 51, 102, 0.10), rgba(255, 51, 102, 0.018) 48%, rgba(255, 255, 255, 0.012));
+    box-shadow: inset 0 2px 0 rgba(255, 51, 102, 0.7);
+}
+
+.calendar--roster .cal-cell--blank.cal-cell--saturday {
+    background: rgba(255, 153, 0, 0.035);
+}
+
+.calendar--roster .cal-cell--blank.cal-cell--sunday {
+    background: rgba(255, 51, 102, 0.04);
+}
+
+.calendar--roster .cal-cell--weekend .cal-day {
+    font-weight: 800;
+}
+
+.calendar--roster .cal-cell--saturday:not(.cal-cell--today):not(.cal-cell--selected) .cal-day {
+    color: #2b1900;
+    background: var(--tertiary);
+    box-shadow: 0 0 13px rgba(255, 153, 0, 0.26);
+}
+
+.calendar--roster .cal-cell--sunday:not(.cal-cell--today):not(.cal-cell--selected) .cal-day {
+    color: #fff;
+    background: var(--secondary);
+    box-shadow: 0 0 13px rgba(255, 51, 102, 0.26);
+}
+
+.calendar--roster .cal-cell--saturday:not(.cal-cell--today):not(.cal-cell--selected):hover {
+    background: linear-gradient(180deg, rgba(255, 153, 0, 0.16), rgba(255, 153, 0, 0.04) 52%, rgba(255, 255, 255, 0.035));
+}
+
+.calendar--roster .cal-cell--sunday:not(.cal-cell--today):not(.cal-cell--selected):hover {
+    background: linear-gradient(180deg, rgba(255, 51, 102, 0.17), rgba(255, 51, 102, 0.04) 52%, rgba(255, 255, 255, 0.035));
+}
+
+/* Multiple service runs on one day cycle through calm, legible accents. */
+.cal-slot--tone-1 {
+    border-color: rgba(255, 51, 102, 0.34);
+    background: rgba(255, 51, 102, 0.085);
+}
+
+.cal-slot--tone-1::before {
+    background: var(--secondary);
+}
+
+.cal-slot--tone-1 .cal-slot-time {
+    color: var(--secondary);
+}
+
+.cal-slot--tone-2 {
+    border-color: rgba(255, 153, 0, 0.36);
+    background: rgba(255, 153, 0, 0.09);
+}
+
+.cal-slot--tone-2::before {
+    background: var(--tertiary);
+}
+
+.cal-slot--tone-2 .cal-slot-time {
+    color: var(--tertiary);
+}
+
+/* A member's confirmed role is recognisable at a glance; pending and declined
+   assignments keep their existing amber/red status treatment. */
+.member-cal-slot--confirmed.member-cal-slot--role-director .member-cal-slot-meta {
+    color: var(--primary);
+}
+
+.member-cal-slot--confirmed.member-cal-slot--role-assist {
+    border-color: rgba(255, 153, 0, 0.42);
+    background: rgba(255, 153, 0, 0.085);
+}
+
+.member-cal-slot--confirmed.member-cal-slot--role-assist::before {
+    background: var(--tertiary);
+}
+
+.member-cal-slot--confirmed.member-cal-slot--role-assist .member-cal-slot-meta {
+    color: var(--tertiary);
+}
+
+.member-cal-slot--confirmed.member-cal-slot--role-observer {
+    border-color: rgba(255, 51, 102, 0.42);
+    background: rgba(255, 51, 102, 0.08);
+}
+
+.member-cal-slot--confirmed.member-cal-slot--role-observer::before {
+    background: var(--secondary);
+}
+
+.member-cal-slot--confirmed.member-cal-slot--role-observer .member-cal-slot-meta {
+    color: var(--secondary);
+}
+
+@media (max-width: 720px) {
+    .calendar-scroll-hint {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        margin: 0;
+        padding: 9px 16px;
+        border-bottom: 1px solid var(--line);
+        color: var(--text-muted);
+        background: rgba(255, 255, 255, 0.025);
+        font-size: 11px;
+        line-height: 1.4;
+    }
+
+    .calendar-scroll-hint span {
+        flex: 0 0 auto;
+        color: var(--primary);
+        font-size: 15px;
+        font-weight: 800;
+    }
+
+    .calendar--roster .calendar-scroll {
+        max-height: min(62vh, 570px);
+        scroll-snap-type: x proximity;
+    }
+
+    .calendar--roster .calendar-inner {
+        min-width: 658px;
+    }
+
+    .calendar--roster .cal-dow {
+        padding: 9px 6px;
+        font-size: 9px;
+    }
+
+    .calendar--roster .cal-cell,
+    .calendar--roster .cal-cell--blank {
+        min-height: 126px;
+        padding: 7px;
+        scroll-snap-align: start;
+    }
+
+    .calendar--roster .cal-day {
+        min-width: 23px;
+        height: 23px;
+        font-size: 10px;
+    }
+
+    .calendar--roster .cal-slot {
+        gap: 1px;
+        padding: 5px 5px 5px 8px;
+        border-radius: 7px;
+    }
+
+    .calendar--roster .cal-slot::before {
+        inset: 4px auto 4px 0;
+    }
+
+    .calendar--roster .cal-slot-title {
+        font-size: 9px;
+    }
+
+    .calendar--roster .cal-slot-time {
+        font-size: 8px;
+    }
+
+    .member-cal-slot {
+        gap: 1px;
+        padding: 5px 5px 5px 8px;
+        border-radius: 7px;
+    }
+
+    .member-cal-slot::before {
+        inset: 4px auto 4px 0;
+    }
+
+    .member-cal-slot-title {
+        font-size: 9px;
+    }
+
+    .member-cal-slot-meta {
+        font-size: 8px;
+    }
+}
+
+@media (max-width: 520px) {
+    .calendar-scroll-hint {
+        padding: 8px 14px;
+        font-size: 10px;
+    }
+
+    .calendar--roster .calendar-inner {
+        min-width: 630px;
+    }
+
+    .calendar--roster .cal-cell,
+    .calendar--roster .cal-cell--blank {
+        min-height: 112px;
+        padding: 6px;
+    }
+
+    /* The day editor remains one tap away; compact month chips prioritise the
+       service slot and time so the grid stays scannable on a phone. */
+    .calendar--roster .cal-slot-service,
+    .calendar--roster .cal-slot-person {
+        display: none;
+    }
+
+    .calendar--roster .cal-slot-draft {
+        font-size: 7px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .calendar--roster .calendar-scroll {
+        scroll-behavior: auto;
+    }
+}

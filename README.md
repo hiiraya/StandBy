@@ -346,9 +346,10 @@ drawer, so it is still the way to open the profile.
 Dashboard content switches to single-column cards and stacked actions on phone
 widths. Data tables retain a horizontal scroll container, and both the admin and
 member month calendars keep their deliberately wide seven-day grid inside their
-own touch-scroll area; the page itself does not widen. `mobile-nav.js` owns the
-drawer while `loader.js` continues to replace only `<main>`, preserving soft
-navigation and in-place calendar updates.
+own touch-scroll area; the page itself does not widen. Saturday is marked in
+amber and Sunday in rose, with compact coloured service-slot chips on the month
+view. `mobile-nav.js` owns the drawer while `loader.js` continues to replace
+only `<main>`, preserving soft navigation and in-place calendar updates.
 
 ## Checklist
 
