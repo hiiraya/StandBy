@@ -1,3 +1,4 @@
+from app.constants import LOCATIONS
 from app.extensions import db
 from app.utils import utcnow
 
@@ -32,9 +33,9 @@ class ChecklistItem(db.Model):
     completed_by = db.relationship("User", foreign_keys=[completed_by_id])
 
 
-# Locations that submit checklists. Single source of truth for the form select,
-# the overview card, and the admin status page.
-LOCATIONS = ("COG Dasma-Main", "COG Silang")
+# Locations that submit checklists (imported above from app.constants), the
+# single source of truth for the form select, the overview card, and the admin
+# status page.
 
 
 class ChecklistReport(db.Model):

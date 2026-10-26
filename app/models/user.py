@@ -1,4 +1,6 @@
 from flask_login import UserMixin
+
+from app.constants import LOCATIONS
 from app.extensions import db, login_manager
 
 class User(UserMixin, db.Model):
@@ -9,6 +11,8 @@ class User(UserMixin, db.Model):
     email = db.Column(db.String(120), unique=True, nullable=False)
     password_hash = db.Column(db.String(255), nullable=False)
     is_admin = db.Column(db.Boolean, nullable=False, default=False)
+    # Which satellite the member serves at.
+    location = db.Column(db.String(40), nullable=False, default=LOCATIONS[0])
 
     # Profile picture, stored as a file name under instance/uploads/avatars/.
     avatar_filename = db.Column(db.String(255))

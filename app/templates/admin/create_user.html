@@ -23,8 +23,8 @@
             <div>
                 <h1>Add member</h1>
                 <p class="page-sub">
-                    Create the account with a temporary password. The member is asked
-                    to set their own the first time they sign in.
+                    The new member signs in with <strong>member12345</strong> and is
+                    asked to choose their own password before they can go any further.
                 </p>
             </div>
             <a class="btn-ghost" href="{{ url_for('main.members') }}">Back to members</a>
@@ -57,10 +57,10 @@
                         {% for error in form.lastname.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
                     </div>
                     <div class="field field--full">
-                        {{ form.password.label(class="field-label") }}
-                        {{ form.password(class="wtfinput") }}
-                        <p class="field-hint">Temporary — they replace it on first sign-in.</p>
-                        {% for error in form.password.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+                        {{ form.location.label(class="field-label") }}
+                        {{ form.location(class="wtfinput") }}
+                        <p class="field-hint">The satellite they serve at.</p>
+                        {% for error in form.location.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
                     </div>
                     <div class="field field--full">
                         <label class="checkbox-row">

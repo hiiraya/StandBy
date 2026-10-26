@@ -35,7 +35,7 @@
         <div class="member-toolbar">
             <label class="field-label" for="member-search">Find a member</label>
             <input id="member-search" class="wtfinput" type="search"
-                   placeholder="Name, member ID, or email" autocomplete="off"
+                   placeholder="Name, member ID, email, or satellite" autocomplete="off"
                    data-member-search>
             <p class="member-count" data-member-count></p>
         </div>
@@ -44,7 +44,7 @@
             {% for person in people %}
             <article class="member-card"
                      data-member-card
-                     data-search="{{ (person.full_name ~ ' ' ~ person.member_id ~ ' ' ~ person.email) | lower }}">
+                     data-search="{{ (person.full_name ~ ' ' ~ person.member_id ~ ' ' ~ person.email ~ ' ' ~ person.location) | lower }}">
                 <div class="member-avatar">
                     {{ avatar(person, 'xl') }}
                 </div>
@@ -55,8 +55,9 @@
                     </h2>
                     <p class="member-meta">
                         <span class="pill pill--{{ 'warning' if person.is_admin else 'muted' }}">{{ person.role_label }}</span>
-                        <span class="member-id">{{ person.member_id }}</span>
+                        <span class="pill pill--{{ person.location | lower | replace(' ', '-') }}">{{ person.location }}</span>
                     </p>
+                    <p class="member-id">{{ person.member_id }}</p>
                     <a class="member-email" href="mailto:{{ person.email }}">{{ person.email }}</a>
                 </div>
             </article>

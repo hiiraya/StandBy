@@ -6,6 +6,7 @@ from flask import (
     abort,
     current_app,
     flash,
+    jsonify,
     redirect,
     render_template,
     request,
@@ -17,6 +18,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from werkzeug.utils import secure_filename
 
 from app.auth import admin_required
+from app.constants import DEFAULT_MEMBER_PASSWORD
 from app.extensions import db
 from app.forms import (
     AvatarForm,
@@ -153,31 +155,40 @@ def profile():
     details_form = ProfileForm(prefix="details")
     avatar_form = AvatarForm(prefix="avatar")
     remove_form = RemoveAvatarForm(prefix="remove")
+    password_form = PasswordForm()
 
     if request.method == "POST":
-        if avatar_form.submit.data and avatar_form.validate_on_submit():
-            try:
-                stored, _original = _store_photo(
-                    avatar_form.photo.data, AVATAR_UPLOAD_SUBDIR
-                )
-            except ValueError as error:
-                db.session.rollback()
-                flash(str(error), "error")
+        upload = request.files.get("avatar-photo")
+
+        # The avatar picker submits itself as soon as a file is chosen.
+        if upload is not None and upload.filename:
+            if avatar_form.validate_on_submit():
+                try:
+                    stored, _original = _store_photo(upload, AVATAR_UPLOAD_SUBDIR)
+                except ValueError as error:
+                    db.session.rollback()
+                    flash(str(error), "error")
+                else:
+                    _remove_upload(AVATAR_UPLOAD_SUBDIR, current_user.avatar_filename)
+                    current_user.avatar_filename = stored
+                    db.session.commit()
+                    flash("Profile picture updated.", "success")
+                    return redirect(url_for("main.profile"))
             else:
-                _remove_upload(AVATAR_UPLOAD_SUBDIR, current_user.avatar_filename)
-                current_user.avatar_filename = stored
-                db.session.commit()
-                flash("Profile picture updated.", "success")
+                messages = " ".join(
+                    err for errs in avatar_form.errors.values() for err in errs
+                )
+                flash(messages or "That picture could not be uploaded.", "error")
                 return redirect(url_for("main.profile"))
 
-        elif remove_form.submit.data and remove_form.validate_on_submit():
+        elif "remove-submit" in request.form and remove_form.validate_on_submit():
             _remove_upload(AVATAR_UPLOAD_SUBDIR, current_user.avatar_filename)
             current_user.avatar_filename = None
             db.session.commit()
             flash("Profile picture removed. Your initials are shown instead.", "success")
             return redirect(url_for("main.profile"))
 
-        elif details_form.submit.data and details_form.validate_on_submit():
+        elif "details-submit" in request.form and details_form.validate_on_submit():
             email = details_form.email.data.strip().lower()
             taken = db.session.scalar(
                 db.select(User).where(User.email == email, User.id != current_user.id)
@@ -188,6 +199,7 @@ def profile():
                 current_user.firstname = details_form.firstname.data.strip()
                 current_user.lastname = details_form.lastname.data.strip()
                 current_user.email = email
+                current_user.location = details_form.location.data
                 db.session.commit()
                 flash("Your details were saved.", "success")
                 return redirect(url_for("main.profile"))
@@ -196,35 +208,79 @@ def profile():
         details_form.firstname.data = current_user.firstname
         details_form.lastname.data = current_user.lastname
         details_form.email.data = current_user.email
+        details_form.location.data = current_user.location
 
     return render_template(
         "profile.html",
         details_form=details_form,
         avatar_form=avatar_form,
         remove_form=remove_form,
+        password_form=password_form,
+        forced=False,
     )
 
 
 @main_bp.route("/account/password", methods=["GET", "POST"])
 @login_required
 def account_password():
-    """Choose a new password, including the forced change on first sign-in."""
+    """Choose a new password: the first-sign-in gate, or the in-page dialog."""
     form = PasswordForm()
     forced = bool(current_user.must_change_password)
 
-    if form.validate_on_submit():
-        if not check_password_hash(current_user.password_hash, form.current_password.data):
-            flash("That is not your current password.", "error")
-        elif check_password_hash(current_user.password_hash, form.new_password.data):
-            flash("Pick a password you have not used on this account.", "error")
+    if request.method == "GET" and not forced:
+        # The dialog on My Profile handles ordinary changes.
+        return redirect(url_for("main.profile"))
+
+    if request.method == "POST" and form.validate_on_submit():
+        if form.new_password.data == DEFAULT_MEMBER_PASSWORD:
+            form.new_password.errors.append(
+                "Pick a password that is not the default one."
+            )
         else:
             current_user.password_hash = generate_password_hash(form.new_password.data)
             current_user.must_change_password = False
             db.session.commit()
-            flash("Password updated. You are all set.", "success")
+            message = "Password updated. You are all set."
+
+            if request.headers.get("X-StandBy-Ajax") == "1":
+                payload = {"ok": True, "message": message}
+                if forced:
+                    payload["redirect"] = (
+                        url_for("main.overview")
+                        if current_user.is_admin
+                        else url_for("main.my_schedule")
+                    )
+                return jsonify(payload)
+
+            flash(message, "success")
+            if not forced:
+                # Ordinary change from the dialog: stay on My Profile.
+                return redirect(url_for("main.profile"))
             return redirect(
                 url_for("main.overview") if current_user.is_admin else url_for("main.my_schedule")
             )
+
+    if request.method == "POST":
+        first_error = next(
+            (err for errs in form.errors.values() for err in errs),
+            "That password could not be saved.",
+        )
+
+        if request.headers.get("X-StandBy-Ajax") == "1":
+            return (
+                jsonify(
+                    {
+                        "ok": False,
+                        "message": first_error,
+                        "errors": {name: errs for name, errs in form.errors.items()},
+                    }
+                ),
+                422,
+            )
+
+        if not forced:
+            flash(first_error, "error")
+            return redirect(url_for("main.profile"))
 
     return render_template("account_password.html", form=form, forced=forced)
 

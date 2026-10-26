@@ -17,7 +17,7 @@ from wtforms import (
 )
 from wtforms.validators import DataRequired, Email, EqualTo, Length, Optional
 
-from app.models.checklist import LOCATIONS
+from app.constants import LOCATIONS
 from app.models.incident import PRIORITIES
 from app.models.schedule import ROLES
 from app.utils import today_pht
@@ -61,13 +61,14 @@ class UserForm(FlaskForm):
         validators=[DataRequired(), Email(), Length(max=120)],
         render_kw={"placeholder": "Email"},
     )
-    password = PasswordField(
-        "Password",
-        validators=[DataRequired(), Length(min=8, max=128)],
-        render_kw={"placeholder": "Temporary password"},
+    location = SelectField(
+        "Satellite",
+        choices=[(location, location) for location in LOCATIONS],
+        validators=[DataRequired()],
+        render_kw={"class": INPUT_CLASS},
     )
     is_admin = BooleanField("Administrator account")
-    submit = SubmitField("Create account")
+    submit = SubmitField("Add member")
 
 
 class ChecklistForm(FlaskForm):
@@ -261,6 +262,12 @@ class ProfileForm(FlaskForm):
         validators=[DataRequired(), Email(), Length(max=120)],
         render_kw={"class": INPUT_CLASS},
     )
+    location = SelectField(
+        "Satellite",
+        choices=[(location, location) for location in LOCATIONS],
+        validators=[DataRequired()],
+        render_kw={"class": INPUT_CLASS},
+    )
     submit = SubmitField("Save details")
 
 
@@ -285,13 +292,12 @@ class RemoveAvatarForm(FlaskForm):
 
 
 class PasswordForm(FlaskForm):
-    """Choose a new password; used for first sign-in and later changes."""
+    """Choose a new password; used for first sign-in and later changes.
 
-    current_password = PasswordField(
-        "Current password",
-        validators=[DataRequired()],
-        render_kw={"class": INPUT_CLASS, "autocomplete": "current-password"},
-    )
+    No "current password" field: the member is already signed in, and new
+    accounts arrive with the shared default password they were told about.
+    """
+
     new_password = PasswordField(
         "New password",
         validators=[DataRequired(), Length(min=8, max=128)],

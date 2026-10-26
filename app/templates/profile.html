@@ -26,48 +26,52 @@
         </header>
 
         <section class="profile-head">
-            <div class="profile-avatar">
-                {{ avatar(current_user, 'xxl') }}
-            </div>
+            <form class="avatar-picker" method="post" action="{{ url_for('main.profile') }}"
+                  enctype="multipart/form-data" data-avatar-form
+                  data-loader-message="Uploading your picture&hellip;">
+                {{ avatar_form.hidden_tag() }}
+                <label class="avatar-trigger" for="avatar-photo-input"
+                       title="Click to change your picture">
+                    {{ avatar(current_user, 'xxl') }}
+                    <span class="avatar-hover" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none"
+                             stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                             stroke-linejoin="round">
+                            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                            <circle cx="12" cy="13" r="4"></circle>
+                        </svg>
+                        <span>Change</span>
+                    </span>
+                </label>
+
+                {{ avatar_form.photo(id="avatar-photo-input", class="avatar-input",
+                                     **{'aria-label': 'Choose a profile picture'}) }}
+
+                <noscript>
+                    <button class="btn-ghost btn-ghost--small" type="submit">Upload picture</button>
+                </noscript>
+            </form>
+
             <div class="profile-identity">
                 <h2>{{ current_user.full_name }}</h2>
-                <p class="pill pill--{{ 'warning' if current_user.is_admin else 'muted' }}">{{ current_user.role_label }}</p>
+                <div class="profile-pills">
+                    <span class="pill pill--{{ 'warning' if current_user.is_admin else 'muted' }}">{{ current_user.role_label }}</span>
+                    <span class="pill pill--{{ current_user.location | lower | replace(' ', '-') }}">{{ current_user.location }}</span>
+                </div>
                 <p class="profile-meta">{{ current_user.member_id }} &middot; {{ current_user.email }}</p>
-            </div>
-        </section>
-
-        <div class="profile-grid">
-            <section class="panel">
-                <h2 class="panel-title">Profile picture</h2>
-                <p class="page-sub">
-                    PNG or JPG, up to 5&nbsp;MB. Without one, your initials are shown.
-                </p>
-
-                <form method="post" action="{{ url_for('main.profile') }}"
-                      enctype="multipart/form-data"
-                      data-loader-message="Uploading your picture&hellip;">
-                    {{ avatar_form.hidden_tag() }}
-                    <div class="field">
-                        {{ avatar_form.photo.label(class="field-label") }}
-                        {{ avatar_form.photo() }}
-                        {% for error in avatar_form.photo.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
-                    </div>
-                    <div class="form-actions">
-                        {{ avatar_form.submit(class="btn-primary") }}
-                    </div>
-                </form>
 
                 {% if current_user.has_avatar %}
                 <form method="post" action="{{ url_for('main.profile') }}"
                       data-loader-message="Removing your picture&hellip;">
                     {{ remove_form.hidden_tag() }}
-                    <div class="form-actions">
-                        {{ remove_form.submit(class="btn-ghost btn-ghost--danger") }}
-                    </div>
+                    <button class="link-button link-button--danger" type="submit" name="remove-submit"
+                            value="Remove picture">Remove picture</button>
                 </form>
                 {% endif %}
-            </section>
+            </div>
+        </section>
 
+        <div class="profile-grid">
             <section class="panel">
                 <h2 class="panel-title">Your details</h2>
                 <p class="page-sub">Shown on the members page so the crew can reach you.</p>
@@ -91,6 +95,12 @@
                             {{ details_form.email() }}
                             {% for error in details_form.email.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
                         </div>
+                        <div class="field field--full">
+                            {{ details_form.location.label(class="field-label") }}
+                            {{ details_form.location() }}
+                            <p class="field-hint">The satellite you serve at.</p>
+                            {% for error in details_form.location.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+                        </div>
                     </div>
                     <div class="form-actions">
                         {{ details_form.submit(class="btn-primary") }}
@@ -102,20 +112,26 @@
                 <h2 class="panel-title">Password</h2>
                 <p class="page-sub">
                     {% if current_user.must_change_password %}
-                    You are still using the temporary password an admin gave you.
+                    You are still using the default password. Choose your own to continue.
                     {% else %}
-                    Last changed whenever you set it — pick something only you know.
+                    Only you should know it. Change it whenever you like.
                     {% endif %}
                 </p>
                 <div class="form-actions">
-                    <a class="btn-ghost" href="{{ url_for('main.account_password') }}">Change password</a>
+                    <button class="btn-ghost" type="button"
+                            data-open-password>Change password</button>
                 </div>
             </section>
         </div>
     </main>
     </div>
 
+    {% with form = password_form, forced = false %}
+    {% include 'partials/password_modal.html' %}
+    {% endwith %}
+
     <script src="{{ url_for('static', filename='js/toast.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/profile.js') }}"></script>
     <script src="{{ url_for('static', filename='js/loader.js') }}"></script>
 </body>
 </html>

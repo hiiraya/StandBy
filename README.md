@@ -39,8 +39,9 @@ flask --app run.py db upgrade
 
 For future model changes, generate and apply a migration with `flask --app run.py db migrate -m "Describe the change"` and `flask --app run.py db upgrade`. Keep the `migrations/` directory in version control.
 
-The latest revision, `9f1c4d2ba7e3`, adds `user.avatar_filename` and
-`user.must_change_password`. Run `db upgrade` after pulling to get them.
+The latest revisions, `9f1c4d2ba7e3` and `3c7b9e10d5a2`, add
+`user.avatar_filename`, `user.must_change_password`, and `user.location`. Run
+`db upgrade` after pulling to get them.
 
 ## Demo data
 
@@ -113,24 +114,36 @@ non-admins, login redirect for visitors), not just by hiding links.
 ## Members, profiles, and sign-in
 
 **Members page** (`/members`, admin only) lists every account in the database —
-picture or initials, name, member ID, email, and whether they are an
-administrator — with a search box and an *Add member* button.
+picture or initials, name, member ID, satellite, email, and whether they are an
+administrator — with a search box (name, ID, email, or satellite) and an *Add
+member* button.
 
-**Adding a member.** `/admin/users/new` (or the button on the members page)
-creates the account with a **temporary password**. `must_change_password` is set
-on the account, so the first sign-in lands on `/account/password` and every other
-page redirects there until the member picks their own password. Logging out is
-still allowed from that screen.
+**Adding a member.** `/admin/users/new` (or the button on the members page) asks
+for the member ID, name, email, and **satellite**, then creates the account with
+the shared default password **`member12345`** and `must_change_password` set.
+The first sign-in goes straight to a **New password** dialog; the rest of the
+site stays shut until it is saved, and logging out is the only other option.
 
-**Profile pictures.** Every member can upload one at `/profile` (PNG or JPG, up
-to 5 MB, checked by extension *and* magic bytes like the other uploads). Files
-live in `instance/uploads/avatars/` and are served through
+**Changing a password** is a dialog on My Profile, not a page — it is posted with
+`fetch` and answers JSON, so the page never reloads. There is no current-password
+field: the session already proves who you are, and new accounts arrive with the
+default password. The default password itself is refused as a new password.
+Errors come back as 422 with field-level messages.
+
+**Satellite.** Every member belongs to `COG Dasma-Main` or `COG Silang`
+(`app/constants.py`). Admins pick it when adding someone; members change it on My
+Profile, and it shows as a pill on the members page.
+
+**Profile pictures.** The picture on My Profile is the button: hover it (a
+*Change* overlay appears) and click to open the file picker — choosing a file
+uploads it immediately. PNG or JPG, up to 5 MB, checked by extension *and* magic
+bytes. Files live in `instance/uploads/avatars/` and are served through
 `/members/<id>/avatar`, not from `/static`. Replacing a picture deletes the old
-file, and *Remove picture* falls back to initials. The picture shows in the
-sidebar, on My Profile, and on the members page.
+file; *Remove picture* falls back to initials. The picture shows in the sidebar,
+on My Profile, and on the members page. Without JavaScript a `<noscript>` upload
+button covers the same ground.
 
-The same page edits name and email, and links to the password page. Passwords
-need the current one, at least 8 characters, and the confirmation must match.
+The same page edits name, email, and satellite.
 
 **Logging out.** The sidebar footer under your name shows your picture, name,
 role, member ID, and a *Log out* button — a POST form with a CSRF token that
@@ -376,9 +389,10 @@ flask --app run.py create-user `
 
 Duplicate member IDs or emails are rejected, as are passwords under 8 characters.
 Accounts created this way are flagged like the admin page's: the member is asked
-to choose their own password on first sign-in. Pass `--no-force-change` to keep
-the password exactly as given (`create-admin` already does this, since you typed
-your own password).
+to choose their own password on first sign-in, and the password prompt offers
+`member12345` as its default. Pass `--no-force-change` to keep the password
+exactly as given (`create-admin` already does this, since you typed your own
+password).
 
 Sign in at `/` with the member ID and password. Admins land on the ops overview;
 members land on My Schedule.

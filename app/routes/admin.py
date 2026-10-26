@@ -16,6 +16,7 @@ from sqlalchemy import or_
 from werkzeug.security import generate_password_hash
 
 from app.auth import admin_required
+from app.constants import DEFAULT_MEMBER_PASSWORD
 from app.extensions import db
 from app.forms import ScheduleEventForm, UserForm
 from app.models import (
@@ -67,15 +68,16 @@ def create_user():
                 firstname=form.firstname.data.strip(),
                 lastname=form.lastname.data.strip(),
                 email=email,
-                password_hash=generate_password_hash(form.password.data),
+                password_hash=generate_password_hash(DEFAULT_MEMBER_PASSWORD),
                 is_admin=form.is_admin.data,
+                location=form.location.data,
                 must_change_password=True,
             )
             db.session.add(user)
             db.session.commit()
             flash(
-                f"{user.full_name} was added. They will be asked to set their own "
-                "password the first time they sign in.",
+                f"{user.full_name} was added. They sign in with "
+                f"{DEFAULT_MEMBER_PASSWORD} and pick their own password straight away.",
                 "success",
             )
             return redirect(url_for("main.members"))

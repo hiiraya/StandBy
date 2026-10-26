@@ -37,6 +37,7 @@ from app.models.schedule import (
     STATUS_DRAFT,
     STATUS_PENDING,
 )
+from app.constants import DEFAULT_MEMBER_PASSWORD, LOCATIONS
 from app.utils import to_pht, utcnow
 
 DEMO_PASSWORD = "standby123"
@@ -130,7 +131,7 @@ def _count(pk_column):
 
 def _create_users():
     users = {}
-    for member_id, firstname, lastname, is_admin in DEMO_USERS:
+    for index, (member_id, firstname, lastname, is_admin) in enumerate(DEMO_USERS):
         user = db.session.scalar(db.select(User).where(User.member_id == member_id))
         if user is None:
             user = User(
@@ -140,6 +141,7 @@ def _create_users():
                 email=f"{firstname}.{lastname}@standby.example".lower(),
                 password_hash=generate_password_hash(DEMO_PASSWORD),
                 is_admin=is_admin,
+                location=LOCATIONS[index % len(LOCATIONS)],
             )
             db.session.add(user)
         users[member_id] = user
@@ -394,7 +396,10 @@ def create_user_command(
     email = email or click.prompt("Email")
     if password is None:
         password = click.prompt(
-            "Password (at least 8 characters)", confirmation_prompt=True
+            "Password (at least 8 characters)",
+            default=DEFAULT_MEMBER_PASSWORD,
+            show_default=True,
+            confirmation_prompt=True,
         )
 
     _create_account(
