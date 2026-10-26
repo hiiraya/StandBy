@@ -33,12 +33,12 @@ class ChecklistItem(db.Model):
 
 
 class ChecklistReport(db.Model):
-    VENUES = ("Sanctuary", "Satellite")
+    VENUES = ("COG Dasma-Main", "COG Silang")
 
     report_id = db.Column(db.Integer, primary_key=True)
     operator = db.Column(db.String(100), nullable=False)
     service_date = db.Column(db.Date, nullable=False, index=True)
-    venue = db.Column(db.String(20), nullable=False, default=VENUES[0])
+    venue = db.Column(db.String(40), nullable=False, default=VENUES[0])
     photo_filename = db.Column(db.String(255), nullable=True)
     photo_original_name = db.Column(db.String(255), nullable=True)
     created_at = db.Column(db.DateTime, nullable=False, default=utcnow)

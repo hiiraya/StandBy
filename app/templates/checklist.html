@@ -66,7 +66,12 @@
         <header class="page-head">
             <h1>Checklist</h1>
             <p class="page-sub">
-                {{ items | selectattr('is_done') | list | length }} of {{ items | length }} items signed off
+                {% set latest = reports[0] if reports else None %}
+                {%- if latest -%}
+                    Last submission {{ latest.service_date.strftime('%b %d, %Y') }} by {{ latest.operator }}
+                {%- else -%}
+                    Attach a photo of the completed checklist for each service.
+                {%- endif -%}
             </p>
         </header>
 
@@ -115,33 +120,6 @@
                 </div>
             </section>
 
-            <section class="panel">
-                <h2 class="panel-title">Sign-off items</h2>
-
-                <ul class="check-list">
-                    {% for item in items %}
-                    <li class="check-row">
-                        <label class="check">
-                            <input type="checkbox" name="items" value="{{ item.checklist_item_id }}"
-                                   {% if item.checklist_item_id in checked_ids %}checked{% endif %}>
-                            <span class="check-box" aria-hidden="true"></span>
-                            <span class="check-label">{{ item.label }}</span>
-                        </label>
-                        {% if item.is_done and item.completed_at %}
-                        <span class="check-meta">
-                            {{ item.completed_at.strftime('%b %d, %H:%M') }}
-                            {%- if item.completed_by %} &middot; {{ item.completed_by.firstname }}{% endif %}
-                        </span>
-                        {% endif %}
-                    </li>
-                    {% else %}
-                    <li class="check-row check-row--empty">
-                        No checklist items yet. Run <code>flask --app run.py seed-demo</code> or add them to the database.
-                    </li>
-                    {% endfor %}
-                </ul>
-            </section>
-
             <div class="form-actions">
                 {{ form.submit(class="btn-primary") }}
                 <a class="btn-ghost" href="{{ url_for('main.checklist') }}">Reset</a>
@@ -159,8 +137,7 @@
                             <th>Date</th>
                             <th>Operator</th>
                             <th>Location</th>
-                            <th>Signed off</th>
-                            <th>Photo</th>
+                            <th>Checklist photo</th>
                             <th>Logged by</th>
                         </tr>
                     </thead>
@@ -169,12 +146,13 @@
                         <tr>
                             <td>{{ report.service_date.strftime('%b %d, %Y') }}</td>
                             <td>{{ report.operator }}</td>
-                            <td><span class="pill pill--{{ report.venue | lower }}">{{ report.venue }}</span></td>
-                            <td>{{ report.items | length }}</td>
+                            <td>
+                                <span class="pill pill--{{ report.venue | lower | replace(' ', '-') }}">{{ report.venue }}</span>
+                            </td>
                             <td>
                                 {% if report.has_photo %}
                                 <a class="photo-link" href="{{ url_for('main.checklist_photo', report_id=report.report_id) }}"
-                                   target="_blank" rel="noopener">View</a>
+                                   target="_blank" rel="noopener">View photo</a>
                                 {% else %}
                                 <span class="muted">&mdash;</span>
                                 {% endif %}
@@ -192,7 +170,7 @@
                 </table>
             </div>
             {% else %}
-            <p class="empty-note">No checklists submitted yet. Fill in the form above to log the first one.</p>
+            <p class="empty-note">No checklists submitted yet. Attach the first photo above.</p>
             {% endif %}
         </section>
     </main>

@@ -589,6 +589,17 @@ body {
     color: var(--text-color);
 }
 
+.pill--cog-dasma-main {
+    background: var(--primary-soft);
+    color: var(--primary);
+}
+
+.pill--cog-silang {
+    background: var(--tertiary-soft);
+    color: var(--tertiary);
+}
+
+/* Older rows may still hold the previous venue names */
 .pill--sanctuary {
     background: var(--primary-soft);
     color: var(--primary);

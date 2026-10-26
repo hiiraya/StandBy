@@ -1,7 +1,7 @@
 from datetime import date
 
 from flask_wtf import FlaskForm
-from flask_wtf.file import FileAllowed, FileField
+from flask_wtf.file import FileAllowed, FileField, FileRequired
 from wtforms import (
     BooleanField,
     DateField,
@@ -61,8 +61,13 @@ class UserForm(FlaskForm):
     submit = SubmitField("Create account")
 
 
+# Locations where a checklist can be submitted. Kept here so the form and the
+# model agree on the same set of values.
+LOCATIONS = ("COG Dasma-Main", "COG Silang")
+
+
 class ChecklistForm(FlaskForm):
-    """Sign-off sheet for one service."""
+    """Photo submission for one service checklist."""
 
     operator = StringField(
         "Operator",
@@ -77,13 +82,16 @@ class ChecklistForm(FlaskForm):
     )
     venue = SelectField(
         "Location",
-        choices=[("Sanctuary", "Sanctuary"), ("Satellite", "Satellite")],
+        choices=[(location, location) for location in LOCATIONS],
         validators=[DataRequired()],
         render_kw={"class": INPUT_CLASS},
     )
     photo = FileField(
-        "Photo (PNG or JPG)",
-        validators=[FileAllowed(["png", "jpg", "jpeg"], "PNG and JPG images only.")],
+        "Checklist photo (PNG or JPG)",
+        validators=[
+            FileRequired("Attach the checklist photo."),
+            FileAllowed(["png", "jpg", "jpeg"], "PNG and JPG images only."),
+        ],
         render_kw={"class": INPUT_CLASS, "accept": "image/png,image/jpeg"},
     )
     submit = SubmitField("Submit checklist")
