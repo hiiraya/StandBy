@@ -3,7 +3,9 @@ from datetime import date, datetime, time
 
 from flask import (
     Blueprint,
+    abort,
     flash,
+    jsonify,
     redirect,
     render_template,
     request,
@@ -119,13 +121,149 @@ def _assignments_for(event, form, users_by_id):
     return chosen, None
 
 
+def _wants_fragments():
+    """True when the request came from the calendar's fetch-based UI."""
+    return request.headers.get("X-StandBy-Ajax") == "1"
+
+
+def _build_schedule_context(year, month, selected, prefill=True, submitted=None):
+    """Everything the calendar fragments need for one month and optional day.
+
+    ``submitted`` keeps a rejected form's values on screen instead of throwing
+    the admin's typing away when validation fails.
+    """
+    today = date.today()
+    first, last = _month_bounds(year, month)
+
+    events = db.session.scalars(
+        db.select(ScheduleEvent)
+        .where(db.func.date(ScheduleEvent.starts_at) >= first)
+        .where(db.func.date(ScheduleEvent.starts_at) <= last)
+        .order_by(ScheduleEvent.starts_at)
+    ).all()
+
+    events_by_day = {}
+    for event in events:
+        events_by_day.setdefault(event.starts_at.day, []).append(event)
+
+    weeks = []
+    week = [None] * first.weekday()
+    for day in range(1, last.day + 1):
+        week.append(day)
+        if len(week) == 7:
+            weeks.append(week)
+            week = []
+    if week:
+        weeks.append(week + [None] * (7 - len(week)))
+
+    users = db.session.scalars(
+        db.select(User).order_by(User.firstname, User.lastname)
+    ).all()
+
+    form = ScheduleEventForm()
+    form.set_crew_choices(users)
+
+    selected_event = None
+    if selected is not None:
+        selected_event = db.session.scalar(
+            db.select(ScheduleEvent)
+            .where(db.func.date(ScheduleEvent.starts_at) == selected)
+            .order_by(ScheduleEvent.event_id)
+        )
+        if prefill:
+            form.day.data = selected.isoformat()
+            form.starts_at.data = (
+                selected_event.starts_at if selected_event
+                else datetime.combine(selected, time(hour=8))
+            )
+            form.venue.data = selected_event.venue if selected_event else form.venue.data
+            form.title.data = (
+                selected_event.title if selected_event else form.title.data or "Sunday Service"
+            )
+            form.notes.data = selected_event.notes if selected_event else ""
+            for role, field in (
+                (ROLE_LD, form.light_director_id),
+                (ROLE_ASSIST, form.light_assist_id),
+                (ROLE_OBSERVER, form.observer_id),
+            ):
+                person = selected_event.person_for_role(role) if selected_event else None
+                field.data = person.id if person else 0
+
+    if submitted is not None:
+        for name in (
+            "day",
+            "title",
+            "starts_at",
+            "venue",
+            "notes",
+            "light_director_id",
+            "light_assist_id",
+            "observer_id",
+        ):
+            field = getattr(form, name, None)
+            source = getattr(submitted, name, None)
+            if field is not None and source is not None:
+                field.data = source.data
+
+    drafts = db.session.scalar(
+        db.select(db.func.count(ScheduleEvent.event_id)).where(
+            ScheduleEvent.published_at.is_(None)
+        )
+    )
+
+    return {
+        "form": form,
+        "year": year,
+        "month": month,
+        "month_name": MONTH_NAMES[month - 1],
+        "weeks": weeks,
+        "events_by_day": events_by_day,
+        "today": today,
+        "selected": selected,
+        "selected_event": selected_event,
+        "users": users,
+        "roles": (ROLE_LD, ROLE_ASSIST, ROLE_OBSERVER),
+        "role_abbr": ROLE_ABBR,
+        "prev_month": _shift_month(year, month, -1),
+        "next_month": _shift_month(year, month, 1),
+        "draft_count": drafts or 0,
+        "now": utcnow(),
+    }
+
+
+def _fragments(context):
+    return {
+        "calendar_html": render_template("admin/partials/calendar.html", **context),
+        "editor_html": render_template("admin/partials/day_editor.html", **context),
+        "actions_html": render_template("admin/partials/publish_all.html", **context),
+        "selected": context["selected"].isoformat() if context["selected"] else None,
+    }
+
+
+def _schedule_reply(message, category, year, month, selected, submitted=None):
+    """JSON fragments for the fetch UI, or a normal redirect without JS."""
+    if _wants_fragments():
+        context = _build_schedule_context(year, month, selected, submitted=submitted)
+        payload = {
+            "ok": category != "error",
+            "message": message,
+            "category": category,
+        }
+        payload.update(_fragments(context))
+        return jsonify(payload)
+
+    flash(message, category)
+    if selected is not None:
+        return redirect(url_for("admin.schedule", date=selected.isoformat()))
+    return redirect(url_for("admin.schedule", year=year, month=month))
+
+
 @admin_bp.route("/schedule")
 @admin_required
 def schedule():
-    """Month calendar; clicking a day opens the assignment editor for it."""
+    """Month calendar; clicking a day opens that day's editor in place."""
     today = date.today()
 
-    # ?date=YYYY-MM-DD opens that day's editor and shows its month.
     selected_raw = request.args.get("date", "").strip()
     selected = None
     if selected_raw:
@@ -143,90 +281,29 @@ def schedule():
     except (TypeError, ValueError):
         year, month = anchor.year, anchor.month
 
-    first, last = _month_bounds(year, month)
-    last_day = last.day
+    context = _build_schedule_context(year, month, selected)
+    return render_template("admin/schedule.html", **context)
 
-    events = db.session.scalars(
-        db.select(ScheduleEvent)
-        .where(db.func.date(ScheduleEvent.starts_at) >= first)
-        .where(db.func.date(ScheduleEvent.starts_at) <= last)
-        .order_by(ScheduleEvent.starts_at)
-    ).all()
 
-    events_by_day = {}
-    for event in events:
-        events_by_day.setdefault(event.starts_at.day, []).append(event)
+@admin_bp.route("/schedule/day/<iso_day>")
+@admin_required
+def schedule_day(iso_day):
+    """Calendar fragments for one day, fetched when a cell is clicked."""
+    try:
+        day = date.fromisoformat(iso_day)
+    except ValueError:
+        return jsonify({"ok": False, "message": "That date could not be read."}), 400
 
-    # Build Monday-first weeks covering the month.
-    weeks = []
-    week = []
-    for day in range(1, first.weekday() + 1):
-        week.append(None)  # leading blanks
-    for day in range(1, last_day + 1):
-        week.append(day)
-        if len(week) == 7:
-            weeks.append(week)
-            week = []
-    if week:
-        week += [None] * (7 - len(week))
-        weeks.append(week)
+    try:
+        year = int(request.args.get("year", day.year))
+        month = int(request.args.get("month", day.month))
+    except (TypeError, ValueError):
+        year, month = day.year, day.month
 
-    users = db.session.scalars(
-        db.select(User).order_by(User.firstname, User.lastname)
-    ).all()
-
-    form = ScheduleEventForm()
-    form.set_crew_choices(users)
-
-    selected_event = None
-    if selected is not None:
-        selected_event = db.session.scalar(
-            db.select(ScheduleEvent)
-            .where(db.func.date(ScheduleEvent.starts_at) == selected)
-            .order_by(ScheduleEvent.event_id)
-        )
-        if request.method == "GET":
-            form.day.data = selected
-            form.starts_at.data = (
-                selected_event.starts_at if selected_event
-                else datetime.combine(selected, time(hour=8))
-            )
-            form.venue.data = selected_event.venue if selected_event else form.venue.data
-            form.title.data = selected_event.title if selected_event else "Sunday Service"
-            form.notes.data = selected_event.notes if selected_event else ""
-            for role, field in (
-                (ROLE_LD, form.light_director_id),
-                (ROLE_ASSIST, form.light_assist_id),
-                (ROLE_OBSERVER, form.observer_id),
-            ):
-                person = selected_event.person_for_role(role) if selected_event else None
-                field.data = person.id if person else 0
-
-    draft_count = db.session.scalar(
-        db.select(db.func.count(ScheduleEvent.event_id)).where(
-            ScheduleEvent.published_at.is_(None)
-        )
-    )
-
-    return render_template(
-        "admin/schedule.html",
-        form=form,
-        year=year,
-        month=month,
-        month_name=MONTH_NAMES[month - 1],
-        weeks=weeks,
-        events_by_day=events_by_day,
-        today=today,
-        selected=selected,
-        selected_event=selected_event,
-        users=users,
-        roles=(ROLE_LD, ROLE_ASSIST, ROLE_OBSERVER),
-        role_abbr=ROLE_ABBR,
-        prev_month=_shift_month(year, month, -1),
-        next_month=_shift_month(year, month, 1),
-        draft_count=draft_count or 0,
-        now=utcnow(),
-    )
+    context = _build_schedule_context(year, month, day)
+    payload = {"ok": True}
+    payload.update(_fragments(context))
+    return jsonify(payload)
 
 
 @admin_bp.route("/schedule/save", methods=["POST"])
@@ -239,21 +316,45 @@ def save_schedule_day():
     form = ScheduleEventForm()
     form.set_crew_choices(users)
 
+    try:
+        day = date.fromisoformat((form.day.data or "").strip()) if form.day.data else None
+    except ValueError:
+        day = None
+
     if not form.validate_on_submit():
         messages = " ".join(err for errs in form.errors.values() for err in errs)
+        if _wants_fragments():
+            context = _build_schedule_context(
+                (day or date.today()).year,
+                (day or date.today()).month,
+                day,
+                submitted=form,
+            )
+            payload = {
+                "ok": False,
+                "message": messages or "That schedule could not be saved.",
+                "category": "error",
+                "errors": {field: errs for field, errs in form.errors.items()},
+            }
+            payload.update(_fragments(context))
+            return jsonify(payload), 422
         flash(messages or "That schedule could not be saved.", "error")
         return redirect(url_for("admin.schedule"))
 
-    try:
-        day = date.fromisoformat((form.day.data or "").strip())
-    except ValueError:
-        flash("Pick a day from the calendar first.", "error")
-        return redirect(url_for("admin.schedule"))
+    if day is None:
+        return _schedule_reply(
+            "Pick a day from the calendar first.",
+            "error",
+            date.today().year,
+            date.today().month,
+            None,
+        )
 
     chosen, error = _assignments_for(form, form, users_by_id)
     if error:
-        flash(error, "error")
-        return redirect(url_for("admin.schedule", date=day.isoformat()))
+        return _schedule_reply(
+            error, "error", day.year, day.month, day, submitted=form
+        )
 
     event = db.session.scalar(
         db.select(ScheduleEvent)
@@ -272,7 +373,6 @@ def save_schedule_day():
     event.venue = form.venue.data
     event.notes = (form.notes.data or "").strip()
 
-    # Replace the role rows, keeping existing answers where the person is unchanged.
     existing = {assignment.role: assignment for assignment in event.assignments}
     keep_user_ids = set()
 
@@ -280,7 +380,7 @@ def save_schedule_day():
         keep_user_ids.add(user.id)
         current = existing.get(role)
         if current is not None and current.user_id == user.id:
-            continue  # unchanged
+            continue
         if current is not None:
             db.session.delete(current)
         db.session.add(
@@ -300,7 +400,6 @@ def save_schedule_day():
     db.session.flush()
 
     if was_published:
-        # Re-publishing an already-live day: tell the people who just came in.
         for role, user in chosen:
             assignment = event.assignment_for_role(role)
             if assignment is not None and assignment.status == STATUS_PENDING:
@@ -312,12 +411,11 @@ def save_schedule_day():
                 )
 
     db.session.commit()
-    flash(
-        f"Saved {event.title} on {day:%b %d, %Y}."
-        + ("" if was_published else " Publish it when you are ready for members to confirm."),
-        "success",
-    )
-    return redirect(url_for("admin.schedule", date=day.isoformat()))
+
+    message = f"Saved {event.title} on {day:%b %d, %Y}."
+    if not was_published:
+        message += " Publish it when you are ready for members to confirm."
+    return _schedule_reply(message, "success", day.year, day.month, day)
 
 
 @admin_bp.route("/schedule/<int:event_id>/publish", methods=["POST"])
@@ -328,9 +426,11 @@ def publish_event(event_id):
     if event is None:
         abort(404)
 
+    day = event.event_date
     if event.is_published:
-        flash("That day is already published.", "warning")
-        return redirect(url_for("admin.schedule", date=event.event_date.isoformat()))
+        return _schedule_reply(
+            "That day is already published.", "warning", day.year, day.month, day
+        )
 
     event.published_at = utcnow()
     for assignment in event.assignments:
@@ -344,12 +444,13 @@ def publish_event(event_id):
         )
 
     db.session.commit()
-    flash(
-        f"{event.event_date:%b %d} published — "
-        f"{len(event.assignments)} member(s) notified.",
+    return _schedule_reply(
+        f"{day:%b %d} published — {len(event.assignments)} member(s) notified.",
         "success",
+        day.year,
+        day.month,
+        day,
     )
-    return redirect(url_for("admin.schedule", date=event.event_date.isoformat()))
 
 
 @admin_bp.route("/schedule/<int:event_id>/swap/<role>", methods=["POST"])
@@ -362,6 +463,8 @@ def swap_assignment(event_id, role):
     if role not in ROLES:
         abort(404)
 
+    day = event.event_date
+
     try:
         new_user_id = int(request.form.get("user_id", "0"))
     except ValueError:
@@ -369,13 +472,15 @@ def swap_assignment(event_id, role):
 
     new_user = db.session.get(User, new_user_id) if new_user_id else None
     if new_user is None:
-        flash("Pick a member to swap in.", "error")
-        return redirect(url_for("admin.schedule", date=event.event_date.isoformat()))
+        return _schedule_reply(
+            "Pick a member to swap in.", "error", day.year, day.month, day
+        )
 
     current = event.assignment_for_role(role)
     if current is not None and current.user_id == new_user.id:
-        flash(f"{new_user.firstname} already holds {role}.", "warning")
-        return redirect(url_for("admin.schedule", date=event.event_date.isoformat()))
+        return _schedule_reply(
+            f"{new_user.firstname} already holds {role}.", "warning", day.year, day.month, day
+        )
 
     taken = {
         assignment.user_id
@@ -383,8 +488,13 @@ def swap_assignment(event_id, role):
         if assignment.assignment_id != (current.assignment_id if current else None)
     }
     if new_user.id in taken:
-        flash("That member already holds another role on this day.", "error")
-        return redirect(url_for("admin.schedule", date=event.event_date.isoformat()))
+        return _schedule_reply(
+            "That member already holds another role on this day.",
+            "error",
+            day.year,
+            day.month,
+            day,
+        )
 
     previous = current.user if current is not None else None
 
@@ -416,18 +526,20 @@ def swap_assignment(event_id, role):
             )
 
     db.session.commit()
-    flash(
+    return _schedule_reply(
         f"{role} now assigned to {new_user.firstname} {new_user.lastname}"
         + (" — they have been notified." if event.is_published else " (draft)."),
         "success",
+        day.year,
+        day.month,
+        day,
     )
-    return redirect(url_for("admin.schedule", date=event.event_date.isoformat()))
 
 
 @admin_bp.route("/schedule/publish-all", methods=["POST"])
 @admin_required
 def publish_all():
-    """Publish every draft day in the current month."""
+    """Publish every draft day in the visible month."""
     today = date.today()
     try:
         year = int(request.form.get("year", today.year))
@@ -459,14 +571,24 @@ def publish_all():
             notified += 1
 
     db.session.commit()
+
     if drafts:
-        flash(
+        message = (
             f"Published {len(drafts)} day(s) for {MONTH_NAMES[month - 1]} — "
-            f"{notified} member(s) notified.",
-            "success",
+            f"{notified} member(s) notified."
         )
+        category = "success"
     else:
-        flash("There were no draft days to publish.", "warning")
+        message = "There were no draft days to publish."
+        category = "warning"
+
+    if _wants_fragments():
+        context = _build_schedule_context(year, month, None)
+        payload = {"ok": category != "error", "message": message, "category": category}
+        payload.update(_fragments(context))
+        return jsonify(payload)
+
+    flash(message, category)
     return redirect(url_for("admin.schedule", year=year, month=month))
 
 
@@ -476,11 +598,15 @@ def delete_event(event_id):
     event = db.session.get(ScheduleEvent, event_id)
     if event is None:
         abort(404)
+    day = event.event_date
     title = event.title
     db.session.delete(event)
     db.session.commit()
-    flash(f"{title} removed from the schedule.", "success")
-    return redirect(url_for("admin.schedule"))
+    # The day no longer exists, so close the editor rather than showing a
+    # blank form for a slot that was just removed.
+    return _schedule_reply(
+        f"{title} removed from the schedule.", "success", day.year, day.month, None
+    )
 
 
 @admin_bp.route("/incidents")

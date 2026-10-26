@@ -1,0 +1,293 @@
+/*
+ * Calendar schedule: everything happens in place.
+ *
+ * - clicking a day fetches that day's fragments and swaps the calendar + editor
+ * - saving a day, swapping a role, publishing, and removing a day post through
+ *   fetch and swap the returned fragments instead of reloading
+ *
+ * Every form still works without JavaScript: the routes fall back to a normal
+ * POST + redirect when the X-StandBy-Ajax header is missing.
+ *
+ * Month navigation goes through loader.js soft navigation, which replaces
+ * <main>, so nothing here may cache element references across requests — every
+ * handler looks the DOM up again.
+ */
+(function () {
+    "use strict";
+
+    var SELECTOR_ROOT = "[data-schedule-root]";
+
+    function dom() {
+        var root = document.querySelector(SELECTOR_ROOT);
+        if (!root) {
+            return null;
+        }
+        return {
+            root: root,
+            calendar: root.querySelector("[data-schedule-calendar]"),
+            editor: root.querySelector("[data-schedule-editor]"),
+            actions: root.querySelector("[data-schedule-actions]"),
+            dayUrl: root.getAttribute("data-day-url")
+        };
+    }
+
+    function openDay() {
+        var editor = document.querySelector("[data-schedule-editor] [data-day-editor]");
+        return editor ? editor.getAttribute("data-day") : null;
+    }
+
+    function reducedMotion() {
+        return window.matchMedia &&
+            window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    }
+
+    /* ---------------------------------------------------------------- */
+    /* Feedback                                                          */
+    /* ---------------------------------------------------------------- */
+
+    function toast(message, category) {
+        if (!message) {
+            return;
+        }
+        var container = document.querySelector(".toast-container");
+        if (!container) {
+            return;
+        }
+
+        var el = document.createElement("p");
+        el.className = "toast " + (category || "info");
+        el.setAttribute("role", "alert");
+        el.textContent = message;
+        container.appendChild(el);
+
+        requestAnimationFrame(function () {
+            el.classList.add("show");
+        });
+        setTimeout(function () {
+            el.classList.remove("show");
+            el.addEventListener("transitionend", function () {
+                el.remove();
+            }, { once: true });
+            // Fallback for reduced motion, where no transition fires.
+            setTimeout(function () {
+                el.remove();
+            }, 600);
+        }, 4200);
+    }
+
+    function setBusy(busy) {
+        var current = dom();
+        if (!current) {
+            return;
+        }
+        current.root.classList.toggle("is-busy", Boolean(busy));
+        var editor = document.querySelector("[data-schedule-editor] [data-day-editor]");
+        if (editor) {
+            editor.setAttribute("aria-busy", busy ? "true" : "false");
+        }
+    }
+
+    /* ---------------------------------------------------------------- */
+    /* Fragment swapping                                                 */
+    /* ---------------------------------------------------------------- */
+
+    function applyFragments(data) {
+        var current = dom();
+        if (!current || !data) {
+            return;
+        }
+        if (typeof data.calendar_html === "string") {
+            current.calendar.innerHTML = data.calendar_html;
+        }
+        if (typeof data.actions_html === "string") {
+            current.actions.innerHTML = data.actions_html;
+        }
+        if (typeof data.editor_html === "string") {
+            current.editor.innerHTML = data.editor_html;
+        }
+    }
+
+    function scrollToEditor() {
+        var editor = document.querySelector("[data-schedule-editor] [data-day-editor]");
+        if (!editor || !editor.scrollIntoView) {
+            return;
+        }
+        editor.scrollIntoView({
+            behavior: reducedMotion() ? "auto" : "smooth",
+            block: "start"
+        });
+    }
+
+    function pushDayToUrl(day) {
+        if (!day || !window.history || !window.history.pushState) {
+            return;
+        }
+        var url = new URL(window.location.href);
+        url.searchParams.set("date", day);
+        history.pushState({ day: day }, "", url.toString());
+    }
+
+    /* ---------------------------------------------------------------- */
+    /* Day selection                                                     */
+    /* ---------------------------------------------------------------- */
+
+    function loadDay(day, options) {
+        var current = dom();
+        if (!day || !current || !current.dayUrl) {
+            return;
+        }
+
+        var settings = options || {};
+        if (day === openDay() && !settings.force) {
+            // Already open: bring it into view rather than re-fetching.
+            if (settings.scroll !== false) {
+                scrollToEditor();
+            }
+            return;
+        }
+
+        // Optimistic highlight so the click feels instant.
+        document.querySelectorAll("[data-cal-day]").forEach(function (cell) {
+            cell.classList.toggle(
+                "cal-cell--selected",
+                cell.getAttribute("data-cal-day") === day
+            );
+        });
+
+        var calendar = current.calendar.querySelector("[data-calendar]");
+        var year = calendar ? calendar.getAttribute("data-year") : "";
+        var month = calendar ? calendar.getAttribute("data-month") : "";
+
+        var url = current.dayUrl.replace("__DATE__", day);
+        if (year && month) {
+            url += "?year=" + encodeURIComponent(year) + "&month=" + encodeURIComponent(month);
+        }
+
+        var token = String(Date.now());
+        current.root.dataset.dayRequest = token;
+        setBusy(true);
+
+        fetch(url, {
+            credentials: "same-origin",
+            headers: { "X-StandBy-Ajax": "1" }
+        })
+            .then(function (response) {
+                if (!response.ok) {
+                    throw new Error("HTTP " + response.status);
+                }
+                return response.json();
+            })
+            .then(function (data) {
+                var latest = dom();
+                if (!latest || latest.root.dataset.dayRequest !== token) {
+                    return; // a newer click won
+                }
+                applyFragments(data);
+                if (settings.push !== false) {
+                    pushDayToUrl(data.selected || day);
+                }
+                if (settings.scroll !== false) {
+                    scrollToEditor();
+                }
+            })
+            .catch(function () {
+                // Offline or server error: fall back to a plain navigation.
+                window.location.assign(url);
+            })
+            .then(function () {
+                setBusy(false);
+            });
+    }
+
+    /* ---------------------------------------------------------------- */
+    /* Delegated events                                                  */
+    /* ---------------------------------------------------------------- */
+
+    document.addEventListener("click", function (event) {
+        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+            return;
+        }
+
+        var root = document.querySelector(SELECTOR_ROOT);
+        var cell = event.target.closest("[data-cal-day]");
+        if (!cell || !root || !root.contains(cell)) {
+            return;
+        }
+
+        event.preventDefault();
+        loadDay(cell.getAttribute("data-cal-day"));
+    });
+
+    document.addEventListener("submit", function (event) {
+        var form = event.target;
+        var root = document.querySelector(SELECTOR_ROOT);
+        if (!form || !root || !root.contains(form)) {
+            return;
+        }
+        if (!form.hasAttribute("data-schedule-action")) {
+            return;
+        }
+
+        event.preventDefault();
+
+        if (form.dataset.busy === "1") {
+            return;
+        }
+
+        var confirmMessage = form.getAttribute("data-confirm");
+        if (confirmMessage && !window.confirm(confirmMessage)) {
+            return;
+        }
+
+        var submitter = event.submitter || form.querySelector("button[type=submit]");
+        var body = new FormData(form);
+        if (submitter && submitter.name) {
+            body.append(submitter.name, submitter.value);
+        }
+
+        var action = form.action;
+        form.dataset.busy = "1";
+        setBusy(true);
+        var state = form.querySelector("[data-save-state]");
+        if (state) {
+            state.textContent = "Saving…";
+        }
+
+        fetch(action, {
+            method: "POST",
+            body: body,
+            credentials: "same-origin",
+            headers: { "X-StandBy-Ajax": "1" }
+        })
+            .then(function (response) {
+                // 422 carries validation errors alongside fresh fragments.
+                if (!response.ok && response.status !== 422) {
+                    throw new Error("HTTP " + response.status);
+                }
+                return response.json();
+            })
+            .then(function (data) {
+                applyFragments(data);
+                toast(data.message, data.ok === false ? "error" : data.category);
+            })
+            .catch(function () {
+                // Anything unexpected: let the browser post normally so the
+                // server's own flash + redirect still happens.
+                form.removeAttribute("data-schedule-action");
+                form.submit();
+            })
+            .then(function () {
+                form.dataset.busy = "0";
+                setBusy(false);
+            });
+    });
+
+    // Back/forward restores the day that was open. States pushed by loader.js
+    // (month navigation) carry no `day`, so those keep its soft navigation.
+    window.addEventListener("popstate", function (event) {
+        var day = event.state && event.state.day;
+        if (day) {
+            loadDay(day, { push: false, scroll: false });
+        }
+    });
+})();

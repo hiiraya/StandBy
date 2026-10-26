@@ -1,0 +1,57 @@
+{# Month calendar. Swapped in place by schedule.js — keep it self-contained. #}
+<section class="calendar panel" data-calendar data-year="{{ year }}" data-month="{{ month }}">
+    <div class="calendar-bar">
+        <a class="cal-nav" href="{{ url_for('admin.schedule', year=prev_month[0], month=prev_month[1]) }}"
+           aria-label="Previous month">&larr;</a>
+        <h2 class="calendar-title">{{ month_name }} {{ year }}</h2>
+        <a class="cal-nav" href="{{ url_for('admin.schedule', year=next_month[0], month=next_month[1]) }}"
+           aria-label="Next month">&rarr;</a>
+        <a class="cal-today" href="{{ url_for('admin.schedule') }}">Today</a>
+    </div>
+
+    <div class="calendar-scroll">
+        <div class="calendar-inner">
+            <div class="calendar-grid calendar-grid--head">
+                {% for label in ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] %}
+                <div class="cal-dow">{{ label }}</div>
+                {% endfor %}
+            </div>
+
+            <div class="calendar-grid">
+                {% for week in weeks %}
+                    {% for day in week %}
+                        {% if day is none %}
+                        <div class="cal-cell cal-cell--blank"></div>
+                        {% else %}
+                        {% set cell_date = '%04d-%02d-%02d' % (year, month, day) %}
+                        {% set day_events = events_by_day.get(day, []) %}
+                        {% set event = day_events[0] if day_events else None %}
+                        <a class="cal-cell
+                                  {{ 'cal-cell--today' if today.year == year and today.month == month and today.day == day }}
+                                  {{ 'cal-cell--selected' if selected and selected.year == year and selected.month == month and selected.day == day }}
+                                  {{ 'cal-cell--filled' if event }}
+                                  {{ 'cal-cell--draft' if event and not event.is_published }}"
+                           href="{{ url_for('admin.schedule', year=year, month=month, date=cell_date) }}"
+                           data-cal-day="{{ cell_date }}">
+                            <span class="cal-day">{{ day }}</span>
+                            {% if event %}
+                            <span class="cal-badge {{ 'cal-badge--draft' if not event.is_published }}">
+                                {{ 'Draft' if not event.is_published else 'Published' }}
+                            </span>
+                            {% for role, assignment in event.role_rows() if assignment %}
+                            <span class="cal-line cal-line--{{ assignment.status }}">
+                                <span class="cal-role" title="{{ role }}">{{ role_abbr.get(role, role[:2]) }}</span>
+                                {{ assignment.user.firstname }}
+                            </span>
+                            {% endfor %}
+                            {% elif day_events | length > 1 %}
+                            <span class="cal-line cal-line--pending">+{{ day_events | length }} events</span>
+                            {% endif %}
+                        </a>
+                        {% endif %}
+                    {% endfor %}
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</section>

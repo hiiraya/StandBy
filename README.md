@@ -121,6 +121,17 @@ the three roles and saves the day as a **draft**:
 One person cannot hold two roles on the same day. Draft days are dashed and
 badged *Draft* in the calendar and are invisible to members.
 
+**The calendar scrolls** inside its own box (weekday labels stay pinned), so a
+long month never stretches the page.
+
+**No reloads.** Clicking a day, saving, swapping, publishing, and removing a day
+all go through `app/static/js/schedule.js`, which fetches JSON fragments from
+`/admin/schedule/day/<YYYY-MM-DD>` and the action routes (sent with
+`X-StandBy-Ajax: 1`) and swaps them into the calendar, the month actions, and
+the editor. Feedback is a toast plus a dimmed grid, never a full-page spinner,
+and the URL keeps up via `pushState`. Without JavaScript every route falls back
+to a normal POST + redirect, and a rejected form keeps what was typed.
+
 **Publishing is what notifies people.** Saving a draft notifies nobody; pressing
 *Publish & notify crew* (or *Publish <month> drafts* to release the whole month)
 sets `published_at`, flips every assignment on that day from `draft` to

@@ -1,0 +1,10 @@
+{# "Publish <month> drafts" button, swapped with the calendar. #}
+{% if draft_count %}
+<form method="post" action="{{ url_for('admin.publish_all') }}"
+      data-schedule-action data-ajax data-loader-message="Publishing&hellip;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="year" value="{{ year }}">
+    <input type="hidden" name="month" value="{{ month }}">
+    <button class="btn-primary" type="submit">Publish {{ month_name }} drafts ({{ draft_count }})</button>
+</form>
+{% endif %}
