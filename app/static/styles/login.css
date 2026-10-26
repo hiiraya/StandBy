@@ -71,11 +71,6 @@ body{
     transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.wrapper .wtfinput:focus {
-    border-color: var(--primary);
-    box-shadow: 0 0 0 3px var(--primary-soft);
-}
-
 .wrapper .wtfinput::placeholder{
     color: white;
 }
@@ -99,20 +94,20 @@ body{
     width: 100%;
     height: clamp(46px, 6vh, 60px);
     font-size: clamp(18px, 1.5vw, 24px);
-    background: var(--primary);
+    background: white;
     border: none;
     outline: none;
     border-radius: 10px;
     box-shadow: 0 0 10px rgba(0, 0, 0, .5);
     cursor: pointer;
-    color: var(--on-primary);
+    color: black;
     font-weight: bolder;
     transition: transform 0.3s ease, box-shadow 0.3s ease;
 }
 
 .wrapper .login-btn:hover{
     transform: scale(1.05);
-    box-shadow: 0 8px 24px var(--primary-glow);
+    box-shadow: 0 8px 24px white;
 }
 
 .wrapper .login-btn:active{
