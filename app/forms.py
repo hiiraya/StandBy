@@ -1,6 +1,20 @@
+from datetime import date
+
 from flask_wtf import FlaskForm
-from wtforms import BooleanField, EmailField, PasswordField, StringField, SubmitField
+from flask_wtf.file import FileAllowed, FileField
+from wtforms import (
+    BooleanField,
+    DateField,
+    EmailField,
+    PasswordField,
+    SelectField,
+    StringField,
+    SubmitField,
+)
 from wtforms.validators import DataRequired, Email, Length
+
+# Shared by dashboard form controls; styled through .wtfinput in palette.css
+INPUT_CLASS = "wtfinput"
 
 
 class LoginForm(FlaskForm):
@@ -45,3 +59,31 @@ class UserForm(FlaskForm):
     )
     is_admin = BooleanField("Administrator account")
     submit = SubmitField("Create account")
+
+
+class ChecklistForm(FlaskForm):
+    """Sign-off sheet for one service."""
+
+    operator = StringField(
+        "Operator",
+        validators=[DataRequired(), Length(max=100)],
+        render_kw={"class": INPUT_CLASS, "placeholder": "Operator name"},
+    )
+    service_date = DateField(
+        "Date",
+        validators=[DataRequired()],
+        default=date.today,
+        render_kw={"class": INPUT_CLASS},
+    )
+    venue = SelectField(
+        "Location",
+        choices=[("Sanctuary", "Sanctuary"), ("Satellite", "Satellite")],
+        validators=[DataRequired()],
+        render_kw={"class": INPUT_CLASS},
+    )
+    photo = FileField(
+        "Photo (PNG or JPG)",
+        validators=[FileAllowed(["png", "jpg", "jpeg"], "PNG and JPG images only.")],
+        render_kw={"class": INPUT_CLASS, "accept": "image/png,image/jpeg"},
+    )
+    submit = SubmitField("Submit checklist")

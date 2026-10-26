@@ -25,6 +25,14 @@
             }
         } catch (error) { /* storage unavailable */ }
     </script>
+
+    <div class="toast-container" aria-live="polite" aria-atomic="true">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <p class="toast {{ category }}" role="alert">{{ message }}</p>
+            {% endfor %}
+        {% endwith %}
+    </div>
     
     <div class="layout">
     <aside class="sidebar">
@@ -124,6 +132,7 @@
     </main>
     </div>
 
+    <script src="{{ url_for('static', filename='js/toast.js') }}"></script>
     <script src="{{ url_for('static', filename='js/loader.js') }}"></script>
 </body>
 </html>
