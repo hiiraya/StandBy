@@ -81,6 +81,14 @@
         modal.hidden = false;
         modal.classList.add("modal--open");
         document.body.classList.add("modal-open");
+
+        var card = modal.querySelector("[data-modal-card]");
+        if (card) {
+            document.dispatchEvent(
+                new CustomEvent("standby:modal-opened", { detail: { card: card } })
+            );
+        }
+
         if (firstField) {
             setTimeout(function () {
                 firstField.focus();

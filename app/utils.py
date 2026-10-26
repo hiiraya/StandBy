@@ -45,3 +45,27 @@ def format_pht(value, fmt=DISPLAY_FORMAT):
     """Format a stored UTC datetime for display, e.g. ``Nov 04, 2026 08:30 AM``."""
     converted = to_pht(value)
     return converted.strftime(fmt) if converted else ""
+
+
+def time_ago(value):
+    """Short relative label for a stored UTC timestamp, e.g. ``12 min ago``."""
+    moment = to_pht(value)
+    if moment is None:
+        return ""
+    seconds = int((datetime.now(PHT) - moment).total_seconds())
+    if seconds < 0:
+        seconds = 0
+    if seconds < 60:
+        return "just now"
+    minutes = seconds // 60
+    if minutes < 60:
+        return f"{minutes} min ago"
+    hours = minutes // 60
+    if hours < 24:
+        return f"{hours} hr ago" if hours > 1 else "1 hr ago"
+    days = hours // 24
+    if days == 1:
+        return "yesterday"
+    if days < 7:
+        return f"{days} days ago"
+    return moment.strftime("%b %d")

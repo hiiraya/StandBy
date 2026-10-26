@@ -208,6 +208,10 @@
                     main = nextMain;
                     syncChrome(nextDocument, url);
 
+                    document.dispatchEvent(
+                        new CustomEvent("standby:main-swapped", { detail: { main: main, url: url } })
+                    );
+
                     if (settings.push !== false) {
                         history.pushState({ soft: true }, "", url);
                     }

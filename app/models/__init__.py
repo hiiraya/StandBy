@@ -3,6 +3,7 @@
 Import model modules here so Flask-Migrate can discover their tables.
 """
 
+from app.models.activity import ActivityLog, log_activity
 from app.models.attendance import Attendance
 from app.models.checklist import ChecklistItem, ChecklistReport
 from app.models.equipment import Equipment
@@ -12,6 +13,7 @@ from app.models.schedule import ScheduleAssignment, ScheduleEvent
 from app.models.user import User
 
 __all__ = [
+    "ActivityLog",
     "Attendance",
     "ChecklistItem",
     "ChecklistReport",
@@ -21,5 +23,6 @@ __all__ = [
     "ScheduleAssignment",
     "ScheduleEvent",
     "User",
+    "log_activity",
     "notify",
 ]

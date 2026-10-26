@@ -48,7 +48,6 @@
   <main class="main"></main>
     </div>
 
-    <script src="{{ url_for('static', filename='js/toast.js') }}"></script>
-    <script src="{{ url_for('static', filename='js/loader.js') }}"></script>
+    {% include 'partials/scripts.html' %}
 </body>
 </html>

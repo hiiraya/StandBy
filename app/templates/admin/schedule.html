@@ -43,8 +43,7 @@
     </main>
     </div>
 
-    <script src="{{ url_for('static', filename='js/toast.js') }}"></script>
-    <script src="{{ url_for('static', filename='js/schedule.js') }}"></script>
-    <script src="{{ url_for('static', filename='js/loader.js') }}"></script>
+    {% set page_scripts = ['js/schedule.js'] %}
+    {% include 'partials/scripts.html' %}
 </body>
 </html>

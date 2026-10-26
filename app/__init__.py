@@ -18,6 +18,7 @@ def create_app(config_class=Config):
 
     # Import model definitions to register the Flask-Login user loader and database tables.
     from app.models import (  # noqa: F401
+        ActivityLog,
         Attendance,
         ChecklistItem,
         ChecklistReport,
@@ -53,9 +54,10 @@ def create_app(config_class=Config):
     app.cli.add_command(reset_db_command)
     app.cli.add_command(seed_demo_command)
 
-    from app.utils import format_pht
+    from app.utils import format_pht, time_ago
 
     app.jinja_env.filters["ph_time"] = format_pht
+    app.jinja_env.filters["time_ago"] = time_ago
 
     @app.context_processor
     def inject_nav_counts():

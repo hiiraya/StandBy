@@ -130,8 +130,7 @@
     {% include 'partials/password_modal.html' %}
     {% endwith %}
 
-    <script src="{{ url_for('static', filename='js/toast.js') }}"></script>
-    <script src="{{ url_for('static', filename='js/profile.js') }}"></script>
-    <script src="{{ url_for('static', filename='js/loader.js') }}"></script>
+    {% set page_scripts = ['js/profile.js'] %}
+    {% include 'partials/scripts.html' %}
 </body>
 </html>

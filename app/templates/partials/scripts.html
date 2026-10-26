@@ -1,0 +1,10 @@
+{# Shared scripts for every dashboard page.
+   Set `page_scripts` (a list of file names under /static) before including this. #}
+<script src="{{ url_for('static', filename='vendor/anime.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/background.js') }}"></script>
+<script src="{{ url_for('static', filename='js/animations.js') }}"></script>
+<script src="{{ url_for('static', filename='js/toast.js') }}"></script>
+{% for script in page_scripts | default([]) %}
+<script src="{{ url_for('static', filename=script) }}"></script>
+{% endfor %}
+<script src="{{ url_for('static', filename='js/loader.js') }}"></script>

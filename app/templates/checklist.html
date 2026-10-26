@@ -159,8 +159,7 @@
     </main>
     </div>
 
-    <script src="{{ url_for('static', filename='js/toast.js') }}"></script>
-    <script src="{{ url_for('static', filename='js/checklist.js') }}"></script>
-    <script src="{{ url_for('static', filename='js/loader.js') }}"></script>
+    {% set page_scripts = ['js/checklist.js'] %}
+    {% include 'partials/scripts.html' %}
 </body>
 </html>

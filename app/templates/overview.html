@@ -46,10 +46,12 @@
     {% include 'partials/sidebar.html' %}
 
     <main class="main">
-        <article class="welcome-card">
+        <article class="welcome-card welcome-card--photo"
+                 style="--welcome-photo: url('{{ url_for('static', filename='images/bgorng.jpeg') }}');">
             <div class="welcome-text">
                 <p class="welcome-label">Welcome back</p>
-                <h1 class="welcome-name">{{ current_user.firstname or current_user.member_id }}</h1>
+                <h1 class="welcome-name">{{ current_user.full_name or current_user.member_id }}</h1>
+                <p class="welcome-sub">{{ today.strftime('%A, %b %d') }} &middot; {{ current_user.location }}</p>
             </div>
             <blockquote class="verse">
                 <p class="verse-text">&ldquo;{{ verse.text }}&rdquo;</p>
@@ -116,10 +118,110 @@
             </a>
 
         </section>
+
+        <div class="overview-columns">
+
+            <section class="overview-section panel">
+                <header class="panel-head">
+                    <h2 class="panel-title">Incident reports</h2>
+                    <a class="panel-link" href="{{ url_for('admin.incidents') if current_user.is_admin else url_for('main.incidents') }}">View all</a>
+                </header>
+
+                <p class="digest-lead">
+                    <span class="digest-number {{ 'digest-number--alert' if incident_open else '' }}">{{ incident_open }}</span>
+                    <span class="digest-caption">
+                        open {{ 'report' if incident_open == 1 else 'reports' }}
+                        &middot; {{ incident_resolved_7d }} resolved this week
+                    </span>
+                </p>
+
+                <ul class="priority-list">
+                    {% for row in incident_priorities %}
+                        <li class="priority-row">
+                            <span class="priority-name priority-name--{{ row.label | lower }}">{{ row.label }}</span>
+                            <span class="priority-track" aria-hidden="true">
+                                <span class="priority-fill priority-fill--{{ row.label | lower }}" style="width: {{ row.share }}%"></span>
+                            </span>
+                            <span class="priority-count">{{ row.count }}</span>
+                        </li>
+                    {% endfor %}
+                </ul>
+
+                {% if incident_latest %}
+                    <ul class="digest-list">
+                        {% for report in incident_latest %}
+                            <li class="digest-item">
+                                <span class="pill pill--{{ report.priority | lower }}">{{ report.priority }}</span>
+                                <span class="digest-item-main">
+                                    <span class="digest-item-title">{{ report.title }}</span>
+                                    <span class="digest-item-meta">{{ report.location }} &middot; {{ report.created_at | time_ago }}</span>
+                                </span>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="digest-empty">Nothing open — every report is resolved.</p>
+                {% endif %}
+            </section>
+
+            <section class="overview-section panel">
+                <header class="panel-head">
+                    <h2 class="panel-title">Upcoming events</h2>
+                    <a class="panel-link" href="{{ url_for('admin.schedule') if current_user.is_admin else url_for('main.my_schedule') }}">Calendar</a>
+                </header>
+
+                {% if upcoming_events %}
+                    <ul class="digest-list digest-list--events">
+                        {% for event in upcoming_events %}
+                            <li class="digest-item">
+                                <span class="event-date">
+                                    <span class="event-date-day">{{ event.starts_at.strftime('%d') }}</span>
+                                    <span class="event-date-month">{{ event.starts_at.strftime('%b') }}</span>
+                                </span>
+                                <span class="digest-item-main">
+                                    <span class="digest-item-title">{{ event.title }}</span>
+                                    <span class="digest-item-meta">
+                                        {{ event.starts_at.strftime('%I:%M %p') }} &middot; {{ event.venue }}
+                                        {%- if event.is_published %} &middot; {{ event.confirmed_count }}/{{ event.assignments | length }} confirmed{% else %} &middot; draft{% endif %}
+                                    </span>
+                                </span>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="digest-empty">No services on the calendar yet.</p>
+                {% endif %}
+            </section>
+
+            <section class="overview-section panel">
+                <header class="panel-head">
+                    <h2 class="panel-title">Admin activity</h2>
+                    <span class="panel-hint">Latest changes</span>
+                </header>
+
+                {% if activity_feed %}
+                    <ul class="activity-list">
+                        {% for entry in activity_feed %}
+                            <li class="activity-item">
+                                <span class="avatar avatar--sm avatar--initials" aria-hidden="true">{{ entry.actor.initials if entry.actor else 'SY' }}</span>
+                                <span class="activity-main">
+                                    <span class="activity-text">
+                                        <strong>{{ entry.actor_name }}</strong> {{ entry.action }} {{ entry.detail }}
+                                    </span>
+                                    <span class="activity-time">{{ entry.created_at | time_ago }}</span>
+                                </span>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="digest-empty">No admin changes logged yet.</p>
+                {% endif %}
+            </section>
+
+        </div>
     </main>
     </div>
 
-    <script src="{{ url_for('static', filename='js/toast.js') }}"></script>
-    <script src="{{ url_for('static', filename='js/loader.js') }}"></script>
+    {% include 'partials/scripts.html' %}
 </body>
 </html>

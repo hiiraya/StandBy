@@ -40,9 +40,10 @@ flask --app run.py db upgrade
 For future model changes, generate and apply a migration with `flask --app run.py db migrate -m "Describe the change"` and `flask --app run.py db upgrade`. Keep the `migrations/` directory in version control.
 
 The latest revisions add `user.avatar_filename`, `user.must_change_password`,
-and `user.location` (`9f1c4d2ba7e3`, `3c7b9e10d5a2`), then rename the old
-`COG Dasma-Main` venue to `COG Dasma` in every table (`d5e8a1f47c93`). Run
-`db upgrade` after pulling to get them.
+and `user.location` (`9f1c4d2ba7e3`, `3c7b9e10d5a2`), rename the old
+`COG Dasma-Main` venue to `COG Dasma` in every table (`d5e8a1f47c93`), and add
+the `activity_log` table behind the overview's admin-activity panel
+(`e2a64b8f1c07`). Run `db upgrade` after pulling to get them.
 
 ## Demo data
 
@@ -60,8 +61,11 @@ demo accounts listed below; sign in with `SB-001` / `standby123`.
 ## Overview dashboard
 
 The overview page opens with a full-width welcome banner that greets the signed-in
-member by first name and shows a Bible verse. The verse text and reference live in
-the `VERSE` dictionary at the top of `app/routes/main.py`.
+member by full name over the worship photo at
+`app/static/images/bgorng.jpeg` and shows a Bible verse. The verse text and
+reference live in the `VERSE` dictionary at the top of `app/routes/main.py`;
+swap the photo by replacing that file (or point `--welcome-photo` in
+`overview.html` somewhere else).
 
 Below that, every card is read from the database on each request, and each card
 links to the page behind it:
@@ -72,7 +76,21 @@ links to the page behind it:
 | Pending Checklists | locations with no `checklist_report` for today, over the number of locations | Checklist Status (admins) / Checklist (everyone else) |
 | Gear Registry | summed `equipment.quantity` for `Checked Out`, plus items flagged `Maintenance` or `Missing` | Inventory |
 
-Timestamps are stored as naive UTC. If a card shows `0/0`, its table is empty.
+Below the cards, three panels fill out the page:
+
+| Panel | Source |
+| --- | --- |
+| Incident reports | open `incident_report` rows, counted by priority with a bar per level, the four most urgent, and how many were resolved in the last seven days |
+| Upcoming events | the next four `schedule_event` rows from today onwards (PHT), with time, venue, and confirmed/total crew |
+| Admin activity | the newest six `activity_log` entries — publishing days, swapping crew, adding members, resolving incidents, removing days |
+
+`activity_log` is written by the admin routes (`log_activity()` in
+`app/models/activity.py`); it is an audit trail, separate from the per-member
+`notification` table. Add a row from anywhere with
+`log_activity(current_user, "action", "detail", link)` and commit.
+
+Timestamps are stored as naive UTC and rendered through the `ph_time` /
+`time_ago` Jinja filters. If a card shows `0/0`, its table is empty.
 
 ## Checklist status (admin only)
 
@@ -311,11 +329,28 @@ caps the photo itself. Both live in `config.py`. Location values live in
 
 ## Motion
 
-The dashboard is not static: every dashboard page renders a `.pulse-field` of
-five blurred circles in the palette colours (primary, secondary, tertiary) that
-slowly breathe in and out at different speeds and offsets. It is
-`pointer-events: none` and sits at `z-index: 0` behind a `z-index: 1` `.layout`,
-so it can never block a click or a link.
+All motion runs on [anime.js](https://animejs.com) v3.2.2, vendored at
+`app/static/vendor/anime.min.js` (MIT; see `anime.LICENSE.md` beside it). It is
+committed rather than pulled from a CDN so the dashboard works offline and in
+the in-app preview.
+
+Every dashboard page renders a `.pulse-field` of five blurred circles in the
+palette colours (primary, secondary, tertiary). `app/static/js/background.js`
+gives each circle its own route of waypoints — up to ~220px sideways and ~150px
+vertically, over 13–19s — and walks it forwards then backwards, so the glows
+travel around the page instead of pulsing in place. On wide screens the field
+also leans a few pixels with the pointer. It is `pointer-events: none` and sits
+at `z-index: 0` behind a `z-index: 1` `.layout`, so it can never block a click or
+a link.
+
+`app/static/js/animations.js` handles the rest: cards, panels, and lists ease in
+with `anime.stagger`, and the same entrance is replayed after a soft navigation
+(the `standby:main-swapped` event from `loader.js`), after the calendar swaps
+fragments, and when the change-password dialog opens.
+
+Both scripts leave the CSS fallback in charge — and animate nothing — when
+anime.js is missing or `prefers-reduced-motion: reduce` is set, so no element is
+ever left hidden.
 
 Two smaller details reuse the same idea:
 
@@ -324,8 +359,13 @@ Two smaller details reuse the same idea:
   primary (`--primary`) once everything is submitted
 - each pending location on the admin status page gets the same dot in its pill
 
-All of it is disabled under `prefers-reduced-motion: reduce`, which drops the
-circles to a static low-opacity glow and stops the dots.
+Under `prefers-reduced-motion: reduce` the circles drop to a static
+low-opacity glow, the dots stop, and no entrance animation is attached.
+
+Load order for every dashboard page lives in
+`app/templates/partials/scripts.html`: anime.js, `background.js`,
+`animations.js`, `toast.js`, then the page's own scripts (`page_scripts`), and
+`loader.js` last.
 
 ## Design tokens
 

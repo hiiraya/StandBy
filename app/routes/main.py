@@ -1,4 +1,5 @@
 import uuid
+from datetime import datetime, time, timedelta
 from pathlib import Path
 
 from flask import (
@@ -31,6 +32,7 @@ from app.forms import (
     ScheduleResponseForm,
 )
 from app.models import (
+    ActivityLog,
     Attendance,
     ChecklistReport,
     Equipment,
@@ -114,7 +116,73 @@ def overview():
         gear_total=gear_total,
         gear_issues=gear_issues,
         verse=VERSE,
+        **overview_digest(),
     )
+
+
+# Priority order for the incident summary and its bars.
+INCIDENT_PRIORITIES = ("Critical", "High", "Medium", "Low")
+
+
+def overview_digest():
+    """The at-a-glance material for the overview page.
+
+    Incident counts, the next few scheduled services, and the activity feed of
+    what other admins have changed lately — this is what fills the lower half
+    of the page instead of empty space.
+    """
+    # priority_rank is a Python property, so urgency is sorted in memory.
+    open_reports = sorted(
+        db.session.scalars(
+            db.select(IncidentReport).where(IncidentReport.is_resolved.is_(False))
+        ).all(),
+        key=lambda report: (-report.priority_rank, -report.created_at.timestamp()),
+    )
+
+    counts = {priority: 0 for priority in INCIDENT_PRIORITIES}
+    for report in open_reports:
+        if report.priority in counts:
+            counts[report.priority] += 1
+
+    priority_rows = [
+        {
+            "label": priority,
+            "count": counts[priority],
+            "share": round(counts[priority] * 100 / len(open_reports)) if open_reports else 0,
+        }
+        for priority in INCIDENT_PRIORITIES
+    ]
+
+    resolved_7d = _scalar(
+        db.select(db.func.count(IncidentReport.report_id)).where(
+            IncidentReport.is_resolved.is_(True),
+            IncidentReport.resolved_at.isnot(None),
+            IncidentReport.resolved_at >= utcnow() - timedelta(days=7),
+        )
+    )
+
+    # Upcoming = today onwards, in Philippine time.
+    start_of_today = datetime.combine(now_pht().date(), time.min)
+    upcoming = db.session.scalars(
+        db.select(ScheduleEvent)
+        .where(ScheduleEvent.starts_at >= start_of_today)
+        .order_by(ScheduleEvent.starts_at.asc())
+        .limit(4)
+    ).all()
+
+    activity = db.session.scalars(
+        db.select(ActivityLog).order_by(ActivityLog.created_at.desc()).limit(6)
+    ).all()
+
+    return {
+        "incident_open": len(open_reports),
+        "incident_priorities": priority_rows,
+        "incident_latest": open_reports[:4],
+        "incident_resolved_7d": resolved_7d,
+        "upcoming_events": upcoming,
+        "activity_feed": activity,
+        "today": now_pht().date(),
+    }
 
 
 @main_bp.route("/members")

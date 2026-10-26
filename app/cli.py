@@ -10,6 +10,7 @@ from werkzeug.security import generate_password_hash
 
 from app.extensions import db
 from app.models import (
+    ActivityLog,
     Attendance,
     ChecklistItem,
     ChecklistReport,
@@ -269,6 +270,28 @@ def _create_incidents(users, now):
         )
 
 
+def _create_activity(users, now):
+    """A short history for the overview's admin-activity panel."""
+    admin = users["SB-001"]
+    entries = (
+        (14, "published", "Sunday First Service (3 crew asked to confirm)", "/admin/schedule"),
+        (52, "swapped", "Light Assist on Sunday Service (COG Silang): Noel Reyes → Joy Villanueva", "/admin/schedule"),
+        (140, "resolved", 'Incident "Only one working gooseneck" (High, COG Silang)', "/admin/incidents"),
+        (320, "added a member", "Mark Aquino (SB-010) · COG Trece", "/members"),
+        (1500, "removed", "Midweek Rehearsal on the 12th", "/admin/schedule"),
+    )
+    for minutes, action, detail, link in entries:
+        db.session.add(
+            ActivityLog(
+                actor_id=admin.id,
+                action=action,
+                detail=detail,
+                link=link,
+                created_at=now - timedelta(minutes=minutes),
+            )
+        )
+
+
 @click.command("seed-demo")
 @click.option(
     "--force",
@@ -304,6 +327,9 @@ def seed_demo_command(force):
 
     if _count(IncidentReport.report_id) == 0:
         _create_incidents(users, now)
+
+    if _count(ActivityLog.log_id) == 0:
+        _create_activity(users, now)
 
     db.session.commit()
 
@@ -427,6 +453,7 @@ def create_admin_command():
 
 # Child tables first so foreign keys stay satisfied while rows are removed.
 DELETE_ORDER = (
+    ("activity_log", ActivityLog),
     ("checklist_report_item", report_items),
     ("schedule_assignment", ScheduleAssignment),
     ("incident_report", IncidentReport),

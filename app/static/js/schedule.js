@@ -105,6 +105,12 @@
         if (typeof data.editor_html === "string") {
             current.editor.innerHTML = data.editor_html;
         }
+
+        document.dispatchEvent(
+            new CustomEvent("standby:fragments-swapped", {
+                detail: { calendar: current.calendar, editor: current.editor },
+            })
+        );
     }
 
     function scrollToEditor() {

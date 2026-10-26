@@ -21,6 +21,7 @@ from app.extensions import db
 from app.forms import ScheduleEventForm, UserForm
 from app.models import (
     IncidentReport,
+    log_activity,
     ScheduleAssignment,
     ScheduleEvent,
     User,
@@ -74,6 +75,13 @@ def create_user():
                 must_change_password=True,
             )
             db.session.add(user)
+            db.session.flush()
+            log_activity(
+                current_user,
+                "added a member",
+                f"{user.full_name} ({user.member_id}) · {user.location}",
+                url_for("main.members"),
+            )
             db.session.commit()
             flash(
                 f"{user.full_name} was added. They sign in with "
@@ -453,6 +461,12 @@ def publish_event(event_id):
             url_for("main.my_schedule"),
         )
 
+    log_activity(
+        current_user,
+        "published",
+        f"{event.title} on {day:%b %d} ({len(event.assignments)} crew asked to confirm)",
+        url_for("admin.schedule", date=day.isoformat()),
+    )
     db.session.commit()
     return _schedule_reply(
         f"{day:%b %d} published — {len(event.assignments)} member(s) notified.",
@@ -535,6 +549,13 @@ def swap_assignment(event_id, role):
                 url_for("main.my_schedule"),
             )
 
+    log_activity(
+        current_user,
+        "swapped",
+        f"{role} on {event.title} ({day:%b %d}): "
+        + (f"{previous.full_name} → {new_user.full_name}" if previous else f"added {new_user.full_name}"),
+        url_for("admin.schedule", date=day.isoformat()),
+    )
     db.session.commit()
     return _schedule_reply(
         f"{role} now assigned to {new_user.firstname} {new_user.lastname}"
@@ -580,6 +601,15 @@ def publish_all():
             )
             notified += 1
 
+    if drafts:
+        log_activity(
+            current_user,
+            "published",
+            f"{len(drafts)} day(s) of the {MONTH_NAMES[month - 1]} schedule "
+            f"({notified} notification{'s' if notified != 1 else ''})",
+            url_for("admin.schedule", year=year, month=month),
+        )
+
     db.session.commit()
 
     if drafts:
@@ -611,6 +641,12 @@ def delete_event(event_id):
     day = event.event_date
     title = event.title
     db.session.delete(event)
+    log_activity(
+        current_user,
+        "removed",
+        f"{title} on {day:%b %d}",
+        url_for("admin.schedule", year=day.year, month=day.month),
+    )
     db.session.commit()
     # The day no longer exists, so close the editor rather than showing a
     # blank form for a slot that was just removed.
@@ -672,6 +708,12 @@ def resolve_incident(report_id):
     report.is_resolved = not report.is_resolved
     report.resolved_at = utcnow() if report.is_resolved else None
     report.resolved_by_id = current_user.id if report.is_resolved else None
+    log_activity(
+        current_user,
+        "resolved" if report.is_resolved else "reopened",
+        f'Incident "{report.title}" ({report.priority}, {report.location})',
+        url_for("admin.incidents", status="all"),
+    )
     db.session.commit()
     flash(
         f"Report marked {'resolved' if report.is_resolved else 'open'}.",
