@@ -313,8 +313,14 @@ def seed_demo_command(force):
 # ---------------------------------------------------------------------------
 
 
-def _create_account(member_id, firstname, lastname, email, password, is_admin):
-    """Insert one account, raising ClickException on bad or duplicate input."""
+def _create_account(
+    member_id, firstname, lastname, email, password, is_admin, must_change=True
+):
+    """Insert one account, raising ClickException on bad or duplicate input.
+
+    ``must_change`` is on by default: an admin typed this password, so the
+    member should replace it the first time they sign in.
+    """
     member_id = member_id.strip()
     firstname = firstname.strip()
     lastname = lastname.strip()
@@ -340,12 +346,15 @@ def _create_account(member_id, firstname, lastname, email, password, is_admin):
         email=email,
         password_hash=generate_password_hash(password),
         is_admin=is_admin,
+        must_change_password=must_change,
     )
     db.session.add(user)
     db.session.commit()
 
     role = "Administrator" if is_admin else "Member"
     click.echo(f"{role} account created: {member_id} ({firstname} {lastname})")
+    if must_change:
+        click.echo("They will be asked to set their own password on first sign-in.")
     return user
 
 
@@ -359,8 +368,15 @@ def _create_account(member_id, firstname, lastname, email, password, is_admin):
     help="Password (8+ characters). Omit to be prompted without echoing.",
 )
 @click.option("--admin", is_flag=True, help="Make this account an administrator.")
+@click.option(
+    "--no-force-change",
+    is_flag=True,
+    help="Keep the password as given; do not ask for a new one on first sign-in.",
+)
 @with_appcontext
-def create_user_command(member_id, first_name, last_name, email, password, admin):
+def create_user_command(
+    member_id, first_name, last_name, email, password, admin, no_force_change
+):
     """Create a single account.
 
     Prompts for anything you leave out, so it works interactively or scripted:
@@ -369,7 +385,8 @@ def create_user_command(member_id, first_name, last_name, email, password, admin
         flask --app run.py create-user --member-id SB-002 --first-name Noel \
             --last-name Reyes --email noel@example.com
 
-    Sign in with the member ID and the password you set.
+    Sign in with the member ID and the password you set; the member is then
+    asked to choose their own password, unless you pass --no-force-change.
     """
     member_id = member_id or click.prompt("Member ID")
     first_name = first_name or click.prompt("First name")
@@ -380,7 +397,10 @@ def create_user_command(member_id, first_name, last_name, email, password, admin
             "Password (at least 8 characters)", confirmation_prompt=True
         )
 
-    _create_account(member_id, first_name, last_name, email, password, admin)
+    _create_account(
+        member_id, first_name, last_name, email, password, admin,
+        must_change=not no_force_change,
+    )
 
 
 @click.command("create-admin")
@@ -393,7 +413,7 @@ def create_admin_command():
     email = click.prompt("Email")
     password = click.prompt("Password (at least 8 characters)", confirmation_prompt=True)
 
-    _create_account(member_id, first_name, last_name, email, password, True)
+    _create_account(member_id, first_name, last_name, email, password, True, must_change=False)
 
 
 # ---------------------------------------------------------------------------
@@ -413,7 +433,7 @@ DELETE_ORDER = (
     ("user", User),
 )
 
-UPLOAD_DIRS = ("uploads/checklist", "uploads/incidents")
+UPLOAD_DIRS = ("uploads/checklist", "uploads/incidents", "uploads/avatars")
 
 
 @click.command("reset-db")

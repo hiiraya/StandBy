@@ -15,7 +15,7 @@ from wtforms import (
     TextAreaField,
     widgets,
 )
-from wtforms.validators import DataRequired, Email, Length, Optional
+from wtforms.validators import DataRequired, Email, EqualTo, Length, Optional
 
 from app.models.checklist import LOCATIONS
 from app.models.incident import PRIORITIES
@@ -241,3 +241,72 @@ class EquipmentForm(FlaskForm):
         render_kw={"class": INPUT_CLASS},
     )
     submit = SubmitField("Add item")
+
+
+class ProfileForm(FlaskForm):
+    """Member: the details shown on the members page."""
+
+    firstname = StringField(
+        "First name",
+        validators=[DataRequired(), Length(max=50)],
+        render_kw={"class": INPUT_CLASS},
+    )
+    lastname = StringField(
+        "Last name",
+        validators=[DataRequired(), Length(max=50)],
+        render_kw={"class": INPUT_CLASS},
+    )
+    email = EmailField(
+        "Email",
+        validators=[DataRequired(), Email(), Length(max=120)],
+        render_kw={"class": INPUT_CLASS},
+    )
+    submit = SubmitField("Save details")
+
+
+class AvatarForm(FlaskForm):
+    """Member: upload or replace the profile picture."""
+
+    photo = FileField(
+        "Profile picture (PNG or JPG)",
+        validators=[
+            FileRequired("Choose a picture first."),
+            FileAllowed(["png", "jpg", "jpeg"], "PNG and JPG images only."),
+        ],
+        render_kw={"class": INPUT_CLASS, "accept": "image/png,image/jpeg"},
+    )
+    submit = SubmitField("Upload picture")
+
+
+class RemoveAvatarForm(FlaskForm):
+    """Member: drop the profile picture and fall back to initials."""
+
+    submit = SubmitField("Remove picture")
+
+
+class PasswordForm(FlaskForm):
+    """Choose a new password; used for first sign-in and later changes."""
+
+    current_password = PasswordField(
+        "Current password",
+        validators=[DataRequired()],
+        render_kw={"class": INPUT_CLASS, "autocomplete": "current-password"},
+    )
+    new_password = PasswordField(
+        "New password",
+        validators=[DataRequired(), Length(min=8, max=128)],
+        render_kw={
+            "class": INPUT_CLASS,
+            "autocomplete": "new-password",
+            "placeholder": "At least 8 characters",
+        },
+    )
+    confirm_password = PasswordField(
+        "Repeat new password",
+        validators=[
+            DataRequired(),
+            EqualTo("new_password", message="The two passwords do not match."),
+        ],
+        render_kw={"class": INPUT_CLASS, "autocomplete": "new-password"},
+    )
+    submit = SubmitField("Update password")

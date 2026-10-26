@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+{% set page_title = "My Profile" %}
+{% include 'partials/head.html' %}
+</head>
+<body>
+{% from 'partials/avatar.html' import avatar %}
+{% include 'partials/flash.html' %}
+
+    <div class="pulse-field" aria-hidden="true">
+        <span class="pulse pulse--primary pulse--a"></span>
+        <span class="pulse pulse--secondary pulse--b"></span>
+        <span class="pulse pulse--tertiary pulse--c"></span>
+        <span class="pulse pulse--primary pulse--d"></span>
+        <span class="pulse pulse--secondary pulse--e"></span>
+    </div>
+
+    <div class="layout">
+    {% include 'partials/sidebar.html' %}
+
+    <main class="main">
+        <header class="page-head">
+            <h1>My Profile</h1>
+            <p class="page-sub">Your picture is what the crew sees on the members page.</p>
+        </header>
+
+        <section class="profile-head">
+            <div class="profile-avatar">
+                {{ avatar(current_user, 'xxl') }}
+            </div>
+            <div class="profile-identity">
+                <h2>{{ current_user.full_name }}</h2>
+                <p class="pill pill--{{ 'warning' if current_user.is_admin else 'muted' }}">{{ current_user.role_label }}</p>
+                <p class="profile-meta">{{ current_user.member_id }} &middot; {{ current_user.email }}</p>
+            </div>
+        </section>
+
+        <div class="profile-grid">
+            <section class="panel">
+                <h2 class="panel-title">Profile picture</h2>
+                <p class="page-sub">
+                    PNG or JPG, up to 5&nbsp;MB. Without one, your initials are shown.
+                </p>
+
+                <form method="post" action="{{ url_for('main.profile') }}"
+                      enctype="multipart/form-data"
+                      data-loader-message="Uploading your picture&hellip;">
+                    {{ avatar_form.hidden_tag() }}
+                    <div class="field">
+                        {{ avatar_form.photo.label(class="field-label") }}
+                        {{ avatar_form.photo() }}
+                        {% for error in avatar_form.photo.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+                    </div>
+                    <div class="form-actions">
+                        {{ avatar_form.submit(class="btn-primary") }}
+                    </div>
+                </form>
+
+                {% if current_user.has_avatar %}
+                <form method="post" action="{{ url_for('main.profile') }}"
+                      data-loader-message="Removing your picture&hellip;">
+                    {{ remove_form.hidden_tag() }}
+                    <div class="form-actions">
+                        {{ remove_form.submit(class="btn-ghost btn-ghost--danger") }}
+                    </div>
+                </form>
+                {% endif %}
+            </section>
+
+            <section class="panel">
+                <h2 class="panel-title">Your details</h2>
+                <p class="page-sub">Shown on the members page so the crew can reach you.</p>
+
+                <form method="post" action="{{ url_for('main.profile') }}"
+                      data-loader-message="Saving your details&hellip;">
+                    {{ details_form.hidden_tag() }}
+                    <div class="field-grid">
+                        <div class="field">
+                            {{ details_form.firstname.label(class="field-label") }}
+                            {{ details_form.firstname() }}
+                            {% for error in details_form.firstname.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+                        </div>
+                        <div class="field">
+                            {{ details_form.lastname.label(class="field-label") }}
+                            {{ details_form.lastname() }}
+                            {% for error in details_form.lastname.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+                        </div>
+                        <div class="field field--full">
+                            {{ details_form.email.label(class="field-label") }}
+                            {{ details_form.email() }}
+                            {% for error in details_form.email.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+                        </div>
+                    </div>
+                    <div class="form-actions">
+                        {{ details_form.submit(class="btn-primary") }}
+                    </div>
+                </form>
+            </section>
+
+            <section class="panel">
+                <h2 class="panel-title">Password</h2>
+                <p class="page-sub">
+                    {% if current_user.must_change_password %}
+                    You are still using the temporary password an admin gave you.
+                    {% else %}
+                    Last changed whenever you set it — pick something only you know.
+                    {% endif %}
+                </p>
+                <div class="form-actions">
+                    <a class="btn-ghost" href="{{ url_for('main.account_password') }}">Change password</a>
+                </div>
+            </section>
+        </div>
+    </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/toast.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/loader.js') }}"></script>
+</body>
+</html>

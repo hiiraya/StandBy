@@ -1,7 +1,7 @@
 from pathlib import Path
 
 from dotenv import load_dotenv
-from flask import Flask, request
+from flask import Flask, redirect, request, url_for
 from flask_login import current_user
 
 load_dotenv()
@@ -95,5 +95,23 @@ def create_app(config_class=Config):
             return None
 
         return login_manager.unauthorized()
+
+    # Accounts an admin created get a temporary password. Until the member
+    # picks their own, everything redirects to the password page.
+    password_route = "main.account_password"
+    password_exempt = {"static", "login.logout", "main.avatar", password_route}
+
+    @app.before_request
+    def require_own_password():
+        if not current_user.is_authenticated:
+            return None
+        if not getattr(current_user, "must_change_password", False):
+            return None
+
+        endpoint = request.endpoint or ""
+        if endpoint in password_exempt:
+            return None
+
+        return redirect(url_for(password_route))
 
     return app

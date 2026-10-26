@@ -13,11 +13,21 @@ from flask import (
     url_for,
 )
 from flask_login import current_user, login_required
+from werkzeug.security import check_password_hash, generate_password_hash
 from werkzeug.utils import secure_filename
 
 from app.auth import admin_required
 from app.extensions import db
-from app.forms import ChecklistForm, EquipmentForm, IncidentForm, ScheduleResponseForm
+from app.forms import (
+    AvatarForm,
+    ChecklistForm,
+    EquipmentForm,
+    IncidentForm,
+    PasswordForm,
+    ProfileForm,
+    RemoveAvatarForm,
+    ScheduleResponseForm,
+)
 from app.models import (
     Attendance,
     ChecklistReport,
@@ -108,7 +118,115 @@ def overview():
 @main_bp.route("/members")
 @admin_required
 def members():
-    return render_template("members.html")
+    """Every account in the database, with its profile picture."""
+    people = db.session.scalars(
+        db.select(User).order_by(User.firstname, User.lastname)
+    ).all()
+
+    return render_template(
+        "members.html",
+        people=people,
+        admin_count=sum(1 for person in people if person.is_admin),
+        crew_count=sum(1 for person in people if not person.is_admin),
+    )
+
+
+@main_bp.route("/members/<int:user_id>/avatar")
+@login_required
+def avatar(user_id):
+    """Serve a profile picture from the instance folder."""
+    user = db.session.get(User, user_id)
+    if user is None or not user.avatar_filename:
+        abort(404)
+
+    return send_from_directory(
+        _upload_dir(AVATAR_UPLOAD_SUBDIR),
+        user.avatar_filename,
+        max_age=300,
+    )
+
+
+@main_bp.route("/profile", methods=["GET", "POST"])
+@login_required
+def profile():
+    """The signed-in member's own details and profile picture."""
+    details_form = ProfileForm(prefix="details")
+    avatar_form = AvatarForm(prefix="avatar")
+    remove_form = RemoveAvatarForm(prefix="remove")
+
+    if request.method == "POST":
+        if avatar_form.submit.data and avatar_form.validate_on_submit():
+            try:
+                stored, _original = _store_photo(
+                    avatar_form.photo.data, AVATAR_UPLOAD_SUBDIR
+                )
+            except ValueError as error:
+                db.session.rollback()
+                flash(str(error), "error")
+            else:
+                _remove_upload(AVATAR_UPLOAD_SUBDIR, current_user.avatar_filename)
+                current_user.avatar_filename = stored
+                db.session.commit()
+                flash("Profile picture updated.", "success")
+                return redirect(url_for("main.profile"))
+
+        elif remove_form.submit.data and remove_form.validate_on_submit():
+            _remove_upload(AVATAR_UPLOAD_SUBDIR, current_user.avatar_filename)
+            current_user.avatar_filename = None
+            db.session.commit()
+            flash("Profile picture removed. Your initials are shown instead.", "success")
+            return redirect(url_for("main.profile"))
+
+        elif details_form.submit.data and details_form.validate_on_submit():
+            email = details_form.email.data.strip().lower()
+            taken = db.session.scalar(
+                db.select(User).where(User.email == email, User.id != current_user.id)
+            )
+            if taken:
+                flash("Another member already uses that email.", "error")
+            else:
+                current_user.firstname = details_form.firstname.data.strip()
+                current_user.lastname = details_form.lastname.data.strip()
+                current_user.email = email
+                db.session.commit()
+                flash("Your details were saved.", "success")
+                return redirect(url_for("main.profile"))
+
+    if request.method == "GET":
+        details_form.firstname.data = current_user.firstname
+        details_form.lastname.data = current_user.lastname
+        details_form.email.data = current_user.email
+
+    return render_template(
+        "profile.html",
+        details_form=details_form,
+        avatar_form=avatar_form,
+        remove_form=remove_form,
+    )
+
+
+@main_bp.route("/account/password", methods=["GET", "POST"])
+@login_required
+def account_password():
+    """Choose a new password, including the forced change on first sign-in."""
+    form = PasswordForm()
+    forced = bool(current_user.must_change_password)
+
+    if form.validate_on_submit():
+        if not check_password_hash(current_user.password_hash, form.current_password.data):
+            flash("That is not your current password.", "error")
+        elif check_password_hash(current_user.password_hash, form.new_password.data):
+            flash("Pick a password you have not used on this account.", "error")
+        else:
+            current_user.password_hash = generate_password_hash(form.new_password.data)
+            current_user.must_change_password = False
+            db.session.commit()
+            flash("Password updated. You are all set.", "success")
+            return redirect(
+                url_for("main.overview") if current_user.is_admin else url_for("main.my_schedule")
+            )
+
+    return render_template("account_password.html", form=form, forced=forced)
 
 
 @main_bp.route("/inventory")
@@ -238,6 +356,7 @@ IMAGE_SIGNATURES = (
 
 UPLOAD_SUBDIR = "uploads/checklist"
 INCIDENT_UPLOAD_SUBDIR = "uploads/incidents"
+AVATAR_UPLOAD_SUBDIR = "uploads/avatars"
 
 
 def _upload_dir(subdir):
@@ -248,6 +367,16 @@ def _upload_dir(subdir):
 
 def _checklist_upload_dir():
     return _upload_dir(UPLOAD_SUBDIR)
+
+
+def _remove_upload(subdir, filename):
+    """Delete a stored upload, ignoring anything already gone."""
+    if not filename:
+        return
+    try:
+        (_upload_dir(subdir) / filename).unlink()
+    except OSError:
+        pass
 
 
 def _looks_like_image(head):

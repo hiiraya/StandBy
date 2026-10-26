@@ -1,39 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="{{ url_for('static', filename='styles/palette.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='styles/loader.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='styles/dashboard.css') }}">
-    <title>StandBy. - Dashboard</title>
+{% set page_title = "Members" %}
+{% include 'partials/head.html' %}
 </head>
 <body>
-    <div class="page-loader" data-loader role="status" aria-live="polite" aria-label="Loading">
-        <div class="page-loader__inner">
-            <img class="page-loader__logo" src="{{ url_for('static', filename='images/logo.png') }}" alt="StandBy.">
-            <div class="page-loader__track" aria-hidden="true"><span class="page-loader__bar"></span></div>
-            <p class="page-loader__label" data-loader-label>Loading workspace</p>
-        </div>
-    </div>
-    <script>
-        // Hide the overlay before first paint when a fetch-based flow already showed it.
-        try {
-            if (sessionStorage.getItem("standby:skip-page-loader") === "1") {
-                sessionStorage.removeItem("standby:skip-page-loader");
-                document.currentScript.previousElementSibling.classList.add("page-loader--instant", "is-hidden");
-            }
-        } catch (error) { /* storage unavailable */ }
-    </script>
+{% from 'partials/avatar.html' import avatar %}
+{% include 'partials/flash.html' %}
 
-    <div class="toast-container" aria-live="polite" aria-atomic="true">
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% for category, message in messages %}
-                <p class="toast {{ category }}" role="alert">{{ message }}</p>
-            {% endfor %}
-        {% endwith %}
-    </div>
-    
     <div class="pulse-field" aria-hidden="true">
         <span class="pulse pulse--primary pulse--a"></span>
         <span class="pulse pulse--secondary pulse--b"></span>
@@ -45,8 +19,82 @@
     <div class="layout">
     {% include 'partials/sidebar.html' %}
 
-  <main class="main"></main>
+    <main class="main">
+        <header class="page-head page-head--row">
+            <div>
+                <h1>Members</h1>
+                <p class="page-sub">
+                    {{ people | length }} account{{ '' if people | length == 1 else 's' }}
+                    &middot; {{ admin_count }} administrator{{ '' if admin_count == 1 else 's' }}
+                    &middot; {{ crew_count }} crew
+                </p>
+            </div>
+            <a class="btn-primary" href="{{ url_for('admin.create_user') }}">Add member</a>
+        </header>
+
+        <div class="member-toolbar">
+            <label class="field-label" for="member-search">Find a member</label>
+            <input id="member-search" class="wtfinput" type="search"
+                   placeholder="Name, member ID, or email" autocomplete="off"
+                   data-member-search>
+            <p class="member-count" data-member-count></p>
+        </div>
+
+        <section class="member-grid" data-member-grid>
+            {% for person in people %}
+            <article class="member-card"
+                     data-member-card
+                     data-search="{{ (person.full_name ~ ' ' ~ person.member_id ~ ' ' ~ person.email) | lower }}">
+                <div class="member-avatar">
+                    {{ avatar(person, 'xl') }}
+                </div>
+                <div class="member-body">
+                    <h2 class="member-name">
+                        {{ person.full_name }}
+                        {% if person.id == current_user.id %}<span class="pill pill--success">You</span>{% endif %}
+                    </h2>
+                    <p class="member-meta">
+                        <span class="pill pill--{{ 'warning' if person.is_admin else 'muted' }}">{{ person.role_label }}</span>
+                        <span class="member-id">{{ person.member_id }}</span>
+                    </p>
+                    <a class="member-email" href="mailto:{{ person.email }}">{{ person.email }}</a>
+                </div>
+            </article>
+            {% endfor %}
+        </section>
+
+        <p class="empty-note" data-member-empty hidden>No members match that search.</p>
+    </main>
     </div>
+
+    <script>
+        // Filter the cards as you type; the page works fine without this.
+        (function () {
+            var input = document.querySelector("[data-member-search]");
+            var cards = Array.prototype.slice.call(document.querySelectorAll("[data-member-card]"));
+            var empty = document.querySelector("[data-member-empty]");
+            var count = document.querySelector("[data-member-count]");
+            if (!input || !cards.length) { return; }
+
+            function apply() {
+                var term = input.value.trim().toLowerCase();
+                var shown = 0;
+                cards.forEach(function (card) {
+                    var match = !term || card.getAttribute("data-search").indexOf(term) !== -1;
+                    card.hidden = !match;
+                    if (match) { shown += 1; }
+                });
+                if (empty) { empty.hidden = shown !== 0; }
+                if (count) {
+                    count.textContent = term
+                        ? shown + " of " + cards.length + " shown"
+                        : "";
+                }
+            }
+
+            input.addEventListener("input", apply);
+        })();
+    </script>
 
     <script src="{{ url_for('static', filename='js/toast.js') }}"></script>
     <script src="{{ url_for('static', filename='js/loader.js') }}"></script>

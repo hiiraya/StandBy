@@ -39,6 +39,9 @@ flask --app run.py db upgrade
 
 For future model changes, generate and apply a migration with `flask --app run.py db migrate -m "Describe the change"` and `flask --app run.py db upgrade`. Keep the `migrations/` directory in version control.
 
+The latest revision, `9f1c4d2ba7e3`, adds `user.avatar_filename` and
+`user.must_change_password`. Run `db upgrade` after pulling to get them.
+
 ## Demo data
 
 To fill a fresh database with sample crew accounts, attendance, checklist items,
@@ -101,10 +104,37 @@ which hides the Operations links unless `current_user.is_admin`.
 | My Schedule (confirm / decline) | yes | yes |
 | Checklist (upload photo) | yes | yes |
 | Report an Incident | yes | yes |
+| My Profile, change password | yes | yes |
 
 `/index` sends admins to the overview and members to My Schedule. Access is
 enforced server-side by `admin_required` in `app/auth.py` (403 for signed-in
 non-admins, login redirect for visitors), not just by hiding links.
+
+## Members, profiles, and sign-in
+
+**Members page** (`/members`, admin only) lists every account in the database —
+picture or initials, name, member ID, email, and whether they are an
+administrator — with a search box and an *Add member* button.
+
+**Adding a member.** `/admin/users/new` (or the button on the members page)
+creates the account with a **temporary password**. `must_change_password` is set
+on the account, so the first sign-in lands on `/account/password` and every other
+page redirects there until the member picks their own password. Logging out is
+still allowed from that screen.
+
+**Profile pictures.** Every member can upload one at `/profile` (PNG or JPG, up
+to 5 MB, checked by extension *and* magic bytes like the other uploads). Files
+live in `instance/uploads/avatars/` and are served through
+`/members/<id>/avatar`, not from `/static`. Replacing a picture deletes the old
+file, and *Remove picture* falls back to initials. The picture shows in the
+sidebar, on My Profile, and on the members page.
+
+The same page edits name and email, and links to the password page. Passwords
+need the current one, at least 8 characters, and the confirmation must match.
+
+**Logging out.** The sidebar footer under your name shows your picture, name,
+role, member ID, and a *Log out* button — a POST form with a CSRF token that
+ends the session and returns to the login page.
 
 ## Time zone
 
@@ -345,7 +375,10 @@ flask --app run.py create-user `
 ```
 
 Duplicate member IDs or emails are rejected, as are passwords under 8 characters.
-`create-admin` still works and is just `create-user --admin` with prompts.
+Accounts created this way are flagged like the admin page's: the member is asked
+to choose their own password on first sign-in. Pass `--no-force-change` to keep
+the password exactly as given (`create-admin` already does this, since you typed
+your own password).
 
 Sign in at `/` with the member ID and password. Admins land on the ops overview;
 members land on My Schedule.

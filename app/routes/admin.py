@@ -12,6 +12,8 @@ from flask import (
     url_for,
 )
 from flask_login import current_user
+from sqlalchemy import or_
+from werkzeug.security import generate_password_hash
 
 from app.auth import admin_required
 from app.extensions import db
@@ -47,6 +49,7 @@ admin_bp = Blueprint("admin", __name__, url_prefix="/admin")
 @admin_bp.route("/users/new", methods=["GET", "POST"])
 @admin_required
 def create_user():
+    """Create an account with a temporary password the member must replace."""
     form = UserForm()
     if form.validate_on_submit():
         member_id = form.member_id.data.strip()
@@ -66,11 +69,16 @@ def create_user():
                 email=email,
                 password_hash=generate_password_hash(form.password.data),
                 is_admin=form.is_admin.data,
+                must_change_password=True,
             )
             db.session.add(user)
             db.session.commit()
-            flash("Account created.", "success")
-            return redirect(url_for("main.index"))
+            flash(
+                f"{user.full_name} was added. They will be asked to set their own "
+                "password the first time they sign in.",
+                "success",
+            )
+            return redirect(url_for("main.members"))
 
     return render_template("admin/create_user.html", form=form)
 

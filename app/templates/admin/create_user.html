@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+{% set page_title = "Add member" %}
+{% include 'partials/head.html' %}
+</head>
+<body>
+{% include 'partials/flash.html' %}
+
+    <div class="pulse-field" aria-hidden="true">
+        <span class="pulse pulse--primary pulse--a"></span>
+        <span class="pulse pulse--secondary pulse--b"></span>
+        <span class="pulse pulse--tertiary pulse--c"></span>
+        <span class="pulse pulse--primary pulse--d"></span>
+        <span class="pulse pulse--secondary pulse--e"></span>
+    </div>
+
+    <div class="layout">
+    {% include 'partials/sidebar.html' %}
+
+    <main class="main">
+        <header class="page-head page-head--row">
+            <div>
+                <h1>Add member</h1>
+                <p class="page-sub">
+                    Create the account with a temporary password. The member is asked
+                    to set their own the first time they sign in.
+                </p>
+            </div>
+            <a class="btn-ghost" href="{{ url_for('main.members') }}">Back to members</a>
+        </header>
+
+        <section class="panel create-user-card">
+            <form method="post" action="{{ url_for('admin.create_user') }}"
+                  data-loader-message="Creating the account&hellip;">
+                {{ form.hidden_tag() }}
+
+                <div class="field-grid">
+                    <div class="field">
+                        {{ form.member_id.label(class="field-label") }}
+                        {{ form.member_id(class="wtfinput") }}
+                        {% for error in form.member_id.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+                    </div>
+                    <div class="field">
+                        {{ form.email.label(class="field-label") }}
+                        {{ form.email(class="wtfinput") }}
+                        {% for error in form.email.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+                    </div>
+                    <div class="field">
+                        {{ form.firstname.label(class="field-label") }}
+                        {{ form.firstname(class="wtfinput") }}
+                        {% for error in form.firstname.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+                    </div>
+                    <div class="field">
+                        {{ form.lastname.label(class="field-label") }}
+                        {{ form.lastname(class="wtfinput") }}
+                        {% for error in form.lastname.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+                    </div>
+                    <div class="field field--full">
+                        {{ form.password.label(class="field-label") }}
+                        {{ form.password(class="wtfinput") }}
+                        <p class="field-hint">Temporary — they replace it on first sign-in.</p>
+                        {% for error in form.password.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+                    </div>
+                    <div class="field field--full">
+                        <label class="checkbox-row">
+                            {{ form.is_admin() }}
+                            <span>Give this account administrator access</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    {{ form.submit(class="btn-primary") }}
+                    <a class="btn-ghost" href="{{ url_for('main.members') }}">Cancel</a>
+                </div>
+            </form>
+        </section>
+    </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/toast.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/loader.js') }}"></script>
+</body>
+</html>
