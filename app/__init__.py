@@ -37,13 +37,20 @@ def create_app(config_class=Config):
 
     from app.routes.main import main_bp
     from app.routes.login import login_bp
-    from app.routes.admin import admin_bp, create_admin_command
-    from app.cli import seed_demo_command
+    from app.cli import (
+        create_admin_command,
+        create_user_command,
+        reset_db_command,
+        seed_demo_command,
+    )
+    from app.routes.admin import admin_bp
 
     app.register_blueprint(main_bp)
     app.register_blueprint(login_bp)
     app.register_blueprint(admin_bp)
     app.cli.add_command(create_admin_command)
+    app.cli.add_command(create_user_command)
+    app.cli.add_command(reset_db_command)
     app.cli.add_command(seed_demo_command)
 
     @app.context_processor

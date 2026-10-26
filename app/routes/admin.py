@@ -1,5 +1,4 @@
 from datetime import date
-import click
 from flask import (
     Blueprint,
     flash,
@@ -9,8 +8,6 @@ from flask import (
     url_for,
 )
 from flask_login import current_user
-from sqlalchemy import or_
-from werkzeug.security import generate_password_hash
 
 from app.auth import admin_required
 from app.extensions import db
@@ -222,41 +219,3 @@ def checklist_status():
         recent=recent_reports(limit=10),
         today=date.today(),
     )
-
-
-@click.command("create-admin")
-def create_admin_command():
-    """Create an administrator from the command line for initial setup."""
-    from flask import current_app
-
-    with current_app.app_context():
-        member_id = click.prompt("Member ID").strip()
-        firstname = click.prompt("First name").strip()
-        lastname = click.prompt("Last name").strip()
-        email = click.prompt("Email").strip().lower()
-        password = click.prompt(
-            "Password (at least 8 characters)", confirmation_prompt=True
-        )
-
-        if len(password) < 8:
-            raise click.ClickException("Password must be at least 8 characters.")
-
-        existing_user = db.session.scalar(
-            db.select(User).where(
-                or_(User.member_id == member_id, User.email == email)
-            )
-        )
-        if existing_user:
-            raise click.ClickException("That member ID or email is already in use.")
-
-        user = User(
-            member_id=member_id,
-            firstname=firstname,
-            lastname=lastname,
-            email=email,
-            password_hash=generate_password_hash(password),
-            is_admin=True,
-        )
-        db.session.add(user)
-        db.session.commit()
-        click.echo(f"Administrator account {member_id} created.")

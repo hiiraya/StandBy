@@ -243,12 +243,54 @@ Surface tints are derived with `rgba()` over the neutral base, so cards and
 dividers read correctly on any dark backdrop. Typography is Plus Jakarta Sans
 throughout.
 
-## Accounts
+## Starting over with clean data
 
-There is no public registration page. After applying the database migration, create the first administrator from a terminal; the password is entered as a hidden prompt:
+Wipe every row and every uploaded photo (schema and migrations stay put):
 
 ```powershell
-flask --app run.py create-admin
+flask --app run.py reset-db            # asks before deleting anything
+flask --app run.py reset-db --yes      # skip the prompt, for scripting
 ```
 
-Administrators can create accounts at `/admin/users/new` after signing in. Passwords are stored as hashes.
+It prints what it is about to delete first, per table plus a photo count, and
+does nothing if you answer no or the database is already empty. Uploaded
+checklist and incident photos are removed too — pass `--keep-uploads` to leave
+them on disk. Primary keys restart at 1, so a fresh database looks exactly like
+a first install.
+
+`reset-db` does not touch the schema. To rebuild the database file itself:
+
+```powershell
+Remove-Item instance\standby.db
+flask --app run.py db upgrade
+```
+
+
+## Accounts
+
+There is no public registration page. Accounts come from the CLI, one at a time:
+
+```powershell
+flask --app run.py create-user --admin    # administrator
+flask --app run.py create-user            # member
+```
+
+Each command prompts for member ID, first name, last name, email, and a password
+of at least 8 characters (typed twice, hidden). To skip the prompts — handy for
+scripts or a throwaway test pair — pass the values as flags:
+
+```powershell
+flask --app run.py create-user --admin `
+  --member-id SB-ADMIN --first-name Joshua --last-name Cruz `
+  --email joshua@example.com --password admin12345
+
+flask --app run.py create-user `
+  --member-id SB-MEMBER --first-name Test --last-name Member `
+  --email member@example.com --password member12345
+```
+
+Duplicate member IDs or emails are rejected, as are passwords under 8 characters.
+`create-admin` still works and is just `create-user --admin` with prompts.
+
+Sign in at `/` with the member ID and password. Admins land on the ops overview;
+members land on My Schedule.

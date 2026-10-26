@@ -1,19 +1,25 @@
+import shutil
 from datetime import timedelta
+from pathlib import Path
 
 import click
+from flask import current_app
 from flask.cli import with_appcontext
+from sqlalchemy import inspect as sa_inspect, or_
 from werkzeug.security import generate_password_hash
 
 from app.extensions import db
 from app.models import (
     Attendance,
     ChecklistItem,
+    ChecklistReport,
     Equipment,
     IncidentReport,
     ScheduleAssignment,
     ScheduleEvent,
     User,
 )
+from app.models.checklist import report_items
 from app.models.incident import (
     PRIORITY_CRITICAL,
     PRIORITY_HIGH,
@@ -264,3 +270,191 @@ def seed_demo_command(force):
     db.session.commit()
 
     click.echo(f"Demo data ready. Sign in with {DEMO_USERS[0][0]} / {DEMO_PASSWORD}")
+
+
+# ---------------------------------------------------------------------------
+# Accounts
+# ---------------------------------------------------------------------------
+
+
+def _create_account(member_id, firstname, lastname, email, password, is_admin):
+    """Insert one account, raising ClickException on bad or duplicate input."""
+    member_id = member_id.strip()
+    firstname = firstname.strip()
+    lastname = lastname.strip()
+    email = email.strip().lower()
+
+    if not all((member_id, firstname, lastname, email)):
+        raise click.ClickException("Member ID, names, and email are all required.")
+    if len(password) < 8:
+        raise click.ClickException("Password must be at least 8 characters.")
+
+    existing = db.session.scalar(
+        db.select(User).where(or_(User.member_id == member_id, User.email == email))
+    )
+    if existing:
+        raise click.ClickException(
+            f"'{member_id}' or '{email}' is already in use by another account."
+        )
+
+    user = User(
+        member_id=member_id,
+        firstname=firstname,
+        lastname=lastname,
+        email=email,
+        password_hash=generate_password_hash(password),
+        is_admin=is_admin,
+    )
+    db.session.add(user)
+    db.session.commit()
+
+    role = "Administrator" if is_admin else "Member"
+    click.echo(f"{role} account created: {member_id} ({firstname} {lastname})")
+    return user
+
+
+@click.command("create-user")
+@click.option("--member-id", help="Unique member ID, e.g. SB-001.")
+@click.option("--first-name", help="First name.")
+@click.option("--last-name", help="Last name.")
+@click.option("--email", help="Email address.")
+@click.option(
+    "--password",
+    help="Password (8+ characters). Omit to be prompted without echoing.",
+)
+@click.option("--admin", is_flag=True, help="Make this account an administrator.")
+@with_appcontext
+def create_user_command(member_id, first_name, last_name, email, password, admin):
+    """Create a single account.
+
+    Prompts for anything you leave out, so it works interactively or scripted:
+
+        flask --app run.py create-user --admin
+        flask --app run.py create-user --member-id SB-002 --first-name Noel \
+            --last-name Reyes --email noel@example.com
+
+    Sign in with the member ID and the password you set.
+    """
+    member_id = member_id or click.prompt("Member ID")
+    first_name = first_name or click.prompt("First name")
+    last_name = last_name or click.prompt("Last name")
+    email = email or click.prompt("Email")
+    if password is None:
+        password = click.prompt(
+            "Password (at least 8 characters)", confirmation_prompt=True
+        )
+
+    _create_account(member_id, first_name, last_name, email, password, admin)
+
+
+@click.command("create-admin")
+@with_appcontext
+def create_admin_command():
+    """Create an administrator account (shortcut for create-user --admin)."""
+    member_id = click.prompt("Member ID")
+    first_name = click.prompt("First name")
+    last_name = click.prompt("Last name")
+    email = click.prompt("Email")
+    password = click.prompt("Password (at least 8 characters)", confirmation_prompt=True)
+
+    _create_account(member_id, first_name, last_name, email, password, True)
+
+
+# ---------------------------------------------------------------------------
+# Reset
+# ---------------------------------------------------------------------------
+
+# Child tables first so foreign keys stay satisfied while rows are removed.
+DELETE_ORDER = (
+    ("checklist_report_item", report_items),
+    ("schedule_assignment", ScheduleAssignment),
+    ("incident_report", IncidentReport),
+    ("checklist_report", ChecklistReport),
+    ("attendance", Attendance),
+    ("schedule_event", ScheduleEvent),
+    ("checklist_item", ChecklistItem),
+    ("equipment", Equipment),
+    ("user", User),
+)
+
+UPLOAD_DIRS = ("uploads/checklist", "uploads/incidents")
+
+
+@click.command("reset-db")
+@click.option("--yes", "-y", is_flag=True, help="Skip the confirmation prompt.")
+@click.option(
+    "--keep-uploads",
+    is_flag=True,
+    help="Leave uploaded photos on disk (they are removed by default).",
+)
+@with_appcontext
+def reset_db_command(yes, keep_uploads):
+    """Delete every row and uploaded photo, keeping the schema intact.
+
+    Use this to clear out your own test data before starting over. The tables
+    and migrations stay in place, so you can sign in straight away with a new
+    account, or run `seed-demo` for sample data.
+    """
+    existing_tables = set(sa_inspect(db.engine).get_table_names())
+    counts = {}
+
+    for name, model in DELETE_ORDER:
+        if name not in existing_tables:
+            continue
+        if name == "checklist_report_item":
+            count = db.session.scalar(db.select(db.func.count()).select_from(model))
+        else:
+            count = db.session.scalar(
+                db.select(db.func.count(getattr(model, list(model.__table__.c)[0].name)))
+            )
+        counts[name] = count or 0
+
+    total = sum(counts.values())
+    upload_dir = Path(current_app.instance_path)
+    files = [
+        path
+        for subdir in UPLOAD_DIRS
+        for path in (upload_dir / subdir).glob("*")
+        if path.is_file()
+    ]
+
+    click.echo(f"About to delete {total} row(s) from {len(counts)} table(s).")
+    for name, count in counts.items():
+        click.echo(f"  {name:24s} {count}")
+    click.echo(
+        f"  {'uploaded photos':24s} {len(files)}"
+        + (" (kept)" if keep_uploads else " (deleted)")
+    )
+
+    if total == 0 and not files:
+        click.echo("Nothing to reset — the database is already empty.")
+        return
+
+    if not yes and not click.confirm("This cannot be undone. Continue?", default=False):
+        raise click.ClickException("Reset cancelled. Nothing was changed.")
+
+    for name, model in DELETE_ORDER:
+        if name in existing_tables:
+            db.session.execute(db.delete(model))
+
+    # Reset SQLite's autoincrement counters so IDs start from 1 again.
+    if db.engine.dialect.name == "sqlite":
+        try:
+            db.session.execute(db.text("DELETE FROM sqlite_sequence"))
+        except Exception:  # table only exists once an AUTOINCREMENT column is used
+            pass
+
+    db.session.commit()
+
+    if not keep_uploads:
+        for subdir in UPLOAD_DIRS:
+            folder = upload_dir / subdir
+            if folder.exists():
+                shutil.rmtree(folder)
+                folder.mkdir(parents=True, exist_ok=True)
+
+    click.echo("Done. The database is clean.")
+    click.echo(
+        "Next: `flask --app run.py create-user --admin` for a fresh administrator, "
+        "or `flask --app run.py seed-demo` for sample data."
+    )
