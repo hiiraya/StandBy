@@ -1,0 +1,39 @@
+{# Shared dashboard sidebar.
+   Operations are admin-only; every signed-in member gets the Personal links.
+   The active item is derived from request.endpoint so no page has to pass it. #}
+<aside class="sidebar">
+    <div class="logo">
+        StandBy.
+    </div>
+
+    {% if current_user.is_admin %}
+    <p class="nav-label">Operations</p>
+    <nav>
+        <ul>
+            <li><a href="{{ url_for('main.overview') }}" class="{{ 'active' if request.endpoint == 'main.overview' }}"><img src="{{ url_for('static', filename='images/Icons/square-kanban.svg') }}" class="icons">Overview</a></li>
+            <li><a href="{{ url_for('main.members') }}" class="{{ 'active' if request.endpoint == 'main.members' }}"><img src="{{ url_for('static', filename='images/Icons/users.svg') }}" class="icons">Members</a></li>
+            <li><a href="{{ url_for('main.inventory') }}" class="{{ 'active' if request.endpoint == 'main.inventory' }}"><img src="{{ url_for('static', filename='images/Icons/shelving-unit.svg') }}" class="icons">Inventory</a></li>
+            <li><a href="{{ url_for('admin.schedule') }}" class="{{ 'active' if request.endpoint == 'admin.schedule' }}"><img src="{{ url_for('static', filename='images/Icons/calendar-plus.svg') }}" class="icons">Schedule</a></li>
+            <li><a href="{{ url_for('main.attendance') }}" class="{{ 'active' if request.endpoint == 'main.attendance' }}"><img src="{{ url_for('static', filename='images/Icons/square-check.svg') }}" class="icons">Attendance</a></li>
+            <li><a href="{{ url_for('admin.checklist_status') }}" class="{{ 'active' if request.endpoint == 'admin.checklist_status' }}"><img src="{{ url_for('static', filename='images/Icons/scroll.svg') }}" class="icons">Checklist Status</a></li>
+            <li><a href="{{ url_for('admin.incidents') }}" class="{{ 'active' if request.endpoint == 'admin.incidents' }}"><img src="{{ url_for('static', filename='images/Icons/square-kanban.svg') }}" class="icons">Incident Reports{% if open_incident_count %}<span class="nav-badge">{{ open_incident_count }}</span>{% endif %}</a></li>
+        </ul>
+    </nav>
+    {% endif %}
+
+    <p class="nav-label">Personal</p>
+    <nav>
+        <ul>
+            <li><a href="{{ url_for('main.my_schedule') }}" class="{{ 'active' if request.endpoint == 'main.my_schedule' }}"><img src="{{ url_for('static', filename='images/Icons/calendar-plus.svg') }}" class="icons">My Schedule</a></li>
+            <li><a href="{{ url_for('main.checklist') }}" class="{{ 'active' if request.endpoint == 'main.checklist' }}"><img src="{{ url_for('static', filename='images/Icons/scroll.svg') }}" class="icons">Checklist</a></li>
+            <li><a href="{{ url_for('main.incidents') }}" class="{{ 'active' if request.endpoint == 'main.incidents' }}"><img src="{{ url_for('static', filename='images/Icons/square-check.svg') }}" class="icons">Report an Incident</a></li>
+        </ul>
+    </nav>
+
+    <div class="sidebar-user">
+        <p class="sidebar-user-name">{{ current_user.firstname }} {{ current_user.lastname }}</p>
+        <p class="sidebar-user-meta">
+            {{ 'Administrator' if current_user.is_admin else 'Crew' }} &middot; {{ current_user.member_id }}
+        </p>
+    </div>
+</aside>

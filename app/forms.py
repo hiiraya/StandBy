@@ -5,15 +5,21 @@ from flask_wtf.file import FileAllowed, FileField, FileRequired
 from wtforms import (
     BooleanField,
     DateField,
+    DateTimeLocalField,
     EmailField,
     PasswordField,
     SelectField,
+    SelectMultipleField,
     StringField,
     SubmitField,
+    TextAreaField,
+    widgets,
 )
-from wtforms.validators import DataRequired, Email, Length
+from wtforms.validators import DataRequired, Email, Length, Optional
 
 from app.models.checklist import LOCATIONS
+from app.models.incident import PRIORITIES
+from app.models.schedule import ROLES
 
 # Shared by dashboard form controls; styled through .wtfinput in palette.css
 INPUT_CLASS = "wtfinput"
@@ -92,3 +98,137 @@ class ChecklistForm(FlaskForm):
         render_kw={"class": INPUT_CLASS, "accept": "image/png,image/jpeg"},
     )
     submit = SubmitField("Submit checklist")
+
+
+class MultiCheckboxField(SelectMultipleField):
+    """Select field rendered as a list of checkboxes instead of a listbox."""
+
+    widget = widgets.ListWidget(prefix_label=False)
+    option_widget = widgets.CheckboxInput()
+
+
+class ScheduleEventForm(FlaskForm):
+    """Admin: schedule a service and assign crew to the two roles."""
+
+    title = StringField(
+        "Event",
+        validators=[DataRequired(), Length(max=150)],
+        render_kw={"class": INPUT_CLASS, "placeholder": "e.g. Sunday First Service"},
+    )
+    starts_at = DateTimeLocalField(
+        "Starts",
+        format="%Y-%m-%dT%H:%M",
+        validators=[DataRequired()],
+        render_kw={"class": INPUT_CLASS},
+    )
+    venue = SelectField(
+        "Location",
+        choices=[(location, location) for location in LOCATIONS],
+        validators=[DataRequired()],
+        render_kw={"class": INPUT_CLASS},
+    )
+    notes = StringField(
+        "Notes",
+        validators=[Optional(), Length(max=255)],
+        render_kw={"class": INPUT_CLASS, "placeholder": "Optional"},
+    )
+    light_director_id = SelectField(
+        "Light Director",
+        coerce=int,
+        validators=[DataRequired()],
+        render_kw={"class": INPUT_CLASS},
+    )
+    light_assist_id = SelectField(
+        "Light Assist",
+        coerce=int,
+        validators=[Optional()],
+        render_kw={"class": INPUT_CLASS},
+    )
+    submit = SubmitField("Add to schedule")
+
+    def set_crew_choices(self, users):
+        choices = [(0, "— none —")] + [
+            (user.id, f"{user.firstname} {user.lastname} ({user.member_id})")
+            for user in users
+        ]
+        self.light_director_id.choices = choices[1:]
+        self.light_assist_id.choices = choices
+
+
+class ScheduleResponseForm(FlaskForm):
+    """Member: confirm or decline a slot, with a reason when declining."""
+
+    action = SelectField(
+        "Response",
+        choices=[("confirm", "I can make it"), ("decline", "I can't make it")],
+        validators=[DataRequired()],
+    )
+    reason = TextAreaField(
+        "Reason",
+        validators=[Optional(), Length(max=500)],
+        render_kw={
+            "class": INPUT_CLASS,
+            "rows": 3,
+            "placeholder": "Why can't you make it? The admin will arrange a swap.",
+        },
+    )
+    submit = SubmitField("Send response")
+
+
+class IncidentForm(FlaskForm):
+    """Member: log a problem for the admins to triage."""
+
+    title = StringField(
+        "What happened",
+        validators=[DataRequired(), Length(max=150)],
+        render_kw={"class": INPUT_CLASS, "placeholder": "Short summary"},
+    )
+    priority = SelectField(
+        "Priority",
+        choices=[(value, value) for value in PRIORITIES],
+        validators=[DataRequired()],
+        render_kw={"class": INPUT_CLASS},
+    )
+    location = SelectField(
+        "Location",
+        choices=[(location, location) for location in LOCATIONS],
+        validators=[DataRequired()],
+        render_kw={"class": INPUT_CLASS},
+    )
+    description = TextAreaField(
+        "Details",
+        validators=[DataRequired(), Length(max=2000)],
+        render_kw={
+            "class": INPUT_CLASS,
+            "rows": 4,
+            "placeholder": "What happened, what you tried, and what is needed",
+        },
+    )
+    photo = FileField(
+        "Photo (optional, PNG or JPG)",
+        validators=[FileAllowed(["png", "jpg", "jpeg"], "PNG and JPG images only.")],
+        render_kw={"class": INPUT_CLASS, "accept": "image/png,image/jpeg"},
+    )
+    submit = SubmitField("Submit report")
+
+
+class EquipmentForm(FlaskForm):
+    """Admin: add a piece of gear to the registry."""
+
+    name = StringField(
+        "Item",
+        validators=[DataRequired(), Length(max=150)],
+        render_kw={"class": INPUT_CLASS, "placeholder": "e.g. LED Par Can"},
+    )
+    quantity = StringField(
+        "Quantity",
+        validators=[DataRequired(), Length(max=6)],
+        render_kw={"class": INPUT_CLASS, "placeholder": "0"},
+    )
+    status = SelectField(
+        "Status",
+        choices=[],  # filled in by the route from Equipment's constants
+        validators=[DataRequired()],
+        render_kw={"class": INPUT_CLASS},
+    )
+    submit = SubmitField("Add item")

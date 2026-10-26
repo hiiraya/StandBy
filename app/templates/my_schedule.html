@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+{% set page_title = "My Schedule" %}
+{% include 'partials/head.html' %}
+</head>
+<body>
+{% include 'partials/flash.html' %}
+
+    <div class="pulse-field" aria-hidden="true">
+        <span class="pulse pulse--primary pulse--a"></span>
+        <span class="pulse pulse--secondary pulse--b"></span>
+        <span class="pulse pulse--tertiary pulse--c"></span>
+        <span class="pulse pulse--primary pulse--d"></span>
+        <span class="pulse pulse--secondary pulse--e"></span>
+    </div>
+
+    <div class="layout">
+    {% include 'partials/sidebar.html' %}
+
+    <main class="main">
+        <header class="page-head">
+            <h1>My Schedule</h1>
+            <p class="page-sub">
+                {%- if pending_count -%}
+                    You have {{ pending_count }} slot{{ '' if pending_count == 1 else 's' }} waiting for your answer.
+                {%- elif upcoming -%}
+                    Everything is answered. Thank you!
+                {%- else -%}
+                    Nothing scheduled for you yet.
+                {%- endif -%}
+            </p>
+        </header>
+
+        {% if upcoming %}
+        <section class="schedule-list">
+            {% for assignment in upcoming %}
+            <article class="sched-card sched-card--{{ assignment.status }}">
+                <div class="sched-when">
+                    <p class="sched-day">{{ assignment.event.starts_at.strftime('%a') }}</p>
+                    <p class="sched-date">{{ assignment.event.starts_at.strftime('%b %d') }}</p>
+                    <p class="sched-time">{{ assignment.event.starts_at.strftime('%H:%M') }}</p>
+                </div>
+
+                <div class="sched-body">
+                    <div class="sched-head">
+                        <h2 class="sched-title">{{ assignment.event.title }}</h2>
+                        <span class="pill pill--{{ 'success' if assignment.is_confirmed else ('warning' if assignment.is_pending else 'danger') }}">
+                            {%- if assignment.is_pending %}<span class="pulse-dot" aria-hidden="true"></span>{% endif -%}
+                            {{ 'Confirmed' if assignment.is_confirmed else ('Awaiting your answer' if assignment.is_pending else 'Declined') }}
+                        </span>
+                    </div>
+
+                    <p class="sched-meta">
+                        {{ assignment.event.venue }} &middot; Your role: <strong>{{ assignment.role }}</strong>
+                    </p>
+
+                    <ul class="sched-crew">
+                        {% for other in assignment.event.assignments %}
+                        <li>
+                            <span class="sched-role">{{ other.role }}</span>
+                            <span class="sched-name">
+                                {{ other.user.firstname }} {{ other.user.lastname }}
+                                {%- if other.user_id == current_user.id %} (you){% endif -%}
+                            </span>
+                            <span class="crew-dot crew-dot--{{ other.status }}" title="{{ other.status }}"></span>
+                        </li>
+                        {% endfor %}
+                    </ul>
+
+                    {% if assignment.event.notes %}
+                    <p class="sched-note">{{ assignment.event.notes }}</p>
+                    {% endif %}
+
+                    {% if assignment.is_declined and assignment.reason %}
+                    <p class="sched-reason"><strong>Your reason:</strong> {{ assignment.reason }}</p>
+                    {% endif %}
+
+                    {% if assignment.is_pending or assignment.is_confirmed %}
+                    <form class="sched-actions" method="post"
+                          action="{{ url_for('main.respond_assignment', assignment_id=assignment.assignment_id) }}"
+                          data-loader-message="Saving your answer&hellip;">
+                        {{ response_form.hidden_tag() }}
+                        {% if assignment.is_pending %}
+                        <button class="btn-primary" type="submit" name="action" value="confirm">I can make it</button>
+                        <button class="btn-ghost btn-ghost--danger" type="submit" name="action" value="decline"
+                                formnovalidate>I can't make it</button>
+                        {% else %}
+                        <button class="btn-ghost btn-ghost--danger" type="submit" name="action" value="decline"
+                                formnovalidate>Change to can't make it</button>
+                        {% endif %}
+                        <div class="sched-reason-field">
+                            <label class="field-label" for="reason-{{ assignment.assignment_id }}">Reason (needed if you can't make it)</label>
+                            <textarea class="wtfinput sched-reason-input" id="reason-{{ assignment.assignment_id }}"
+                                      name="reason" rows="2"
+                                      placeholder="Tell the admin why so a swap can be arranged"></textarea>
+                        </div>
+                    </form>
+                    {% endif %}
+                </div>
+            </article>
+            {% endfor %}
+        </section>
+        {% else %}
+        <section class="panel">
+            <p class="empty-note">
+                No upcoming services are assigned to you yet. Your admin adds crew from the
+                Schedule page, and it will appear here for you to confirm.
+            </p>
+        </section>
+        {% endif %}
+
+        {% if past %}
+        <section class="panel">
+            <h2 class="panel-title">Past</h2>
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Event</th>
+                            <th>Role</th>
+                            <th>Your answer</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for assignment in past %}
+                        <tr>
+                            <td>{{ assignment.event.starts_at.strftime('%b %d, %Y') }}</td>
+                            <td>{{ assignment.event.title }}</td>
+                            <td>{{ assignment.role }}</td>
+                            <td>
+                                <span class="pill pill--{{ 'success' if assignment.is_confirmed else ('warning' if assignment.is_pending else 'danger') }}">
+                                    {{ 'Confirmed' if assignment.is_confirmed else ('No answer' if assignment.is_pending else 'Declined') }}
+                                </span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        {% endif %}
+    </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/toast.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/loader.js') }}"></script>
+</body>
+</html>

@@ -6,7 +6,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='styles/palette.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='styles/loader.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='styles/dashboard.css') }}">
-    <title>StandBy. - Dashboard</title>
+    <title>StandBy. - Inventory</title>
 </head>
 <body>
     <div class="page-loader" data-loader role="status" aria-live="polite" aria-label="Loading">
@@ -33,7 +33,7 @@
             {% endfor %}
         {% endwith %}
     </div>
-    
+
     <div class="pulse-field" aria-hidden="true">
         <span class="pulse pulse--primary pulse--a"></span>
         <span class="pulse pulse--secondary pulse--b"></span>
@@ -43,64 +43,117 @@
     </div>
 
     <div class="layout">
-    <aside class="sidebar">
-        <div class="logo">
-            StandBy.
-        </div>
+    {% include 'partials/sidebar.html' %}
 
-        <p class="nav-label">Operations</p>
-        <nav>
-            <ul>
-                <li><a href="{{ url_for('main.overview') }}"><img src="{{ url_for('static', filename='images/Icons/square-kanban.svg') }}" class = "icons">Overview</a></li>
-                <li><a href="{{ url_for('main.members') }}"><img src="{{ url_for('static', filename='images/Icons/users.svg') }}" class = "icons">Members</a></li>
-                <li><a href="{{ url_for('main.inventory') }}" class="active"><img src="{{ url_for('static', filename='images/Icons/shelving-unit.svg') }}" class = "icons">Inventory</a></li>
-                <li><a href="{{ url_for('main.schedule') }}"><img src="{{ url_for('static', filename='images/Icons/calendar-plus.svg') }}" class = "icons">Schedule</a></li>
-                <li><a href="{{ url_for('main.attendance') }}"><img src="{{ url_for('static', filename='images/Icons/square-check.svg') }}" class = "icons">Attendance</a></li>
-                <li><a href="{{ url_for('main.checklist') }}"><img src="{{ url_for('static', filename='images/Icons/scroll.svg') }}" class = "icons">Checklist</a></li>
-                {% if current_user.is_admin %}
-                <li><a href="{{ url_for('admin.checklist_status') }}"><img src="{{ url_for('static', filename='images/Icons/square-check.svg') }}" class = "icons">Checklist Status</a></li>
-                {% endif %}
-            </ul>
-        </nav>
+    <main class="main">
+        <header class="page-head">
+            <h1>Inventory</h1>
+            <p class="page-sub">{{ summary.lines }} line{{ '' if summary.lines == 1 else 's' }} on record at the Gear Registry</p>
+        </header>
 
-        <p class="nav-label">Personal</p>
-        <nav>
-            <ul>
-                <li><a href="#">My Schedule</a></li>
-                <li><a href="#">Check-In Pass</a></li>
-                <li><a href="#">My Data &amp; Docs</a></li>
-            </ul>
-        </nav>
-    </aside>
+        <section class="chip-row">
+            <div class="chip">
+                <span class="chip-label">Units tracked</span>
+                <span class="chip-value">{{ summary.units }}</span>
+            </div>
+            <div class="chip chip--primary">
+                <span class="chip-label">Checked out</span>
+                <span class="chip-value">{{ summary.checked_out }}</span>
+            </div>
+            <div class="chip">
+                <span class="chip-label">In storage</span>
+                <span class="chip-value">{{ summary.in_storage }}</span>
+            </div>
+            <div class="chip {{ 'chip--warning' if summary.flagged else 'chip--clear' }}">
+                <span class="chip-label">Needs attention</span>
+                <span class="chip-value">{{ summary.flagged }}</span>
+            </div>
+        </section>
 
-  <main class="main">
-        <h1>Inventory</h1>
-        {% if items %}
-        <table>
-            <thead>
-                <tr>
-                    <th>Name</th>
-                    <th>Quantity</th>
-                    <th>Status</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for item in items %}
-                <tr>
-                    <td>{{ item.name }}</td>
-                    <td>{{ item.quantity }}</td>
-                    <td>{{ item.status }}</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-        {% else %}
-        <p>No equipment recorded yet.</p>
-        {% endif %}
+        <form class="panel" method="post" action="{{ url_for('main.inventory_add') }}"
+              data-loader-message="Adding item&hellip;">
+            {{ form.hidden_tag() }}
+            <h2 class="panel-title">Add gear</h2>
+
+            <div class="field-grid field-grid--inline">
+                <div class="field">
+                    {{ form.name.label(class="field-label") }}
+                    {{ form.name() }}
+                    {% for error in form.name.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+                </div>
+                <div class="field field--narrow">
+                    {{ form.quantity.label(class="field-label") }}
+                    {{ form.quantity() }}
+                    {% for error in form.quantity.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+                </div>
+                <div class="field">
+                    {{ form.status.label(class="field-label") }}
+                    {{ form.status() }}
+                    {% for error in form.status.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+                </div>
+                <div class="field field--action">
+                    {{ form.submit(class="btn-primary") }}
+                </div>
+            </div>
+        </form>
+
+        <section class="panel">
+            <div class="panel-head">
+                <h2 class="panel-title">Registry</h2>
+                <input class="wtfinput search-input" type="search" placeholder="Search gear…"
+                       data-inventory-search aria-label="Search inventory">
+            </div>
+
+            {% if items %}
+            <div class="table-wrap">
+                <table class="data-table" data-inventory-table>
+                    <thead>
+                        <tr>
+                            <th>Item</th>
+                            <th>Quantity</th>
+                            <th>Status</th>
+                            <th>Change status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in items %}
+                        <tr data-search-text="{{ (item.name or '') | lower }} {{ (item.status or '') | lower }}">
+                            <td class="cell-strong">{{ item.name }}</td>
+                            <td class="cell-qty">{{ item.quantity }}</td>
+                            <td>
+                                {% set status = (item.status or '') | lower %}
+                                <span class="pill pill--{{ 'success' if status == 'checked out' else ('warning' if status in ['maintenance', 'missing'] else 'muted') }}">
+                                    {{ item.status }}
+                                </span>
+                            </td>
+                            <td>
+                                <form class="status-form" method="post"
+                                      action="{{ url_for('main.inventory_set_status', equipment_id=item.equipment_id) }}"
+                                      data-loader-message="Updating gear&hellip;">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <select class="wtfinput wtfinput--compact" name="status" aria-label="Status for {{ item.name }}">
+                                        {% for option in ['In Storage', 'Checked Out', 'Maintenance', 'Missing'] %}
+                                        <option value="{{ option }}" {{ 'selected' if item.status == option }}>{{ option }}</option>
+                                        {% endfor %}
+                                    </select>
+                                    <button class="btn-ghost btn-ghost--small" type="submit">Update</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <p class="empty-note" data-inventory-empty hidden>Nothing matches that search.</p>
+            {% else %}
+            <p class="empty-note">No equipment recorded yet. Add the first item above.</p>
+            {% endif %}
+        </section>
     </main>
     </div>
 
     <script src="{{ url_for('static', filename='js/toast.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/inventory.js') }}"></script>
     <script src="{{ url_for('static', filename='js/loader.js') }}"></script>
 </body>
 </html>

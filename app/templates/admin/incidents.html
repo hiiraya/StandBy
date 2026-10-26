@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+{% set page_title = "Incident Reports" %}
+{% include 'partials/head.html' %}
+</head>
+<body>
+{% include 'partials/flash.html' %}
+
+    <div class="pulse-field" aria-hidden="true">
+        <span class="pulse pulse--primary pulse--a"></span>
+        <span class="pulse pulse--secondary pulse--b"></span>
+        <span class="pulse pulse--tertiary pulse--c"></span>
+        <span class="pulse pulse--primary pulse--d"></span>
+        <span class="pulse pulse--secondary pulse--e"></span>
+    </div>
+
+    <div class="layout">
+    {% include 'partials/sidebar.html' %}
+
+    <main class="main">
+        <header class="page-head">
+            <h1>Incident Reports</h1>
+            <p class="page-sub">
+                {{ open_count }} open report{{ '' if open_count == 1 else 's' }} &middot; most urgent first
+            </p>
+        </header>
+
+        <nav class="filter-tabs" aria-label="Filter by priority">
+            <a class="filter-tab {{ 'is-active' if not active_priority }}" href="{{ url_for('admin.incidents', resolved=1 if show_resolved else None) }}">All</a>
+            {% for priority in priorities %}
+            <a class="filter-tab {{ 'is-active' if active_priority == priority }}"
+               href="{{ url_for('admin.incidents', priority=priority, resolved=1 if show_resolved else None) }}">
+                {{ priority }}
+                <span class="filter-count">{{ counts[priority] }}</span>
+            </a>
+            {% endfor %}
+            <a class="filter-tab filter-tab--toggle {{ 'is-active' if show_resolved }}"
+               href="{{ url_for('admin.incidents', priority=active_priority or None, resolved=None if show_resolved else 1) }}">
+                {{ 'Hiding resolved' if not show_resolved else 'Showing resolved' }}
+            </a>
+        </nav>
+
+        {% if reports %}
+        <section class="incident-list">
+            {% for report in reports %}
+            <article class="incident-row incident-row--{{ report.priority | lower }} {{ 'incident-row--resolved' if report.is_resolved }}">
+                <div class="incident-main">
+                    <div class="incident-head">
+                        <span class="pill pill--{{ report.priority | lower }}">{{ report.priority }}</span>
+                        <h2 class="incident-title">{{ report.title }}</h2>
+                        {% if report.is_resolved %}
+                        <span class="pill pill--success">Resolved</span>
+                        {% endif %}
+                    </div>
+                    <p class="incident-meta">
+                        {{ report.location }} &middot; {{ report.created_at.strftime('%b %d, %Y %H:%M') }} UTC
+                        {%- if report.reported_by %} &middot; {{ report.reported_by.firstname }} {{ report.reported_by.lastname }}{% endif %}
+                    </p>
+                    <p class="incident-desc">{{ report.description }}</p>
+                    {% if report.has_photo %}
+                    <a class="photo-link" href="{{ url_for('main.incident_photo', report_id=report.report_id) }}"
+                       target="_blank" rel="noopener">View photo</a>
+                    {% endif %}
+                    {% if report.is_resolved and report.resolved_by %}
+                    <p class="incident-meta">Resolved by {{ report.resolved_by.firstname }} {{ report.resolved_by.lastname }}</p>
+                    {% endif %}
+                </div>
+
+                <form method="post" action="{{ url_for('admin.resolve_incident', report_id=report.report_id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="btn-ghost {{ '' if report.is_resolved else 'btn-ghost--primary' }}" type="submit">
+                        {{ 'Reopen' if report.is_resolved else 'Mark resolved' }}
+                    </button>
+                </form>
+            </article>
+            {% endfor %}
+        </section>
+        {% else %}
+        <section class="panel">
+            <p class="empty-note">No reports match this filter.</p>
+        </section>
+        {% endif %}
+    </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/toast.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/loader.js') }}"></script>
+</body>
+</html>

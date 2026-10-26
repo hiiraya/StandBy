@@ -15,9 +15,19 @@ from flask import (
 from flask_login import current_user, login_required
 from werkzeug.utils import secure_filename
 
+from app.auth import admin_required
 from app.extensions import db
-from app.forms import ChecklistForm
-from app.models import Attendance, ChecklistReport, Equipment, User
+from app.forms import ChecklistForm, EquipmentForm, IncidentForm, ScheduleResponseForm
+from app.models import (
+    Attendance,
+    ChecklistReport,
+    Equipment,
+    IncidentReport,
+    ScheduleAssignment,
+    ScheduleEvent,
+    User,
+)
+from app.models.schedule import STATUS_CONFIRMED, STATUS_DECLINED
 from app.services import checklist_status
 from app.utils import utcnow
 
@@ -61,13 +71,14 @@ def _gear_totals():
 @main_bp.route("/index")
 @login_required
 def index():
-    if current_user.is_authenticated:
+    """Admins land on the ops overview; members land on their own schedule."""
+    if current_user.is_admin:
         return redirect(url_for("main.overview"))
-    return redirect(url_for("login.index"))
+    return redirect(url_for("main.my_schedule"))
 
 
 @main_bp.route("/overview")
-@login_required
+@admin_required
 def overview():
     crew_total = _scalar(db.select(db.func.count(User.id)))
     checked_in = _scalar(
@@ -94,26 +105,126 @@ def overview():
 
 
 @main_bp.route("/members")
-@login_required
+@admin_required
 def members():
     return render_template("members.html")
 
 
 @main_bp.route("/inventory")
-@login_required
+@admin_required
 def inventory():
     items = db.session.scalars(db.select(Equipment).order_by(Equipment.name)).all()
-    return render_template("inventory.html", items=items)
+
+    form = EquipmentForm()
+    form.status.choices = [
+        (value, value)
+        for value in (
+            Equipment.IN_STORAGE,
+            Equipment.CHECKED_OUT,
+            Equipment.MAINTENANCE,
+            Equipment.MISSING,
+        )
+    ]
+
+    summary = {
+        "lines": len(items),
+        "units": sum(item.quantity or 0 for item in items),
+        "checked_out": sum(
+            item.quantity or 0
+            for item in items
+            if (item.status or "").strip().lower() == Equipment.CHECKED_OUT.lower()
+        ),
+        "flagged": sum(
+            1
+            for item in items
+            if (item.status or "").strip().lower()
+            in [value.lower() for value in Equipment.ISSUE_STATUSES]
+        ),
+        "in_storage": sum(
+            item.quantity or 0
+            for item in items
+            if (item.status or "").strip().lower() == Equipment.IN_STORAGE.lower()
+        ),
+    }
+
+    return render_template("inventory.html", items=items, form=form, summary=summary)
+
+
+@main_bp.route("/inventory/add", methods=["POST"])
+@admin_required
+def inventory_add():
+    form = EquipmentForm()
+    form.status.choices = [
+        (value, value)
+        for value in (
+            Equipment.IN_STORAGE,
+            Equipment.CHECKED_OUT,
+            Equipment.MAINTENANCE,
+            Equipment.MISSING,
+        )
+    ]
+
+    if not form.validate_on_submit():
+        messages = " ".join(
+            error for errors in form.errors.values() for error in errors
+        )
+        flash(messages or "That item could not be added.", "error")
+        return redirect(url_for("main.inventory"))
+
+    try:
+        quantity = int(form.quantity.data)
+    except (TypeError, ValueError):
+        quantity = -1
+
+    if quantity < 0:
+        flash("Quantity must be a whole number of zero or more.", "error")
+        return redirect(url_for("main.inventory"))
+
+    db.session.add(
+        Equipment(
+            name=form.name.data.strip(),
+            quantity=quantity,
+            status=form.status.data,
+        )
+    )
+    db.session.commit()
+    flash(f"{form.name.data.strip()} added to the registry.", "success")
+    return redirect(url_for("main.inventory"))
+
+
+@main_bp.route("/inventory/<int:equipment_id>/status", methods=["POST"])
+@admin_required
+def inventory_set_status(equipment_id):
+    item = db.session.get(Equipment, equipment_id)
+    if item is None:
+        abort(404)
+
+    new_status = request.form.get("status", "")
+    allowed = {
+        Equipment.IN_STORAGE,
+        Equipment.CHECKED_OUT,
+        Equipment.MAINTENANCE,
+        Equipment.MISSING,
+    }
+    if new_status not in allowed:
+        flash("That is not a valid status.", "error")
+        return redirect(url_for("main.inventory"))
+
+    item.status = new_status
+    db.session.commit()
+    flash(f"{item.name} marked {new_status}.", "success")
+    return redirect(url_for("main.inventory"))
 
 
 @main_bp.route("/schedule")
-@login_required
+@admin_required
 def schedule():
-    return render_template("schedule.html")
+    """The ops schedule lives in the admin blueprint."""
+    return redirect(url_for("admin.schedule"))
 
 
 @main_bp.route("/attendance")
-@login_required
+@admin_required
 def attendance():
     return render_template("attendance.html")
 
@@ -125,19 +236,24 @@ IMAGE_SIGNATURES = (
 )
 
 UPLOAD_SUBDIR = "uploads/checklist"
+INCIDENT_UPLOAD_SUBDIR = "uploads/incidents"
+
+
+def _upload_dir(subdir):
+    folder = Path(current_app.instance_path) / subdir
+    folder.mkdir(parents=True, exist_ok=True)
+    return folder
 
 
 def _checklist_upload_dir():
-    folder = Path(current_app.instance_path) / UPLOAD_SUBDIR
-    folder.mkdir(parents=True, exist_ok=True)
-    return folder
+    return _upload_dir(UPLOAD_SUBDIR)
 
 
 def _looks_like_image(head):
     return any(head.startswith(signature) for signature, _ in IMAGE_SIGNATURES)
 
 
-def _store_photo(photo):
+def _store_photo(photo, subdir=UPLOAD_SUBDIR):
     """Save an uploaded PNG/JPG and return (stored name, original name).
 
     Returns (None, None) when no file was supplied. Raises ValueError with a
@@ -164,7 +280,7 @@ def _store_photo(photo):
         raise ValueError(f"That photo is larger than {limit_mb} MB.")
 
     stored = f"{uuid.uuid4().hex}.{suffix}"
-    photo.save(_checklist_upload_dir() / stored)
+    photo.save(_upload_dir(subdir) / stored)
     return stored, original
 
 
@@ -220,6 +336,134 @@ def checklist_photo(report_id):
         abort(404)
     return send_from_directory(
         _checklist_upload_dir(),
+        report.photo_filename,
+        download_name=report.photo_original_name or report.photo_filename,
+    )
+
+
+# ---------------------------------------------------------------------------
+# My Schedule (members): confirm or decline the slots an admin assigned.
+# ---------------------------------------------------------------------------
+
+
+@main_bp.route("/my-schedule")
+@login_required
+def my_schedule():
+    """The signed-in member's own schedule, split into upcoming and past."""
+    now = utcnow()
+
+    assignments = db.session.scalars(
+        db.select(ScheduleAssignment)
+        .join(ScheduleAssignment.event)
+        .where(ScheduleAssignment.user_id == current_user.id)
+        .order_by(ScheduleEvent.starts_at)
+    ).all()
+
+    upcoming = [a for a in assignments if a.event.starts_at >= now]
+    past = [a for a in assignments if a.event.starts_at < now]
+    past.reverse()  # most recent first
+
+    pending = [a for a in upcoming if a.is_pending]
+
+    return render_template(
+        "my_schedule.html",
+        upcoming=upcoming,
+        past=past,
+        pending_count=len(pending),
+        response_form=ScheduleResponseForm(),
+        now=now,
+    )
+
+
+@main_bp.route("/my-schedule/<int:assignment_id>/respond", methods=["POST"])
+@login_required
+def respond_assignment(assignment_id):
+    assignment = db.session.get(ScheduleAssignment, assignment_id)
+    if assignment is None:
+        abort(404)
+    # Members may only answer for themselves.
+    if assignment.user_id != current_user.id and not current_user.is_admin:
+        abort(403)
+
+    form = ScheduleResponseForm()
+    if not form.validate_on_submit():
+        flash("That response could not be saved.", "error")
+        return redirect(url_for("main.my_schedule"))
+
+    if form.action.data == "confirm":
+        assignment.status = STATUS_CONFIRMED
+        assignment.reason = None
+        flash("Thanks — your slot is confirmed.", "success")
+    else:
+        reason = (form.reason.data or "").strip()
+        if not reason:
+            flash("Add a short reason so the admin can arrange a swap.", "error")
+            return redirect(url_for("main.my_schedule"))
+        assignment.status = STATUS_DECLINED
+        assignment.reason = reason
+        flash("Marked as unavailable. The admin will arrange a swap.", "warning")
+
+    assignment.responded_at = utcnow()
+    db.session.commit()
+    return redirect(url_for("main.my_schedule"))
+
+
+# ---------------------------------------------------------------------------
+# Incident reports: every member can log one; admins triage them.
+# ---------------------------------------------------------------------------
+
+
+@main_bp.route("/incidents", methods=["GET", "POST"])
+@login_required
+def incidents():
+    """Members log a problem and see the ones they reported."""
+    form = IncidentForm()
+
+    if form.validate_on_submit():
+        try:
+            stored_name, original_name = _store_photo(
+                form.photo.data, subdir=INCIDENT_UPLOAD_SUBDIR
+            )
+        except ValueError as error:
+            db.session.rollback()
+            flash(str(error), "error")
+        else:
+            report = IncidentReport(
+                title=form.title.data.strip(),
+                priority=form.priority.data,
+                location=form.location.data,
+                description=form.description.data.strip(),
+                photo_filename=stored_name,
+                photo_original_name=original_name,
+                reported_by_id=current_user.id,
+                created_at=utcnow(),
+            )
+            db.session.add(report)
+            db.session.commit()
+            flash("Incident report submitted. The admins have been notified.", "success")
+            return redirect(url_for("main.incidents"))
+
+    mine = db.session.scalars(
+        db.select(IncidentReport)
+        .where(IncidentReport.reported_by_id == current_user.id)
+        .order_by(IncidentReport.created_at.desc())
+        .limit(20)
+    ).all()
+
+    return render_template("incidents.html", form=form, reports=mine)
+
+
+@main_bp.route("/incidents/photo/<int:report_id>")
+@login_required
+def incident_photo(report_id):
+    report = db.session.get(IncidentReport, report_id)
+    if report is None or not report.photo_filename:
+        abort(404)
+    # Reporters can see their own photo; admins can see all of them.
+    if report.reported_by_id != current_user.id and not current_user.is_admin:
+        abort(403)
+    return send_from_directory(
+        _upload_dir(INCIDENT_UPLOAD_SUBDIR),
         report.photo_filename,
         download_name=report.photo_original_name or report.photo_filename,
     )

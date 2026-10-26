@@ -87,6 +87,67 @@ login redirect for anonymous visitors). The sidebar link only renders for
 admins, and non-admin users see the Checklist form instead when they click the
 overview card. Location names come from `LOCATIONS` in `app/models/checklist.py`.
 
+## Who can see what
+
+Operations are administrator-only. Members get a Personal section instead, and
+every page renders the same shared sidebar (`templates/partials/sidebar.html`)
+which hides the Operations links unless `current_user.is_admin`.
+
+| Area | Admin | Member |
+| --- | --- | --- |
+| Overview, Members, Inventory, Attendance | yes | no (403) |
+| Schedule (create events, assign crew) | yes | no (403) |
+| Checklist Status, Incident Reports | yes | no (403) |
+| My Schedule (confirm / decline) | yes | yes |
+| Checklist (upload photo) | yes | yes |
+| Report an Incident | yes | yes |
+
+`/index` sends admins to the overview and members to My Schedule. Access is
+enforced server-side by `admin_required` in `app/auth.py` (403 for signed-in
+non-admins, login redirect for visitors), not just by hiding links.
+
+## Scheduling
+
+Admins use **Schedule** (`/admin/schedule`) to add an event — title, start time,
+location, notes — plus a **Light Director** and optional **Light Assist** drawn
+from the member list. The two roles must be different people. Each assignment
+starts as `pending`.
+
+The assigned member sees it in **My Schedule**, colour-coded:
+
+| State | Colour | Meaning |
+| --- | --- | --- |
+| `pending` | amber | waiting for the member to answer |
+| `confirmed` | cyan/green | member said they can make it |
+| `declined` | red | member said they can't, with a reason |
+
+Declining requires a reason; the admin sees it on the Schedule page next to the
+member's name ("…can't make it: out of town — arrange a swap"). Swaps are
+arranged by the admin, who can reassign crew or remove the event. Members can
+only answer for their own assignments (403 otherwise).
+
+## Incident reports
+
+Any member can file a report from **Report an Incident** with a title, priority
+(`Low`, `Medium`, `High`, `Critical`), location, description, and an optional
+PNG/JPG photo. They see their own submissions and can only open their own photos.
+
+Admins triage them at **Incident Reports** (`/admin/incidents`): most urgent
+first, with per-priority filters, an open/total count in the sidebar badge, and
+a resolve/reopen toggle. Resolved reports drop to the bottom and can be hidden
+with the resolved filter.
+
+Photos live in `instance/uploads/incidents/` and are served by
+`/incidents/photo/<id>`, restricted to the reporter and admins.
+
+## Inventory
+
+`/inventory` (admin only) has summary chips for units tracked, checked out, in
+storage, and items needing attention, plus the registry table with a status pill
+per row. Admins can add gear inline (name, quantity, status) and change any
+item's status from the row itself. A search box filters the table client-side by
+name or status.
+
 ## Loading screen
 
 `app/static/styles/loader.css` and `app/static/js/loader.js` provide three

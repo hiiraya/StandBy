@@ -20,8 +20,11 @@ def create_app(config_class=Config):
     from app.models import (  # noqa: F401
         Attendance,
         ChecklistItem,
+        ChecklistReport,
         Equipment,
-        ScheduleCue,
+        IncidentReport,
+        ScheduleAssignment,
+        ScheduleEvent,
         User,
     )
 
@@ -42,6 +45,21 @@ def create_app(config_class=Config):
     app.register_blueprint(admin_bp)
     app.cli.add_command(create_admin_command)
     app.cli.add_command(seed_demo_command)
+
+    @app.context_processor
+    def inject_nav_counts():
+        """Counts the sidebar needs, only queried for admins."""
+        if not current_user.is_authenticated or not current_user.is_admin:
+            return {"open_incident_count": 0}
+
+        from app.models import IncidentReport
+
+        open_count = db.session.scalar(
+            db.select(db.func.count(IncidentReport.report_id)).where(
+                IncidentReport.is_resolved.is_(False)
+            )
+        )
+        return {"open_incident_count": open_count or 0}
 
     @app.before_request
     def require_login():
