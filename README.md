@@ -98,34 +98,32 @@ happens, and `prefers-reduced-motion` swaps the sweep for a static bar.
 
 ## Checklist
 
-`/checklist` is a working sign-off sheet, not a static page. Each submission
-records:
+`/checklist` submits a photo of a completed checklist. The form has four fields:
 
 | Field | Notes |
 | --- | --- |
 | Operator | Free text, pre-filled with the signed-in member's name |
 | Date | Native date picker, defaults to today |
-| Location | `Sanctuary` or `Satellite` |
-| Photo | Optional PNG/JPG, max 5 MB |
-| Items | Every ticked checklist row |
+| Location | `COG Dasma-Main` or `COG Silang` |
+| Checklist photo | **Required**, PNG/JPG, max 5 MB |
 
-Submitting creates a `checklist_report` row, links the ticked items through
-`checklist_report_item`, and resets each item's state to match the submission —
-so the overview's "Pre-Show Checklist" card always reflects the latest sign-off.
-The page also lists the eight most recent submissions with a link to the photo.
+Submitting creates a `checklist_report` row; the page then lists the twelve most
+recent submissions with a venue pill and a link to the photo. No checklist items
+or tick boxes are recorded — the photo is the record.
 
 Uploads are stored in `instance/uploads/checklist/` under a random name and are
 served through the login-protected route `/checklist/photo/<report_id>`, never
 straight from `/static`. Validation runs on both sides:
 
 - the browser checks the MIME type and 5 MB limit as soon as a file is picked
-- the server rejects anything whose extension or magic bytes aren't PNG/JPEG
-  (a text file renamed to `.png` is refused), enforces the 5 MB cap, and stores
-  the file under a `uuid4` name with `secure_filename` kept only for the
-  download name
+- the server requires a file, rejects anything whose extension or magic bytes
+  aren't PNG/JPEG (a text file renamed to `.png` is refused), enforces the 5 MB
+  cap, and stores it under a `uuid4` name with `secure_filename` kept only for
+  the download name
 
 `MAX_CONTENT_LENGTH` (8 MB) caps the whole request; `MAX_UPLOAD_BYTES` (5 MB)
-caps the photo itself. Both live in `config.py`.
+caps the photo itself. Both live in `config.py`. Location values live in
+`LOCATIONS` in `app/forms.py` and `ChecklistReport.VENUES` in the model.
 
 ## Design tokens
 

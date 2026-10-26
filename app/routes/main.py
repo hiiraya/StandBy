@@ -178,24 +178,6 @@ def _store_photo(photo):
     return stored, original
 
 
-def _checked_item_ids():
-    ids = []
-    for raw in request.form.getlist("items"):
-        try:
-            ids.append(int(raw))
-        except (TypeError, ValueError):
-            continue
-    if not ids:
-        return []
-    return list(
-        db.session.scalars(
-            db.select(ChecklistItem.checklist_item_id).where(
-                ChecklistItem.checklist_item_id.in_(ids)
-            )
-        )
-    )
-
-
 @main_bp.route("/checklist", methods=["GET", "POST"])
 @login_required
 def checklist():
@@ -213,7 +195,6 @@ def checklist():
             db.session.rollback()
             flash(str(error), "error")
         else:
-            selected = _checked_item_ids()
             report = ChecklistReport(
                 operator=form.operator.data.strip(),
                 service_date=form.service_date.data,
@@ -222,51 +203,23 @@ def checklist():
                 photo_original_name=original_name,
                 submitted_by_id=current_user.id,
                 created_at=utcnow(),
-                items=list(
-                    db.session.scalars(
-                        db.select(ChecklistItem).where(
-                            ChecklistItem.checklist_item_id.in_(selected)
-                        )
-                    )
-                )
-                if selected
-                else [],
             )
             db.session.add(report)
-
-            # Keep the item state (and the overview card) in step with this
-            # submission: ticked items are done, everything else is pending.
-            now = utcnow()
-            for item in db.session.scalars(db.select(ChecklistItem)):
-                done = item.checklist_item_id in selected
-                item.is_done = done
-                item.completed_at = now if done else None
-                item.completed_by_id = current_user.id if done else None
-
             db.session.commit()
             flash(
-                f"Checklist saved for {report.service_date:%b %d, %Y} "
-                f"({report.venue}) \u2014 {len(report.items)} item(s) signed off.",
+                f"Checklist photo submitted for {report.service_date:%b %d, %Y} "
+                f"({report.venue}).",
                 "success",
             )
             return redirect(url_for("main.checklist"))
 
-    items = db.session.scalars(
-        db.select(ChecklistItem).order_by(ChecklistItem.checklist_item_id)
-    ).all()
     reports = db.session.scalars(
         db.select(ChecklistReport)
         .order_by(ChecklistReport.service_date.desc(), ChecklistReport.report_id.desc())
-        .limit(8)
+        .limit(12)
     ).all()
 
-    return render_template(
-        "checklist.html",
-        form=form,
-        items=items,
-        reports=reports,
-        checked_ids={item.checklist_item_id for item in items if item.is_done},
-    )
+    return render_template("checklist.html", form=form, reports=reports)
 
 
 @main_bp.route("/checklist/photo/<int:report_id>")
