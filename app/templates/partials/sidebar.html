@@ -27,6 +27,7 @@
             <li><a href="{{ url_for('main.my_schedule') }}" class="{{ 'active' if request.endpoint == 'main.my_schedule' }}"><img src="{{ url_for('static', filename='images/Icons/calendar-plus.svg') }}" class="icons">My Schedule</a></li>
             <li><a href="{{ url_for('main.checklist') }}" class="{{ 'active' if request.endpoint == 'main.checklist' }}"><img src="{{ url_for('static', filename='images/Icons/scroll.svg') }}" class="icons">Checklist</a></li>
             <li><a href="{{ url_for('main.incidents') }}" class="{{ 'active' if request.endpoint == 'main.incidents' }}"><img src="{{ url_for('static', filename='images/Icons/square-check.svg') }}" class="icons">Report an Incident</a></li>
+            <li><a href="{{ url_for('main.notifications') }}" class="{{ 'active' if request.endpoint == 'main.notifications' }}"><img src="{{ url_for('static', filename='images/Icons/calendar-plus.svg') }}" class="icons">Notifications{% if unread_notifications %}<span class="nav-badge nav-badge--primary">{{ unread_notifications }}</span>{% endif %}</a></li>
         </ul>
     </nav>
 

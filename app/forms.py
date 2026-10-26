@@ -6,6 +6,7 @@ from wtforms import (
     BooleanField,
     DateField,
     DateTimeLocalField,
+    HiddenField,
     EmailField,
     PasswordField,
     SelectField,
@@ -108,8 +109,9 @@ class MultiCheckboxField(SelectMultipleField):
 
 
 class ScheduleEventForm(FlaskForm):
-    """Admin: schedule a service and assign crew to the two roles."""
+    """Admin: fill one calendar day with the three lighting roles."""
 
+    day = HiddenField("Day")
     title = StringField(
         "Event",
         validators=[DataRequired(), Length(max=150)],
@@ -144,15 +146,22 @@ class ScheduleEventForm(FlaskForm):
         validators=[Optional()],
         render_kw={"class": INPUT_CLASS},
     )
-    submit = SubmitField("Add to schedule")
+    observer_id = SelectField(
+        "Observer",
+        coerce=int,
+        validators=[Optional()],
+        render_kw={"class": INPUT_CLASS},
+    )
+    submit = SubmitField("Save day")
 
     def set_crew_choices(self, users):
-        choices = [(0, "— none —")] + [
-            (user.id, f"{user.firstname} {user.lastname} ({user.member_id})")
-            for user in users
-        ]
-        self.light_director_id.choices = choices[1:]
-        self.light_assist_id.choices = choices
+        choices = [(user.id, f"{user.firstname} {user.lastname} ({user.member_id})")
+                   for user in users]
+        director_choices = [(0, "— pick a light director —")] + choices
+        optional_choices = [(0, "— none —")] + choices
+        self.light_director_id.choices = director_choices
+        self.light_assist_id.choices = optional_choices
+        self.observer_id.choices = optional_choices
 
 
 class ScheduleResponseForm(FlaskForm):

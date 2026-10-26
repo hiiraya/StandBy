@@ -55,18 +55,31 @@ def create_app(config_class=Config):
 
     @app.context_processor
     def inject_nav_counts():
-        """Counts the sidebar needs, only queried for admins."""
-        if not current_user.is_authenticated or not current_user.is_admin:
-            return {"open_incident_count": 0}
+        """Counts the sidebar needs: open incidents (admins) and unread notices."""
+        if not current_user.is_authenticated:
+            return {"open_incident_count": 0, "unread_notifications": 0}
 
-        from app.models import IncidentReport
+        from app.models import IncidentReport, Notification
 
-        open_count = db.session.scalar(
-            db.select(db.func.count(IncidentReport.report_id)).where(
-                IncidentReport.is_resolved.is_(False)
+        unread = db.session.scalar(
+            db.select(db.func.count(Notification.notification_id)).where(
+                Notification.user_id == current_user.id,
+                Notification.is_read.is_(False),
             )
-        )
-        return {"open_incident_count": open_count or 0}
+        ) or 0
+
+        open_incidents = 0
+        if current_user.is_admin:
+            open_incidents = db.session.scalar(
+                db.select(db.func.count(IncidentReport.report_id)).where(
+                    IncidentReport.is_resolved.is_(False)
+                )
+            ) or 0
+
+        return {
+            "open_incident_count": open_incidents,
+            "unread_notifications": unread,
+        }
 
     @app.before_request
     def require_login():

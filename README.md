@@ -108,23 +108,52 @@ non-admins, login redirect for visitors), not just by hiding links.
 
 ## Scheduling
 
-Admins use **Schedule** (`/admin/schedule`) to add an event — title, start time,
-location, notes — plus a **Light Director** and optional **Light Assist** drawn
-from the member list. The two roles must be different people. Each assignment
-starts as `pending`.
+Admins schedule from a **month calendar** at `/admin/schedule`. Each cell is a
+day; clicking one opens that day's editor below the calendar. The editor assigns
+the three roles and saves the day as a **draft**:
 
-The assigned member sees it in **My Schedule**, colour-coded:
+| Role | Required |
+| --- | --- |
+| Light Director | yes |
+| Light Assist | no |
+| Observer | no |
+
+One person cannot hold two roles on the same day. Draft days are dashed and
+badged *Draft* in the calendar and are invisible to members.
+
+**Publishing is what notifies people.** Saving a draft notifies nobody; pressing
+*Publish & notify crew* (or *Publish <month> drafts* to release the whole month)
+sets `published_at`, flips every assignment on that day from `draft` to
+`pending`, and creates a notification for each assigned member. Only published
+days appear in My Schedule.
+
+Members answer in **My Schedule**:
 
 | State | Colour | Meaning |
 | --- | --- | --- |
-| `pending` | amber | waiting for the member to answer |
-| `confirmed` | cyan/green | member said they can make it |
-| `declined` | red | member said they can't, with a reason |
+| `draft` | — | admin only, not published |
+| `pending` | amber | waiting for the member |
+| `confirmed` | cyan | member can make it |
+| `declined` | red | member can't, with a required reason |
 
-Declining requires a reason; the admin sees it on the Schedule page next to the
-member's name ("…can't make it: out of town — arrange a swap"). Swaps are
-arranged by the admin, who can reassign crew or remove the event. Members can
-only answer for their own assignments (403 otherwise).
+**Swapping.** When someone declines (or the admin just needs cover), the day
+editor has a *Swap a role* row per role. Picking a replacement:
+
+- removes the old assignment and creates a new `pending` one
+- notifies the incoming member: "You have been swapped in as <role> … please confirm"
+- notifies the outgoing member: "You have been swapped out of <role> …"
+- refuses a member who already holds another role that day
+
+Draft days can be swapped silently; the notification only fires once the day is
+published.
+
+## Notifications
+
+Announcements are in-app only, stored in the `notification` table. The sidebar
+shows a count badge, and `/notifications` lists the most recent 50, marking them
+read on view. Each notification links through to My Schedule
+(`/notifications/<id>`). Members only ever see their own; another member's
+notification ID returns 404.
 
 ## Incident reports
 

@@ -19,118 +19,188 @@
     {% include 'partials/sidebar.html' %}
 
     <main class="main">
-        <header class="page-head">
-            <h1>Schedule</h1>
-            <p class="page-sub">Assign a Light Director and Light Assist; they confirm or decline in My Schedule.</p>
+        <header class="page-head page-head--row">
+            <div>
+                <h1>Schedule</h1>
+                <p class="page-sub">
+                    Click a day to assign Light Director, Light Assist, and Observer.
+                    {%- if draft_count %} {{ draft_count }} draft day{{ '' if draft_count == 1 else 's' }} not published yet.{% endif %}
+                </p>
+            </div>
+            {% if draft_count %}
+            <form method="post" action="{{ url_for('admin.publish_all') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="year" value="{{ year }}">
+                <input type="hidden" name="month" value="{{ month }}">
+                <button class="btn-primary" type="submit">Publish {{ month_name }} drafts</button>
+            </form>
+            {% endif %}
         </header>
 
-        <form class="panel" method="post" data-loader-message="Adding to the schedule&hellip;">
-            {{ form.hidden_tag() }}
-
-            <div class="field-grid">
-                <div class="field field--wide">
-                    {{ form.title.label(class="field-label") }}
-                    {{ form.title() }}
-                    {% for error in form.title.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
-                </div>
-
-                <div class="field">
-                    {{ form.starts_at.label(class="field-label") }}
-                    {{ form.starts_at() }}
-                    {% for error in form.starts_at.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
-                </div>
-
-                <div class="field">
-                    {{ form.venue.label(class="field-label") }}
-                    {{ form.venue() }}
-                    {% for error in form.venue.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
-                </div>
-
-                <div class="field">
-                    {{ form.light_director_id.label(class="field-label") }}
-                    {{ form.light_director_id() }}
-                    {% for error in form.light_director_id.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
-                </div>
-
-                <div class="field">
-                    {{ form.light_assist_id.label(class="field-label") }}
-                    {{ form.light_assist_id() }}
-                    {% for error in form.light_assist_id.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
-                </div>
-
-                <div class="field field--full">
-                    {{ form.notes.label(class="field-label") }}
-                    {{ form.notes() }}
-                    {% for error in form.notes.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
-                </div>
+        <section class="calendar panel">
+            <div class="calendar-bar">
+                <a class="cal-nav" href="{{ url_for('admin.schedule', year=prev_month[0], month=prev_month[1]) }}" aria-label="Previous month">&larr;</a>
+                <h2 class="calendar-title">{{ month_name }} {{ year }}</h2>
+                <a class="cal-nav" href="{{ url_for('admin.schedule', year=next_month[0], month=next_month[1]) }}" aria-label="Next month">&rarr;</a>
+                <a class="cal-today" href="{{ url_for('admin.schedule') }}">Today</a>
             </div>
 
-            <div class="form-actions">
-                {{ form.submit(class="btn-primary") }}
-            </div>
-        </form>
-
-        <section class="panel">
-            <h2 class="panel-title">Scheduled events</h2>
-
-            {% if events %}
-            <div class="event-list">
-                {% for event in events %}
-                <article class="event-row {{ 'event-row--past' if event.starts_at < now }}">
-                    <div class="event-when">
-                        <p class="sched-day">{{ event.starts_at.strftime('%a') }}</p>
-                        <p class="sched-date">{{ event.starts_at.strftime('%b %d') }}</p>
-                        <p class="sched-time">{{ event.starts_at.strftime('%H:%M') }}</p>
-                    </div>
-
-                    <div class="event-body">
-                        <div class="event-head">
-                            <h3 class="event-title">{{ event.title }}</h3>
-                            <span class="pill pill--{{ event.venue | lower | replace(' ', '-') }}">{{ event.venue }}</span>
-                            {% if event.pending_count %}
-                            <span class="pill pill--warning"><span class="pulse-dot" aria-hidden="true"></span>{{ event.pending_count }} awaiting</span>
-                            {% endif %}
-                        </div>
-
-                        <ul class="sched-crew">
-                            {% for assignment in event.assignments %}
-                            <li>
-                                <span class="sched-role">{{ assignment.role }}</span>
-                                <span class="sched-name">
-                                    {{ assignment.user.firstname }} {{ assignment.user.lastname }}
-                                </span>
-                                <span class="pill pill--{{ 'success' if assignment.is_confirmed else ('warning' if assignment.is_pending else 'danger') }}">
-                                    {{ 'Confirmed' if assignment.is_confirmed else ('Pending' if assignment.is_pending else 'Declined') }}
-                                </span>
-                                <span class="crew-dot crew-dot--{{ assignment.status }}" aria-hidden="true"></span>
-                            </li>
-                            {% endfor %}
-                        </ul>
-
-                        {% for assignment in event.assignments if assignment.is_declined and assignment.reason %}
-                        <p class="sched-reason">
-                            <strong>{{ assignment.user.firstname }} can't make it:</strong> {{ assignment.reason }}
-                            <span class="muted">&mdash; arrange a swap</span>
-                        </p>
-                        {% endfor %}
-
-                        {% if event.notes %}
-                        <p class="sched-note">{{ event.notes }}</p>
-                        {% endif %}
-                    </div>
-
-                    <form method="post" action="{{ url_for('admin.delete_event', event_id=event.event_id) }}"
-                          class="event-delete" onsubmit="return confirm('Remove this event from the schedule?');">
-                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                        <button class="btn-ghost btn-ghost--danger" type="submit">Remove</button>
-                    </form>
-                </article>
+            <div class="calendar-grid calendar-grid--head">
+                {% for label in ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] %}
+                <div class="cal-dow">{{ label }}</div>
                 {% endfor %}
             </div>
-            {% else %}
-            <p class="empty-note">No events scheduled yet. Add the first one above.</p>
+
+            <div class="calendar-grid">
+                {% for week in weeks %}
+                    {% for day in week %}
+                        {% if day is none %}
+                        <div class="cal-cell cal-cell--blank"></div>
+                        {% else %}
+                        {% set cell_date = '%04d-%02d-%02d' % (year, month, day) %}
+                        {% set day_events = events_by_day.get(day, []) %}
+                        {% set event = day_events[0] if day_events else None %}
+                        <a class="cal-cell
+                                  {{ 'cal-cell--today' if today.year == year and today.month == month and today.day == day }}
+                                  {{ 'cal-cell--selected' if selected and selected.year == year and selected.month == month and selected.day == day }}
+                                  {{ 'cal-cell--filled' if event }}
+                                  {{ 'cal-cell--draft' if event and not event.is_published }}"
+                           href="{{ url_for('admin.schedule', year=year, month=month, date=cell_date) }}">
+                            <span class="cal-day">{{ day }}</span>
+                            {% if event %}
+                            <span class="cal-badge {{ 'cal-badge--draft' if not event.is_published }}">
+                                {{ 'Draft' if not event.is_published else 'Published' }}
+                            </span>
+                            {% for role, assignment in event.role_rows() if assignment %}
+                            <span class="cal-line cal-line--{{ assignment.status }}">
+                                <span class="cal-role" title="{{ role }}">{{ role_abbr.get(role, role[:2]) }}</span>
+                                {{ assignment.user.firstname }}
+                            </span>
+                            {% endfor %}
+                            {% elif day_events | length > 1 %}
+                            <span class="cal-line cal-line--pending">+{{ day_events | length }} events</span>
+                            {% endif %}
+                        </a>
+                        {% endif %}
+                    {% endfor %}
+                {% endfor %}
+            </div>
+        </section>
+
+        {% if selected %}
+        <section class="panel day-editor">
+            <h2 class="panel-title">
+                {{ selected.strftime('%A, %b %d, %Y') }}
+                {% if selected_event %}
+                <span class="pill {{ 'pill--success' if selected_event.is_published else 'pill--warning' }}">
+                    {%- if not selected_event.is_published %}<span class="pulse-dot" aria-hidden="true"></span>{% endif -%}
+                    {{ 'Published' if selected_event.is_published else 'Draft — members cannot see this yet' }}
+                </span>
+                {% endif %}
+            </h2>
+
+            <form method="post" action="{{ url_for('admin.save_schedule_day') }}"
+                  data-loader-message="Saving the day&hellip;">
+                {{ form.hidden_tag() }}
+                {{ form.day() }}
+
+                <div class="field-grid">
+                    <div class="field">
+                        {{ form.title.label(class="field-label") }}
+                        {{ form.title() }}
+                        {% for error in form.title.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+                    </div>
+                    <div class="field">
+                        {{ form.starts_at.label(class="field-label") }}
+                        {{ form.starts_at() }}
+                        {% for error in form.starts_at.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+                    </div>
+                    <div class="field">
+                        {{ form.venue.label(class="field-label") }}
+                        {{ form.venue() }}
+                        {% for error in form.venue.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+                    </div>
+                    <div class="field field--full">
+                        {{ form.notes.label(class="field-label") }}
+                        {{ form.notes() }}
+                    </div>
+                </div>
+
+                <div class="field-grid role-grid">
+                    <div class="field">
+                        {{ form.light_director_id.label(class="field-label") }}
+                        {{ form.light_director_id() }}
+                        {% for error in form.light_director_id.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+                    </div>
+                    <div class="field">
+                        {{ form.light_assist_id.label(class="field-label") }}
+                        {{ form.light_assist_id() }}
+                    </div>
+                    <div class="field">
+                        {{ form.observer_id.label(class="field-label") }}
+                        {{ form.observer_id() }}
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    {{ form.submit(class="btn-primary") }}
+                </div>
+            </form>
+
+            {% if selected_event %}
+            <div class="day-actions">
+                {% if not selected_event.is_published %}
+                <form method="post" action="{{ url_for('admin.publish_event', event_id=selected_event.event_id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="btn-primary" type="submit">Publish &amp; notify crew</button>
+                </form>
+                {% endif %}
+                <form method="post" action="{{ url_for('admin.delete_event', event_id=selected_event.event_id) }}"
+                      onsubmit="return confirm('Remove this day from the schedule?');">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="btn-ghost btn-ghost--danger" type="submit">Remove day</button>
+                </form>
+            </div>
+
+            <div class="swap-block">
+                <h3 class="swap-title">Swap a role</h3>
+                <p class="page-sub">Use this when someone cannot make it. The replacement is notified and asked to confirm; the member they replace is told they are off.</p>
+
+                {% for role, assignment in selected_event.role_rows() %}
+                <form class="swap-row" method="post"
+                      action="{{ url_for('admin.swap_assignment', event_id=selected_event.event_id, role=role) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <span class="swap-role">{{ role }}</span>
+                    <span class="swap-current">
+                        {% if assignment %}
+                        {{ assignment.user.firstname }} {{ assignment.user.lastname }}
+                        <span class="pill pill--{{ 'success' if assignment.is_confirmed else ('warning' if assignment.is_pending else ('danger' if assignment.is_declined else 'muted')) }}">
+                            {{ assignment.status }}
+                        </span>
+                        {% if assignment.is_declined and assignment.reason %}
+                        <span class="swap-reason">“{{ assignment.reason }}”</span>
+                        {% endif %}
+                        {% else %}
+                        <span class="muted">Unassigned</span>
+                        {% endif %}
+                    </span>
+                    <select class="wtfinput wtfinput--compact" name="user_id" aria-label="Swap {{ role }}">
+                        <option value="0">— pick a member —</option>
+                        {% for user in users %}
+                        <option value="{{ user.id }}">{{ user.firstname }} {{ user.lastname }}</option>
+                        {% endfor %}
+                    </select>
+                    <button class="btn-ghost btn-ghost--small" type="submit">Swap</button>
+                </form>
+                {% endfor %}
+            </div>
             {% endif %}
         </section>
+        {% else %}
+        <section class="panel">
+            <p class="empty-note">Pick a day in the calendar to assign the crew for that service.</p>
+        </section>
+        {% endif %}
     </main>
     </div>
 

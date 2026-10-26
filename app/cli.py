@@ -15,9 +15,11 @@ from app.models import (
     ChecklistReport,
     Equipment,
     IncidentReport,
+    Notification,
     ScheduleAssignment,
     ScheduleEvent,
     User,
+    notify,
 )
 from app.models.checklist import report_items
 from app.models.incident import (
@@ -26,7 +28,15 @@ from app.models.incident import (
     PRIORITY_LOW,
     PRIORITY_MEDIUM,
 )
-from app.models.schedule import ROLE_ASSIST, ROLE_LD, STATUS_CONFIRMED, STATUS_DECLINED
+from app.models.schedule import (
+    ROLE_ASSIST,
+    ROLE_LD,
+    ROLE_OBSERVER,
+    STATUS_CONFIRMED,
+    STATUS_DECLINED,
+    STATUS_DRAFT,
+    STATUS_PENDING,
+)
 from app.utils import utcnow
 
 DEMO_PASSWORD = "standby123"
@@ -88,13 +98,14 @@ DEMO_EQUIPMENT = [
     ("Fog Machine", 1, Equipment.MAINTENANCE),
 ]
 
-# (offset in days, hour, title, venue, LD member id, assist member id)
+# (offset, hour, title, venue, LD, assist, observer, published)
 DEMO_EVENTS = [
-    (2, 8, "Sunday First Service", "COG Dasma-Main", "SB-002", "SB-003"),
-    (2, 16, "Sunday Second Service", "COG Dasma-Main", "SB-004", "SB-005"),
-    (3, 9, "Sunday Service", "COG Silang", "SB-006", "SB-007"),
-    (9, 14, "Midweek Rehearsal", "COG Dasma-Main", "SB-008", "SB-009"),
-    (-7, 8, "Sunday First Service", "COG Dasma-Main", "SB-010", "SB-011"),
+    (2, 8, "Sunday First Service", "COG Dasma-Main", "SB-002", "SB-003", "SB-004", True),
+    (4, 9, "Sunday Service", "COG Silang", "SB-006", "SB-007", "SB-008", True),
+    (7, 14, "Midweek Rehearsal", "COG Dasma-Main", "SB-008", "SB-009", None, True),
+    (9, 8, "Sunday First Service", "COG Dasma-Main", "SB-003", "SB-004", "SB-005", False),
+    (11, 9, "Sunday Service", "COG Silang", "SB-007", "SB-006", None, False),
+    (-7, 8, "Sunday First Service", "COG Dasma-Main", "SB-010", "SB-011", "SB-012", True),
 ]
 
 # (priority, title, location, description, reporter)
@@ -175,7 +186,7 @@ def _create_equipment():
 
 
 def _create_events(users, now):
-    for days, hour, title, venue, ld, assist in DEMO_EVENTS:
+    for days, hour, title, venue, ld, assist, observer, published in DEMO_EVENTS:
         start = (now + timedelta(days=days)).replace(
             hour=hour, minute=0, second=0, microsecond=0
         )
@@ -190,31 +201,54 @@ def _create_events(users, now):
         db.session.add(event)
         db.session.flush()
 
-        director = users[ld]
-        assist_user = users[assist]
+        rows = [
+            (ROLE_LD, users[ld]),
+            (ROLE_ASSIST, users[assist]),
+        ]
+        if observer:
+            rows.append((ROLE_OBSERVER, users[observer]))
 
-        first = ScheduleAssignment(
-            event_id=event.event_id, user_id=director.id, role=ROLE_LD
-        )
-        second = ScheduleAssignment(
-            event_id=event.event_id, user_id=assist_user.id, role=ROLE_ASSIST
-        )
+        # Draft days stay invisible to members until published.
+        if published:
+            event.published_at = now - timedelta(days=1)
 
-        # A spread of responses so the demo shows every state.
-        if days < 0:
-            first.status = STATUS_CONFIRMED
-            second.status = STATUS_DECLINED
-            second.reason = "Was out of town; admin swapped me out."
-            first.responded_at = second.responded_at = now - timedelta(days=8)
-        elif days == 2:
-            first.status = STATUS_CONFIRMED
-            first.responded_at = now - timedelta(hours=6)
-        elif days == 3:
-            second.status = STATUS_DECLINED
-            second.reason = "Family commitment in the morning."
-            second.responded_at = now - timedelta(hours=2)
+        status = STATUS_PENDING if published else STATUS_DRAFT
+        assignments = []
+        for role, member in rows:
+            assignment = ScheduleAssignment(
+                event_id=event.event_id,
+                user_id=member.id,
+                role=role,
+                status=status,
+            )
+            assignments.append(assignment)
+            db.session.add(assignment)
 
-        db.session.add_all([first, second])
+        # A spread of answers so the demo shows every state.
+        if published:
+            if days < 0:
+                assignments[0].status = STATUS_CONFIRMED
+                assignments[1].status = STATUS_DECLINED
+                assignments[1].reason = "Was out of town; admin swapped me out."
+                assignments[0].responded_at = now - timedelta(days=8)
+                assignments[1].responded_at = now - timedelta(days=8)
+            elif days == 2:
+                assignments[0].status = STATUS_CONFIRMED
+                assignments[0].responded_at = now - timedelta(hours=6)
+            elif days == 4:
+                if len(assignments) > 1:
+                    assignments[1].status = STATUS_DECLINED
+                    assignments[1].reason = "Family commitment in the morning."
+                    assignments[1].responded_at = now - timedelta(hours=2)
+
+            for assignment in assignments:
+                if assignment.status == STATUS_PENDING:
+                    notify(
+                        assignment.user_id,
+                        f"You are scheduled as {assignment.role} for {event.title} on "
+                        f"{start:%b %d, %Y}. Please confirm.",
+                        "/my-schedule",
+                    )
 
 
 def _create_incidents(users, now):

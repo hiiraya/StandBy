@@ -23,6 +23,7 @@ from app.models import (
     ChecklistReport,
     Equipment,
     IncidentReport,
+    Notification,
     ScheduleAssignment,
     ScheduleEvent,
     User,
@@ -356,6 +357,7 @@ def my_schedule():
         db.select(ScheduleAssignment)
         .join(ScheduleAssignment.event)
         .where(ScheduleAssignment.user_id == current_user.id)
+        .where(ScheduleEvent.published_at.is_not(None))
         .order_by(ScheduleEvent.starts_at)
     ).all()
 
@@ -467,3 +469,41 @@ def incident_photo(report_id):
         report.photo_filename,
         download_name=report.photo_original_name or report.photo_filename,
     )
+
+
+# ---------------------------------------------------------------------------
+# Notifications
+# ---------------------------------------------------------------------------
+
+
+@main_bp.route("/notifications")
+@login_required
+def notifications():
+    """Everything the member has been told, newest first."""
+    items = db.session.scalars(
+        db.select(Notification)
+        .where(Notification.user_id == current_user.id)
+        .order_by(Notification.created_at.desc())
+        .limit(50)
+    ).all()
+
+    # Opening the page counts as reading them.
+    unread = [item for item in items if not item.is_read]
+    for item in unread:
+        item.is_read = True
+    if unread:
+        db.session.commit()
+
+    return render_template("notifications.html", items=items, unread_count=len(unread))
+
+
+@main_bp.route("/notifications/<int:notification_id>")
+@login_required
+def open_notification(notification_id):
+    item = db.session.get(Notification, notification_id)
+    if item is None or item.user_id != current_user.id:
+        abort(404)
+    if not item.is_read:
+        item.is_read = True
+        db.session.commit()
+    return redirect(item.link or url_for("main.notifications"))
