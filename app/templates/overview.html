@@ -49,6 +49,9 @@
                 <li><a href="{{ url_for('main.schedule') }}"><img src="{{ url_for('static', filename='images/Icons/calendar-plus.svg') }}" class = "icons">Schedule</a></li>
                 <li><a href="{{ url_for('main.attendance') }}"><img src="{{ url_for('static', filename='images/Icons/square-check.svg') }}" class = "icons">Attendance</a></li>
                 <li><a href="{{ url_for('main.checklist') }}"><img src="{{ url_for('static', filename='images/Icons/scroll.svg') }}" class = "icons">Checklist</a></li>
+                {% if current_user.is_admin %}
+                <li><a href="{{ url_for('admin.checklist_status') }}"><img src="{{ url_for('static', filename='images/Icons/square-check.svg') }}" class = "icons">Checklist Status</a></li>
+                {% endif %}
             </ul>
         </nav>
 
@@ -76,7 +79,7 @@
 
         <section class="stats-grid">
 
-            <article class="stat-card">
+            <a class="stat-card stat-card--link" href="{{ url_for('main.members') }}">
                 <div class="stat-head">
                     <span class="stat-label">Crew Check-In</span>
                     <img src="{{ url_for('static', filename='images/Icons/users.svg') }}" class="stat-icon" alt="">
@@ -92,25 +95,25 @@
                         {{ checked_in }} crew currently on board
                     {%- endif -%}
                 </p>
-            </article>
+            </a>
 
-            <article class="stat-card">
+            <a class="stat-card stat-card--link" href="{{ url_for('admin.checklist_status') if current_user.is_admin else url_for('main.checklist') }}">
                 <div class="stat-head">
-                    <span class="stat-label">Pre-Show Checklist</span>
+                    <span class="stat-label">Pending Checklists</span>
                     <img src="{{ url_for('static', filename='images/Icons/scroll.svg') }}" class="stat-icon" alt="">
                 </div>
-                <div class="stat-value">{{ tasks_done }}<span class="stat-total">/{{ tasks_total }}</span></div>
-                <progress class="progress" value="{{ tasks_done }}" max="{{ tasks_total or 1 }}"></progress>
+                <div class="stat-value">{{ pending_checklists | length }}<span class="stat-total">/{{ checklist_total }}</span></div>
+                <progress class="progress{% if pending_checklists %} warn{% endif %}" value="{{ pending_checklists | length }}" max="{{ checklist_total or 1 }}"></progress>
                 <p class="stat-note">
-                    {%- if tasks_total == 0 -%}
-                        No checklist items yet
+                    {%- if pending_checklists | length == 0 -%}
+                        All locations submitted today
                     {%- else -%}
-                        {{ tasks_total - tasks_done }} sign-offs pending
+                        {{ pending_checklists | map(attribute='location') | join(', ') }} still pending
                     {%- endif -%}
                 </p>
-            </article>
+            </a>
 
-            <article class="stat-card">
+            <a class="stat-card stat-card--link" href="{{ url_for('main.inventory') }}">
                 <div class="stat-head">
                     <span class="stat-label">Inventory</span>
                     <img src="{{ url_for('static', filename='images/Icons/shelving-unit.svg') }}" class="stat-icon" alt="">
@@ -126,7 +129,7 @@
                         {{ gear_issues }} item(s) flagged
                     {%- endif -%}
                 </p>
-            </article>
+            </a>
 
         </section>
     </main>

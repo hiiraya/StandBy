@@ -49,6 +49,9 @@
                 <li><a href="{{ url_for('main.schedule') }}"><img src="{{ url_for('static', filename='images/Icons/calendar-plus.svg') }}" class = "icons">Schedule</a></li>
                 <li><a href="{{ url_for('main.attendance') }}" class="active"><img src="{{ url_for('static', filename='images/Icons/square-check.svg') }}" class = "icons">Attendance</a></li>
                 <li><a href="{{ url_for('main.checklist') }}"><img src="{{ url_for('static', filename='images/Icons/scroll.svg') }}" class = "icons">Checklist</a></li>
+                {% if current_user.is_admin %}
+                <li><a href="{{ url_for('admin.checklist_status') }}"><img src="{{ url_for('static', filename='images/Icons/square-check.svg') }}" class = "icons">Checklist Status</a></li>
+                {% endif %}
             </ul>
         </nav>
 

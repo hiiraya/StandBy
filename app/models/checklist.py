@@ -32,8 +32,13 @@ class ChecklistItem(db.Model):
     completed_by = db.relationship("User", foreign_keys=[completed_by_id])
 
 
+# Locations that submit checklists. Single source of truth for the form select,
+# the overview card, and the admin status page.
+LOCATIONS = ("COG Dasma-Main", "COG Silang")
+
+
 class ChecklistReport(db.Model):
-    VENUES = ("COG Dasma-Main", "COG Silang")
+    VENUES = LOCATIONS
 
     report_id = db.Column(db.Integer, primary_key=True)
     operator = db.Column(db.String(100), nullable=False)
