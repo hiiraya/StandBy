@@ -1,4 +1,3 @@
-from datetime import date
 
 from flask_wtf import FlaskForm
 from flask_wtf.file import FileAllowed, FileField, FileRequired
@@ -21,6 +20,7 @@ from wtforms.validators import DataRequired, Email, Length, Optional
 from app.models.checklist import LOCATIONS
 from app.models.incident import PRIORITIES
 from app.models.schedule import ROLES
+from app.utils import today_pht
 
 # Shared by dashboard form controls; styled through .wtfinput in palette.css
 INPUT_CLASS = "wtfinput"
@@ -81,7 +81,7 @@ class ChecklistForm(FlaskForm):
     service_date = DateField(
         "Date",
         validators=[DataRequired()],
-        default=date.today,
+        default=today_pht,
         render_kw={"class": INPUT_CLASS},
     )
     venue = SelectField(

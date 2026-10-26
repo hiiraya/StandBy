@@ -37,7 +37,7 @@
                 <span class="notif-dot" aria-hidden="true"></span>
                 <span class="notif-body">
                     <span class="notif-message">{{ item.message }}</span>
-                    <span class="notif-time">{{ item.created_at.strftime('%b %d, %Y %H:%M') }} UTC</span>
+                    <span class="notif-time">{{ item.created_at | ph_time }} PHT</span>
                 </span>
             </a>
             {% endfor %}

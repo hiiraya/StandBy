@@ -53,6 +53,10 @@ def create_app(config_class=Config):
     app.cli.add_command(reset_db_command)
     app.cli.add_command(seed_demo_command)
 
+    from app.utils import format_pht
+
+    app.jinja_env.filters["ph_time"] = format_pht
+
     @app.context_processor
     def inject_nav_counts():
         """Counts the sidebar needs: open incidents (admins) and unread notices."""

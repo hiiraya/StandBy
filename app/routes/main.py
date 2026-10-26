@@ -30,7 +30,7 @@ from app.models import (
 )
 from app.models.schedule import STATUS_CONFIRMED, STATUS_DECLINED
 from app.services import checklist_status
-from app.utils import utcnow
+from app.utils import now_pht, utcnow
 
 main_bp = Blueprint("main", __name__)
 
@@ -351,7 +351,8 @@ def checklist_photo(report_id):
 @login_required
 def my_schedule():
     """The signed-in member's own schedule, split into upcoming and past."""
-    now = utcnow()
+    # Wall-clock comparison: schedule times are local Philippine time.
+    now = now_pht()
 
     assignments = db.session.scalars(
         db.select(ScheduleAssignment)

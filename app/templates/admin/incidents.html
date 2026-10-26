@@ -54,7 +54,7 @@
                         {% endif %}
                     </div>
                     <p class="incident-meta">
-                        {{ report.location }} &middot; {{ report.created_at.strftime('%b %d, %Y %H:%M') }} UTC
+                        {{ report.location }} &middot; {{ report.created_at | ph_time }} PHT
                         {%- if report.reported_by %} &middot; {{ report.reported_by.firstname }} {{ report.reported_by.lastname }}{% endif %}
                     </p>
                     <p class="incident-desc">{{ report.description }}</p>

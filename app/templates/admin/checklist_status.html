@@ -80,7 +80,7 @@
                 {% if row.report %}
                 <dl class="status-facts">
                     <div><dt>Operator</dt><dd>{{ row.report.operator }}</dd></div>
-                    <div><dt>Logged</dt><dd>{{ row.report.created_at.strftime('%b %d, %Y %H:%M') }} UTC</dd></div>
+                    <div><dt>Logged</dt><dd>{{ row.report.created_at | ph_time }} PHT</dd></div>
                     <div><dt>By</dt><dd>
                         {%- if row.report.submitted_by -%}
                             {{ row.report.submitted_by.firstname }} {{ row.report.submitted_by.lastname }}
@@ -128,7 +128,7 @@
                             <td>{{ report.service_date.strftime('%b %d, %Y') }}</td>
                             <td><span class="pill pill--{{ report.venue | lower | replace(' ', '-') }}">{{ report.venue }}</span></td>
                             <td>{{ report.operator }}</td>
-                            <td class="muted">{{ report.created_at.strftime('%b %d, %Y %H:%M') }} UTC</td>
+                            <td class="muted">{{ report.created_at | ph_time }} PHT</td>
                             <td>
                                 {% if report.has_photo %}
                                 <a class="photo-link" href="{{ url_for('main.checklist_photo', report_id=report.report_id) }}"

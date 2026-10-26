@@ -1,9 +1,8 @@
 """Shared lookups used by more than one page."""
 
-from datetime import date
-
 from app.extensions import db
 from app.models import ChecklistReport
+from app.utils import today_pht
 
 
 def checklist_status(day=None):
@@ -13,7 +12,7 @@ def checklist_status(day=None):
     ``service_date`` matching ``day`` (today by default). If several were
     submitted, the most recent one wins.
     """
-    day = day or date.today()
+    day = day or today_pht()
 
     reports = db.session.scalars(
         db.select(ChecklistReport)

@@ -37,7 +37,7 @@ from app.models.schedule import (
     STATUS_DRAFT,
     STATUS_PENDING,
 )
-from app.utils import utcnow
+from app.utils import to_pht, utcnow
 
 DEMO_PASSWORD = "standby123"
 
@@ -186,8 +186,10 @@ def _create_equipment():
 
 
 def _create_events(users, now):
+    # Event days are local wall-clock times, so anchor them on PHT "today".
+    local_now = to_pht(now).replace(tzinfo=None)
     for days, hour, title, venue, ld, assist, observer, published in DEMO_EVENTS:
-        start = (now + timedelta(days=days)).replace(
+        start = (local_now + timedelta(days=days)).replace(
             hour=hour, minute=0, second=0, microsecond=0
         )
         event = ScheduleEvent(

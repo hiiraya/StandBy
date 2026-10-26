@@ -106,6 +106,21 @@ which hides the Operations links unless `current_user.is_admin`.
 enforced server-side by `admin_required` in `app/auth.py` (403 for signed-in
 non-admins, login redirect for visitors), not just by hiding links.
 
+## Time zone
+
+Everything is in **Philippine time (PHT, UTC+8)**.
+
+- `app/utils.py` holds the helpers: `utcnow()` (what gets stored — naive UTC),
+  `now_pht()` / `today_pht()` (current local time and date, used for "today",
+  the calendar highlight, checklist defaults, and upcoming-vs-past), and
+  `format_pht()` (the Jinja filter `| ph_time`).
+- Templates show timestamps as `Nov 04, 2026 08:30 AM PHT`; nothing prints UTC.
+- `run.py` pins the process timezone to `Asia/Manila`, so even stray
+  `date.today()` calls agree with the helpers.
+
+Stored timestamps stay UTC so ordering and comparisons survive SQLite dropping
+tzinfo — only the display and the "what day is it" logic are local.
+
 ## Scheduling
 
 Admins schedule from a **month calendar** at `/admin/schedule`. Each cell is a

@@ -33,7 +33,7 @@ from app.models.schedule import (
     STATUS_DRAFT,
     STATUS_PENDING,
 )
-from app.utils import utcnow
+from app.utils import today_pht, utcnow
 from app.services import (
     checklist_status as get_checklist_status,
     latest_report_by_location,
@@ -132,7 +132,7 @@ def _build_schedule_context(year, month, selected, prefill=True, submitted=None)
     ``submitted`` keeps a rejected form's values on screen instead of throwing
     the admin's typing away when validation fails.
     """
-    today = date.today()
+    today = today_pht()
     first, last = _month_bounds(year, month)
 
     events = db.session.scalars(
@@ -262,7 +262,7 @@ def _schedule_reply(message, category, year, month, selected, submitted=None):
 @admin_required
 def schedule():
     """Month calendar; clicking a day opens that day's editor in place."""
-    today = date.today()
+    today = today_pht()
 
     selected_raw = request.args.get("date", "").strip()
     selected = None
@@ -325,8 +325,8 @@ def save_schedule_day():
         messages = " ".join(err for errs in form.errors.values() for err in errs)
         if _wants_fragments():
             context = _build_schedule_context(
-                (day or date.today()).year,
-                (day or date.today()).month,
+                (day or today_pht()).year,
+                (day or today_pht()).month,
                 day,
                 submitted=form,
             )
@@ -345,8 +345,8 @@ def save_schedule_day():
         return _schedule_reply(
             "Pick a day from the calendar first.",
             "error",
-            date.today().year,
-            date.today().month,
+            today_pht().year,
+            today_pht().month,
             None,
         )
 
@@ -540,7 +540,7 @@ def swap_assignment(event_id, role):
 @admin_required
 def publish_all():
     """Publish every draft day in the visible month."""
-    today = date.today()
+    today = today_pht()
     try:
         year = int(request.form.get("year", today.year))
         month = int(request.form.get("month", today.month))
@@ -675,7 +675,7 @@ def resolve_incident(report_id):
 def checklist_status():
     """Which locations have not submitted a checklist for the selected day."""
     raw_day = request.args.get("date", "").strip()
-    day = date.today()
+    day = today_pht()
     if raw_day:
         try:
             day = date.fromisoformat(raw_day)
@@ -693,5 +693,5 @@ def checklist_status():
         total=status["total"],
         latest=latest_report_by_location(),
         recent=recent_reports(limit=10),
-        today=date.today(),
+        today=today_pht(),
     )
