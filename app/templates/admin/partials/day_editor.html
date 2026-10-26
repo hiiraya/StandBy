@@ -1,26 +1,44 @@
-{# Day editor + swap block. Swapped in place by schedule.js — keep it self-contained. #}
-{% if selected %}
-<section class="panel day-editor" data-day-editor data-day="{{ selected.isoformat() }}">
-    <h2 class="panel-title">
-        {{ selected.strftime('%A, %b %d, %Y') }}
-        {% if selected_event %}
-        <span class="pill {{ 'pill--success' if selected_event.is_published else 'pill--warning' }}">
-            {%- if not selected_event.is_published %}<span class="pulse-dot" aria-hidden="true"></span>{% endif -%}
-            {{ 'Published' if selected_event.is_published else 'Draft — members cannot see this yet' }}
+{#
+  Day editor + roster blocks.  One ScheduleEvent is one service run, so a date
+  can hold Main, Mid, and any other named slots.  schedule.js swaps this whole
+  fragment in place after every action.
+#}
+{% macro slot_editor(event, form, is_new=false) %}
+<article class="slot-editor {{ 'slot-editor--new' if is_new else '' }}"{% if event %} data-slot-id="{{ event.event_id }}"{% endif %}>
+    <header class="slot-editor-head">
+        <div>
+            <p class="slot-editor-kicker">{{ 'Add another service slot' if is_new else 'Service slot' }}</p>
+            <h3 class="slot-editor-title">
+                {% if is_new %}
+                    New roster
+                {% else %}
+                    {{ event.schedule_label }}
+                {% endif %}
+            </h3>
+        </div>
+        {% if event %}
+        <span class="pill {{ 'pill--success' if event.is_published else 'pill--warning' }}">
+            {%- if not event.is_published %}<span class="pulse-dot" aria-hidden="true"></span>{% endif -%}
+            {{ 'Published' if event.is_published else 'Draft' }}
         </span>
         {% endif %}
-    </h2>
+    </header>
 
     <form method="post" action="{{ url_for('admin.save_schedule_day') }}"
-          data-schedule-action data-ajax data-loader-message="Saving the day&hellip;">
+          data-schedule-action data-ajax data-loader-message="Saving the service slot&hellip;">
+        <input type="hidden" name="_form_prefix" value="{{ form._prefix }}">
         {{ form.hidden_tag() }}
-        {{ form.day() }}
 
-        <div class="field-grid">
+        <div class="field-grid field-grid--slot">
             <div class="field">
                 {{ form.title.label(class="field-label") }}
                 {{ form.title() }}
                 {% for error in form.title.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+            </div>
+            <div class="field">
+                {{ form.slot_name.label(class="field-label") }}
+                {{ form.slot_name() }}
+                {% for error in form.slot_name.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
             </div>
             <div class="field">
                 {{ form.starts_at.label(class="field-label") }}
@@ -38,6 +56,10 @@
             </div>
         </div>
 
+        <div class="slot-role-heading">
+            <span>Lighting crew</span>
+            <span>Choose only Light Director, Light Assist, and Observer for this run.</span>
+        </div>
         <div class="field-grid role-grid">
             <div class="field">
                 {{ form.light_director_id.label(class="field-label") }}
@@ -54,65 +76,98 @@
             </div>
         </div>
 
-        <div class="form-actions">
-            {{ form.submit(class="btn-primary") }}
+        <div class="form-actions form-actions--slot">
+            <button class="btn-primary" type="submit">{{ 'Add service slot' if is_new else 'Save service slot' }}</button>
             <span class="inline-note" data-save-state></span>
         </div>
     </form>
 
-    {% if selected_event %}
-    <div class="day-actions">
-        {% if not selected_event.is_published %}
-        <form method="post" action="{{ url_for('admin.publish_event', event_id=selected_event.event_id) }}"
-              data-schedule-action data-ajax data-loader-message="Publishing&hellip;">
+    {% if event %}
+    <div class="slot-actions">
+        {% if not event.is_published %}
+        <form method="post" action="{{ url_for('admin.publish_event', event_id=event.event_id) }}"
+              data-schedule-action data-ajax data-loader-message="Publishing this slot&hellip;">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button class="btn-primary" type="submit">Publish &amp; notify crew</button>
+            <button class="btn-primary btn-primary--compact" type="submit">Publish &amp; notify crew</button>
         </form>
         {% endif %}
-        <form method="post" action="{{ url_for('admin.delete_event', event_id=selected_event.event_id) }}"
-              data-schedule-action data-ajax data-confirm="Remove this day from the schedule?">
+        <form method="post" action="{{ url_for('admin.delete_event', event_id=event.event_id) }}"
+              data-schedule-action data-ajax data-confirm="Remove this service slot and its roster?">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button class="btn-ghost btn-ghost--danger" type="submit">Remove day</button>
+            <button class="btn-ghost btn-ghost--danger btn-ghost--small" type="submit">Remove slot</button>
         </form>
     </div>
 
-    <div class="swap-block">
-        <h3 class="swap-title">Swap a role</h3>
-        <p class="page-sub">Use this when someone cannot make it. The replacement is notified and asked to confirm; the member they replace is told they are off.</p>
+    <section class="slot-roster" aria-label="{{ event.schedule_label }} roster">
+        <header class="slot-roster-head">
+            <div>
+                <h4>Roster</h4>
+                <p>{{ event.starts_at.strftime('%I:%M %p').lstrip('0') }} &middot; {{ event.venue }}</p>
+            </div>
+            <span class="slot-roster-count">{{ event.assignments | length }}/3 filled</span>
+        </header>
 
-        {% for role, assignment in selected_event.role_rows() %}
-        <form class="swap-row" method="post"
-              action="{{ url_for('admin.swap_assignment', event_id=selected_event.event_id, role=role) }}"
-              data-schedule-action data-ajax data-loader-message="Swapping&hellip;">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <span class="swap-role">{{ role }}</span>
-            <span class="swap-current">
-                {% if assignment %}
-                {{ assignment.user.firstname }} {{ assignment.user.lastname }}
-                <span class="pill pill--{{ 'success' if assignment.is_confirmed else ('warning' if assignment.is_pending else ('danger' if assignment.is_declined else 'muted')) }}">
-                    {{ assignment.status }}
+        <div class="slot-roster-table" role="table" aria-label="{{ event.schedule_label }} crew">
+            {% for role, assignment in event.role_rows() %}
+            <div class="slot-roster-row" role="row">
+                <span class="slot-roster-role" role="cell">{{ role }}</span>
+                <span class="slot-roster-person" role="cell">
+                    {% if assignment %}
+                    <strong>{{ assignment.user.full_name }}</strong>
+                    <span class="pill pill--{{ 'success' if assignment.is_confirmed else ('warning' if assignment.is_pending else ('danger' if assignment.is_declined else 'muted')) }}">
+                        {{ assignment.status }}
+                    </span>
+                    {% if assignment.is_declined and assignment.reason %}
+                    <em class="slot-roster-reason">“{{ assignment.reason }}”</em>
+                    {% endif %}
+                    {% else %}
+                    <span class="muted">Unassigned</span>
+                    {% endif %}
                 </span>
-                {% if assignment.is_declined and assignment.reason %}
-                <span class="swap-reason">“{{ assignment.reason }}”</span>
-                {% endif %}
-                {% else %}
-                <span class="muted">Unassigned</span>
-                {% endif %}
-            </span>
-            <select class="wtfinput wtfinput--compact" name="user_id" aria-label="Swap {{ role }}">
-                <option value="0">— pick a member —</option>
-                {% for user in users %}
-                <option value="{{ user.id }}">{{ user.firstname }} {{ user.lastname }}</option>
-                {% endfor %}
-            </select>
-            <button class="btn-ghost btn-ghost--small" type="submit">Swap</button>
-        </form>
-        {% endfor %}
-    </div>
+                <form class="slot-roster-swap swap-row" method="post"
+                      action="{{ url_for('admin.swap_assignment', event_id=event.event_id, role=role) }}"
+                      data-schedule-action data-ajax data-loader-message="Updating the roster&hellip;" role="cell">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <label class="sr-only" for="swap-{{ event.event_id }}-{{ loop.index }}">Assign {{ role }}</label>
+                    <select class="wtfinput wtfinput--compact" id="swap-{{ event.event_id }}-{{ loop.index }}" name="user_id">
+                        <option value="0">Swap / assign&hellip;</option>
+                        {% for user in users %}
+                        <option value="{{ user.id }}">{{ user.full_name }}</option>
+                        {% endfor %}
+                    </select>
+                    <button class="btn-ghost btn-ghost--small" type="submit">Save</button>
+                </form>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
     {% endif %}
+</article>
+{% endmacro %}
+
+{% if selected %}
+<section class="panel day-editor" data-day-editor data-day="{{ selected.isoformat() }}">
+    <header class="day-editor-head">
+        <div>
+            <p class="calendar-kicker">Set up the lighting roster</p>
+            <h2>{{ selected.strftime('%A, %b %d, %Y') }}</h2>
+            <p class="page-sub">
+                {{ selected_events | length }} saved service slot{{ '' if selected_events | length == 1 else 's' }}.
+                Add Main, Mid, or any other run below; each gets its own Light Director, Light Assist, and Observer.
+            </p>
+        </div>
+        <span class="day-editor-count">{{ selected_events | length }} slot{{ '' if selected_events | length == 1 else 's' }}</span>
+    </header>
+
+    <div class="slot-editor-stack">
+        {% for event, form in slot_forms %}
+            {{ slot_editor(event, form) }}
+        {% endfor %}
+        {{ slot_editor(none, new_slot_form, true) }}
+    </div>
 </section>
 {% else %}
 <section class="panel day-editor day-editor--empty">
-    <p class="empty-note">Pick a day in the calendar to assign the crew for that service.</p>
+    <p class="empty-note">Pick a date in the calendar to set up its Main, Mid, or other lighting service slots.</p>
 </section>
 {% endif %}

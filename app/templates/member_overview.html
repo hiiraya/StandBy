@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+{% set page_title = "My Overview" %}
+{% include 'partials/head.html' %}
+</head>
+<body>
+{% include 'partials/flash.html' %}
+
+    <div class="pulse-field" aria-hidden="true">
+        <span class="pulse pulse--primary pulse--a"></span>
+        <span class="pulse pulse--secondary pulse--b"></span>
+        <span class="pulse pulse--tertiary pulse--c"></span>
+        <span class="pulse pulse--primary pulse--d"></span>
+        <span class="pulse pulse--secondary pulse--e"></span>
+    </div>
+
+    <div class="layout">
+    {% include 'partials/sidebar.html' %}
+
+    <main class="main" data-member-overview>
+        <article class="welcome-card welcome-card--photo welcome-card--member"
+                 style="--welcome-photo: url('{{ url_for('static', filename='images/bgorng.jpeg') }}');">
+            <div class="welcome-text">
+                <p class="welcome-label">Welcome back</p>
+                <h1 class="welcome-name">{{ current_user.full_name or current_user.member_id }}</h1>
+                <p class="welcome-sub">{{ today.strftime('%A, %b %d') }} &middot; {{ current_user.location }}</p>
+            </div>
+            <blockquote class="verse">
+                <p class="verse-text">&ldquo;{{ verse.text }}&rdquo;</p>
+                <cite class="verse-ref">{{ verse.reference }}</cite>
+            </blockquote>
+        </article>
+
+        <section class="stats-grid member-stats-grid" aria-label="My service summary">
+            <a class="stat-card stat-card--link {{ 'stat-card--clear' if checklist_is_complete else 'stat-card--pending' }}"
+               href="{{ url_for('main.checklist') }}">
+                <div class="stat-head">
+                    <span class="stat-label">
+                        {%- if not checklist_is_complete %}<span class="pulse-dot" aria-hidden="true"></span>{% endif -%}
+                        Today's checklist
+                    </span>
+                    <img src="{{ url_for('static', filename='images/Icons/scroll.svg') }}" class="stat-icon" alt="">
+                </div>
+                <div class="member-stat-status">{{ 'Completed' if checklist_is_complete else 'Pending' }}</div>
+                <progress class="progress{% if not checklist_is_complete %} alert{% endif %}"
+                          value="{{ 1 if checklist_is_complete else 0 }}" max="1"></progress>
+                <p class="stat-note">
+                    {% if checklist_report %}
+                        {{ checklist_report.operator }} sent {{ current_user.location }}'s checklist.
+                    {% else %}
+                        {{ current_user.location }} still needs a checklist photo today.
+                    {% endif %}
+                </p>
+            </a>
+
+            <a class="stat-card stat-card--link {{ 'stat-card--pending' if pending_slots else 'stat-card--clear' }}"
+               href="{{ url_for('main.my_schedule') }}">
+                <div class="stat-head">
+                    <span class="stat-label">
+                        {%- if pending_slots %}<span class="pulse-dot" aria-hidden="true"></span>{% endif -%}
+                        My service slots
+                    </span>
+                    <img src="{{ url_for('static', filename='images/Icons/calendar-plus.svg') }}" class="stat-icon" alt="">
+                </div>
+                <div class="stat-value">{{ upcoming | length }}<span class="stat-total"> upcoming</span></div>
+                <progress class="progress{% if pending_slots %} alert{% endif %}" value="{{ pending_slots | length }}" max="{{ upcoming | length or 1 }}"></progress>
+                <p class="stat-note">
+                    {% if pending_slots %}
+                        {{ pending_slots | length }} slot{{ '' if pending_slots | length == 1 else 's' }} waiting for your answer.
+                    {% elif upcoming %}
+                        Every upcoming slot is answered. Thank you!
+                    {% else %}
+                        You do not have a published service slot yet.
+                    {% endif %}
+                </p>
+            </a>
+
+            <a class="stat-card stat-card--link {{ 'stat-card--pending' if unread_messages else 'stat-card--clear' }}"
+               href="{{ url_for('main.notifications') }}">
+                <div class="stat-head">
+                    <span class="stat-label">
+                        {%- if unread_messages %}<span class="pulse-dot" aria-hidden="true"></span>{% endif -%}
+                        Admin messages
+                    </span>
+                    <img src="{{ url_for('static', filename='images/Icons/users.svg') }}" class="stat-icon" alt="">
+                </div>
+                <div class="stat-value">{{ unread_messages }}<span class="stat-total"> unread</span></div>
+                <progress class="progress{% if unread_messages %} alert{% endif %}" value="{{ unread_messages }}" max="{{ [messages | length, unread_messages, 1] | max }}"></progress>
+                <p class="stat-note">
+                    {% if messages %}
+                        {{ messages | length }} recent update{{ '' if messages | length == 1 else 's' }} from the admin team.
+                    {% else %}
+                        New schedule and swap updates will appear here.
+                    {% endif %}
+                </p>
+            </a>
+        </section>
+
+        <div class="member-overview-columns">
+            <section class="overview-section panel member-upcoming-panel">
+                <header class="panel-head">
+                    <div>
+                        <h2 class="panel-title">My upcoming schedule</h2>
+                        <p class="panel-subline">Your published lighting roster, by service slot.</p>
+                    </div>
+                    <a class="panel-link" href="{{ url_for('main.my_schedule') }}">Open calendar</a>
+                </header>
+
+                {% if upcoming %}
+                <ul class="member-upcoming-list">
+                    {% for assignment in upcoming %}
+                    <li>
+                        <a class="member-upcoming-item" href="{{ url_for('main.my_schedule', date=assignment.event.event_date.isoformat()) }}">
+                            <span class="event-date">
+                                <span class="event-date-day">{{ assignment.event.starts_at.strftime('%d') }}</span>
+                                <span class="event-date-month">{{ assignment.event.starts_at.strftime('%b') }}</span>
+                            </span>
+                            <span class="member-upcoming-main">
+                                <span class="member-upcoming-title">{{ assignment.event.schedule_label }}</span>
+                                <span class="member-upcoming-meta">
+                                    {{ assignment.event.starts_at.strftime('%a, %I:%M %p').replace(' 0', ' ') }} &middot;
+                                    {{ assignment.event.venue }} &middot; Your role: {{ assignment.role }}
+                                </span>
+                            </span>
+                            <span class="pill pill--{{ 'success' if assignment.is_confirmed else ('warning' if assignment.is_pending else 'danger') }}">
+                                {{ 'Confirmed' if assignment.is_confirmed else ('Answer needed' if assignment.is_pending else 'Unavailable') }}
+                            </span>
+                        </a>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <div class="member-empty-state">
+                    <strong>No upcoming slots yet</strong>
+                    <p>When an admin publishes a service roster with your name, it will be shown here and in My Schedule.</p>
+                </div>
+                {% endif %}
+            </section>
+
+            <section class="overview-section panel member-checklist-panel">
+                <header class="panel-head">
+                    <h2 class="panel-title">Checklist for {{ current_user.location }}</h2>
+                    <a class="panel-link" href="{{ url_for('main.checklist') }}">{{ 'View submission' if checklist_is_complete else 'Send checklist' }}</a>
+                </header>
+                <div class="member-checklist-status {{ 'member-checklist-status--complete' if checklist_is_complete else 'member-checklist-status--pending' }}">
+                    <span class="member-checklist-icon" aria-hidden="true">{{ '✓' if checklist_is_complete else '!' }}</span>
+                    <div>
+                        <strong>{{ 'Completed today' if checklist_is_complete else 'Pending today' }}</strong>
+                        {% if checklist_report %}
+                        <p>Submitted by {{ checklist_report.operator }} at {{ checklist_report.created_at | ph_time }}.</p>
+                        {% else %}
+                        <p>No checklist photo has been submitted for your satellite. You can send it from the Checklist page.</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </section>
+
+            <section class="overview-section panel member-messages-panel">
+                <header class="panel-head">
+                    <div>
+                        <h2 class="panel-title">Messages from admins</h2>
+                        <p class="panel-subline">Schedule publishes, swaps, and updates.</p>
+                    </div>
+                    <a class="panel-link" href="{{ url_for('main.notifications') }}">All messages</a>
+                </header>
+                {% if messages %}
+                <ul class="member-message-list">
+                    {% for item in messages %}
+                    <li>
+                        <a class="member-message {{ 'member-message--unread' if not item.is_read }}"
+                           href="{{ url_for('main.open_notification', notification_id=item.notification_id) }}">
+                            <span class="member-message-dot" aria-hidden="true"></span>
+                            <span>
+                                <span class="member-message-text">{{ item.message }}</span>
+                                <span class="member-message-time">{{ item.created_at | time_ago }}</span>
+                            </span>
+                        </a>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <p class="digest-empty">No messages yet. When the admin publishes or changes your service slot, the update will show here.</p>
+                {% endif %}
+            </section>
+        </div>
+    </main>
+    </div>
+
+    {% include 'partials/scripts.html' %}
+</body>
+</html>

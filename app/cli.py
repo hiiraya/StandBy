@@ -100,14 +100,18 @@ DEMO_EQUIPMENT = [
     ("Fog Machine", 1, Equipment.MAINTENANCE),
 ]
 
-# (offset, hour, title, venue, LD, assist, observer, published)
+# (offset, hour, title, service slot, venue, LD, assist, observer, published)
+# Two Sunday runs intentionally share a date so both the admin and member
+# calendars demonstrate that Main/Mid rosters are independent service slots.
 DEMO_EVENTS = [
-    (2, 8, "Sunday First Service", "COG Dasma", "SB-002", "SB-003", "SB-004", True),
-    (4, 9, "Sunday Service", "COG Silang", "SB-006", "SB-007", "SB-008", True),
-    (7, 14, "Midweek Rehearsal", "COG Dasma", "SB-008", "SB-009", None, True),
-    (9, 8, "Sunday First Service", "COG Dasma", "SB-003", "SB-004", "SB-005", False),
-    (11, 9, "Sunday Service", "COG Silang", "SB-007", "SB-006", None, False),
-    (-7, 8, "Sunday First Service", "COG Dasma", "SB-010", "SB-011", "SB-012", True),
+    (2, 8, "Sunday Service", "Main slot", "COG Dasma", "SB-002", "SB-003", "SB-004", True),
+    (2, 10, "Sunday Service", "Mid slot", "COG Dasma", "SB-006", "SB-007", "SB-008", True),
+    (4, 9, "Sunday Service", "Main slot", "COG Silang", "SB-006", "SB-007", "SB-008", True),
+    (7, 14, "Midweek Rehearsal", "Main slot", "COG Dasma", "SB-008", "SB-009", None, True),
+    (9, 8, "Sunday Service", "Main slot", "COG Dasma", "SB-003", "SB-004", "SB-005", False),
+    (9, 10, "Sunday Service", "Mid slot", "COG Dasma", "SB-010", "SB-011", "SB-012", False),
+    (11, 9, "Sunday Service", "Main slot", "COG Silang", "SB-007", "SB-006", None, False),
+    (-7, 8, "Sunday Service", "Main slot", "COG Dasma", "SB-010", "SB-011", "SB-012", True),
 ]
 
 # (priority, title, location, description, reporter)
@@ -191,12 +195,13 @@ def _create_equipment():
 def _create_events(users, now):
     # Event days are local wall-clock times, so anchor them on PHT "today".
     local_now = to_pht(now).replace(tzinfo=None)
-    for days, hour, title, venue, ld, assist, observer, published in DEMO_EVENTS:
+    for days, hour, title, slot_name, venue, ld, assist, observer, published in DEMO_EVENTS:
         start = (local_now + timedelta(days=days)).replace(
             hour=hour, minute=0, second=0, microsecond=0
         )
         event = ScheduleEvent(
             title=title,
+            slot_name=slot_name,
             starts_at=start,
             venue=venue,
             notes="",
@@ -250,9 +255,9 @@ def _create_events(users, now):
                 if assignment.status == STATUS_PENDING:
                     notify(
                         assignment.user_id,
-                        f"You are scheduled as {assignment.role} for {event.title} on "
+                        f"You are scheduled as {assignment.role} for {event.schedule_label} on "
                         f"{start:%b %d, %Y}. Please confirm.",
-                        "/my-schedule",
+                        f"/my-schedule?date={start.date().isoformat()}",
                     )
 
 
@@ -454,6 +459,7 @@ def create_admin_command():
 # Child tables first so foreign keys stay satisfied while rows are removed.
 DELETE_ORDER = (
     ("activity_log", ActivityLog),
+    ("notification", Notification),
     ("checklist_report_item", report_items),
     ("schedule_assignment", ScheduleAssignment),
     ("incident_report", IncidentReport),

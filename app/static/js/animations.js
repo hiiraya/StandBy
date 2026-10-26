@@ -30,6 +30,8 @@
         ".panel",
         ".member-card",
         ".sched-card",
+        ".slot-editor",
+        ".member-roster-card",
         ".overview-section",
     ].join(", ");
 

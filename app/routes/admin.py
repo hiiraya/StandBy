@@ -113,8 +113,12 @@ def _shift_month(year, month, delta):
     return index // 12, index % 12 + 1
 
 
-def _assignments_for(event, form, users_by_id):
-    """Validate the three role picks and return (assignments, error)."""
+def _assignments_for(form, users_by_id):
+    """Validate the three role picks and return (assignments, error).
+
+    A person can serve in different service slots on the same day, but cannot
+    be assigned to two of the three lighting roles inside one slot.
+    """
     picks = [
         (ROLE_LD, form.light_director_id.data, "light director"),
         (ROLE_ASSIST, form.light_assist_id.data, "light assist"),
@@ -134,7 +138,7 @@ def _assignments_for(event, form, users_by_id):
 
     ids = [user.id for _, user in chosen]
     if len(ids) != len(set(ids)):
-        return None, "Each person can only hold one role on a day."
+        return None, "Each person can only hold one role in a service slot."
 
     return chosen, None
 
@@ -144,11 +148,59 @@ def _wants_fragments():
     return request.headers.get("X-StandBy-Ajax") == "1"
 
 
-def _build_schedule_context(year, month, selected, prefill=True, submitted=None):
-    """Everything the calendar fragments need for one month and optional day.
+def _safe_form_prefix(raw_prefix):
+    """Only accept the prefixes the editor itself renders.
 
-    ``submitted`` keeps a rejected form's values on screen instead of throwing
-    the admin's typing away when validation fails.
+    Form prefixes give every slot a unique set of ids/names, while this guard
+    avoids letting a forged value make WTForms read arbitrary request keys.
+    """
+    prefix = (raw_prefix or "").strip()
+    if prefix == "new-":
+        return prefix
+    if prefix.startswith("slot-") and prefix.endswith("-"):
+        identifier = prefix[len("slot-"):-1]
+        if identifier.isdigit():
+            return prefix
+    return "new-"
+
+
+def _slot_form(users, selected, event=None, submitted=None):
+    """Build one independently addressable service-slot form."""
+    prefix = f"slot-{event.event_id}-" if event is not None else "new-"
+    if submitted is not None and submitted._prefix == prefix:
+        form = submitted
+    else:
+        form = ScheduleEventForm(prefix=prefix)
+        if selected is not None:
+            form.day.data = selected.isoformat()
+            form.event_id.data = str(event.event_id) if event is not None else ""
+            form.title.data = event.title if event is not None else "Sunday Service"
+            form.slot_name.data = event.slot_name if event is not None else "Main slot"
+            form.starts_at.data = (
+                event.starts_at
+                if event is not None
+                else datetime.combine(selected, time(hour=8))
+            )
+            form.venue.data = event.venue if event is not None else current_user.location
+            form.notes.data = event.notes if event is not None else ""
+            for role, field in (
+                (ROLE_LD, form.light_director_id),
+                (ROLE_ASSIST, form.light_assist_id),
+                (ROLE_OBSERVER, form.observer_id),
+            ):
+                person = event.person_for_role(role) if event is not None else None
+                field.data = person.id if person else 0
+
+    form.set_crew_choices(users)
+    return form
+
+
+def _build_schedule_context(year, month, selected, submitted=None, submitted_event_id=None):
+    """Everything the admin calendar fragments need for a visible month.
+
+    A ``ScheduleEvent`` is now one service run (Main slot, Mid slot, etc.), so
+    ``selected_events`` and ``slot_forms`` deliberately retain every event on
+    a selected day instead of silently editing the first one.
     """
     today = today_pht()
     first, last = _month_bounds(year, month)
@@ -157,7 +209,7 @@ def _build_schedule_context(year, month, selected, prefill=True, submitted=None)
         db.select(ScheduleEvent)
         .where(db.func.date(ScheduleEvent.starts_at) >= first)
         .where(db.func.date(ScheduleEvent.starts_at) <= last)
-        .order_by(ScheduleEvent.starts_at)
+        .order_by(ScheduleEvent.starts_at, ScheduleEvent.event_id)
     ).all()
 
     events_by_day = {}
@@ -178,59 +230,33 @@ def _build_schedule_context(year, month, selected, prefill=True, submitted=None)
         db.select(User).order_by(User.firstname, User.lastname)
     ).all()
 
-    form = ScheduleEventForm()
-    form.set_crew_choices(users)
-
-    selected_event = None
+    selected_events = []
+    slot_forms = []
+    new_slot_form = None
     if selected is not None:
-        selected_event = db.session.scalar(
+        # Selecting an adjacent month's day must still show the correct slots.
+        selected_events = db.session.scalars(
             db.select(ScheduleEvent)
             .where(db.func.date(ScheduleEvent.starts_at) == selected)
-            .order_by(ScheduleEvent.event_id)
+            .order_by(ScheduleEvent.starts_at, ScheduleEvent.event_id)
+        ).all()
+        for event in selected_events:
+            active_submitted = submitted if submitted_event_id == event.event_id else None
+            slot_forms.append((event, _slot_form(users, selected, event, active_submitted)))
+        new_slot_form = _slot_form(
+            users,
+            selected,
+            submitted=submitted if submitted_event_id is None else None,
         )
-        if prefill:
-            form.day.data = selected.isoformat()
-            form.starts_at.data = (
-                selected_event.starts_at if selected_event
-                else datetime.combine(selected, time(hour=8))
-            )
-            form.venue.data = selected_event.venue if selected_event else form.venue.data
-            form.title.data = (
-                selected_event.title if selected_event else form.title.data or "Sunday Service"
-            )
-            form.notes.data = selected_event.notes if selected_event else ""
-            for role, field in (
-                (ROLE_LD, form.light_director_id),
-                (ROLE_ASSIST, form.light_assist_id),
-                (ROLE_OBSERVER, form.observer_id),
-            ):
-                person = selected_event.person_for_role(role) if selected_event else None
-                field.data = person.id if person else 0
-
-    if submitted is not None:
-        for name in (
-            "day",
-            "title",
-            "starts_at",
-            "venue",
-            "notes",
-            "light_director_id",
-            "light_assist_id",
-            "observer_id",
-        ):
-            field = getattr(form, name, None)
-            source = getattr(submitted, name, None)
-            if field is not None and source is not None:
-                field.data = source.data
 
     drafts = db.session.scalar(
-        db.select(db.func.count(ScheduleEvent.event_id)).where(
-            ScheduleEvent.published_at.is_(None)
-        )
+        db.select(db.func.count(ScheduleEvent.event_id))
+        .where(db.func.date(ScheduleEvent.starts_at) >= first)
+        .where(db.func.date(ScheduleEvent.starts_at) <= last)
+        .where(ScheduleEvent.published_at.is_(None))
     )
 
     return {
-        "form": form,
         "year": year,
         "month": month,
         "month_name": MONTH_NAMES[month - 1],
@@ -238,7 +264,9 @@ def _build_schedule_context(year, month, selected, prefill=True, submitted=None)
         "events_by_day": events_by_day,
         "today": today,
         "selected": selected,
-        "selected_event": selected_event,
+        "selected_events": selected_events,
+        "slot_forms": slot_forms,
+        "new_slot_form": new_slot_form,
         "users": users,
         "roles": (ROLE_LD, ROLE_ASSIST, ROLE_OBSERVER),
         "role_abbr": ROLE_ABBR,
@@ -258,10 +286,24 @@ def _fragments(context):
     }
 
 
-def _schedule_reply(message, category, year, month, selected, submitted=None):
+def _schedule_reply(
+    message,
+    category,
+    year,
+    month,
+    selected,
+    submitted=None,
+    submitted_event_id=None,
+):
     """JSON fragments for the fetch UI, or a normal redirect without JS."""
     if _wants_fragments():
-        context = _build_schedule_context(year, month, selected, submitted=submitted)
+        context = _build_schedule_context(
+            year,
+            month,
+            selected,
+            submitted=submitted,
+            submitted_event_id=submitted_event_id,
+        )
         payload = {
             "ok": category != "error",
             "message": message,
@@ -279,7 +321,7 @@ def _schedule_reply(message, category, year, month, selected, submitted=None):
 @admin_bp.route("/schedule")
 @admin_required
 def schedule():
-    """Month calendar; clicking a day opens that day's editor in place."""
+    """Month calendar; clicking a day opens its service-slot editor in place."""
     today = today_pht()
 
     selected_raw = request.args.get("date", "").strip()
@@ -327,11 +369,12 @@ def schedule_day(iso_day):
 @admin_bp.route("/schedule/save", methods=["POST"])
 @admin_required
 def save_schedule_day():
-    """Create or update the assignments for one calendar day."""
+    """Create or update one service slot and its three lighting roles."""
     users = db.session.scalars(db.select(User)).all()
     users_by_id = {user.id: user for user in users}
 
-    form = ScheduleEventForm()
+    prefix = _safe_form_prefix(request.form.get("_form_prefix"))
+    form = ScheduleEventForm(prefix=prefix)
     form.set_crew_choices(users)
 
     try:
@@ -339,68 +382,116 @@ def save_schedule_day():
     except ValueError:
         day = None
 
+    try:
+        event_id = int(form.event_id.data or 0) or None
+    except (TypeError, ValueError):
+        event_id = None
+
     if not form.validate_on_submit():
         messages = " ".join(err for errs in form.errors.values() for err in errs)
-        if _wants_fragments():
-            context = _build_schedule_context(
-                (day or today_pht()).year,
-                (day or today_pht()).month,
-                day,
-                submitted=form,
-            )
-            payload = {
-                "ok": False,
-                "message": messages or "That schedule could not be saved.",
-                "category": "error",
-                "errors": {field: errs for field, errs in form.errors.items()},
-            }
-            payload.update(_fragments(context))
-            return jsonify(payload), 422
-        flash(messages or "That schedule could not be saved.", "error")
-        return redirect(url_for("admin.schedule"))
+        anchor = day or today_pht()
+        return _schedule_reply(
+            messages or "That service slot could not be saved.",
+            "error",
+            anchor.year,
+            anchor.month,
+            day,
+            submitted=form,
+            submitted_event_id=event_id,
+        )
 
     if day is None:
+        today = today_pht()
         return _schedule_reply(
             "Pick a day from the calendar first.",
             "error",
-            today_pht().year,
-            today_pht().month,
+            today.year,
+            today.month,
             None,
+            submitted=form,
+            submitted_event_id=event_id,
         )
 
-    chosen, error = _assignments_for(form, form, users_by_id)
+    starts_at = form.starts_at.data or datetime.combine(day, time(hour=8))
+    if starts_at.date() != day:
+        return _schedule_reply(
+            "The service time must stay on the calendar date you selected.",
+            "error",
+            day.year,
+            day.month,
+            day,
+            submitted=form,
+            submitted_event_id=event_id,
+        )
+
+    chosen, error = _assignments_for(form, users_by_id)
     if error:
         return _schedule_reply(
-            error, "error", day.year, day.month, day, submitted=form
+            error,
+            "error",
+            day.year,
+            day.month,
+            day,
+            submitted=form,
+            submitted_event_id=event_id,
         )
 
-    event = db.session.scalar(
-        db.select(ScheduleEvent)
-        .where(db.func.date(ScheduleEvent.starts_at) == day)
-        .order_by(ScheduleEvent.event_id)
-    )
-    starts_at = form.starts_at.data or datetime.combine(day, time(hour=8))
+    event = db.session.get(ScheduleEvent, event_id) if event_id else None
+    if event_id and event is None:
+        abort(404)
+    if event is not None and event.event_date != day:
+        return _schedule_reply(
+            "That slot no longer belongs to this calendar day.",
+            "error",
+            day.year,
+            day.month,
+            day,
+        )
 
     if event is None:
         event = ScheduleEvent(created_by_id=current_user.id, created_at=utcnow())
         db.session.add(event)
 
     was_published = event.is_published
+    old_details = (
+        event.title,
+        event.slot_name,
+        event.starts_at,
+        event.venue,
+        event.notes or "",
+    ) if was_published else None
+
     event.title = form.title.data.strip()
+    event.slot_name = form.slot_name.data.strip()
     event.starts_at = starts_at
     event.venue = form.venue.data
     event.notes = (form.notes.data or "").strip()
+    details_changed = old_details is not None and old_details != (
+        event.title,
+        event.slot_name,
+        event.starts_at,
+        event.venue,
+        event.notes,
+    )
 
     existing = {assignment.role: assignment for assignment in event.assignments}
-    keep_user_ids = set()
+    chosen_by_role = {role: user for role, user in chosen}
+    new_assignments = []
+    removed_assignments = []
+    retained_assignments = []
+
+    for role, current in existing.items():
+        replacement = chosen_by_role.get(role)
+        if replacement is None or current.user_id != replacement.id:
+            removed_assignments.append((role, current.user))
+            db.session.delete(current)
+        else:
+            retained_assignments.append((role, current.user))
 
     for role, user in chosen:
-        keep_user_ids.add(user.id)
         current = existing.get(role)
         if current is not None and current.user_id == user.id:
             continue
-        if current is not None:
-            db.session.delete(current)
         db.session.add(
             ScheduleAssignment(
                 event=event,
@@ -410,36 +501,57 @@ def save_schedule_day():
                 responded_at=None,
             )
         )
-
-    for role, current in existing.items():
-        if current.user_id not in keep_user_ids:
-            db.session.delete(current)
+        new_assignments.append((role, user))
 
     db.session.flush()
 
+    # Changes to a published slot need the incoming crew member to answer again;
+    # a removed member gets an explicit heads-up instead of silently vanishing.
     if was_published:
-        for role, user in chosen:
-            assignment = event.assignment_for_role(role)
-            if assignment is not None and assignment.status == STATUS_PENDING:
+        for role, user in new_assignments:
+            notify(
+                user.id,
+                f"You have been assigned as {role} for {event.schedule_label} on "
+                f"{day:%b %d, %Y}. Please confirm.",
+                url_for("main.my_schedule", date=day.isoformat()),
+            )
+        for role, user in removed_assignments:
+            if user is not None:
                 notify(
                     user.id,
-                    f"You have been assigned as {role} for {event.title} on "
-                    f"{day:%b %d, %Y}. Please confirm.",
-                    url_for("main.my_schedule"),
+                    f"You are no longer scheduled as {role} for {event.schedule_label} on "
+                    f"{day:%b %d, %Y}.",
+                    url_for("main.my_schedule", date=day.isoformat()),
                 )
+        if details_changed:
+            for _role, user in retained_assignments:
+                if user is not None:
+                    notify(
+                        user.id,
+                        f"The details for {event.schedule_label} on {day:%b %d, %Y} "
+                        "were updated. Please review your service slot.",
+                        url_for("main.my_schedule", date=day.isoformat()),
+                    )
+        if details_changed or new_assignments or removed_assignments:
+            log_activity(
+                current_user,
+                "updated",
+                f"{event.schedule_label} on {day:%b %d}",
+                url_for("admin.schedule", date=day.isoformat()),
+            )
 
     db.session.commit()
 
-    message = f"Saved {event.title} on {day:%b %d, %Y}."
+    message = f"Saved {event.schedule_label} on {day:%b %d, %Y}."
     if not was_published:
-        message += " Publish it when you are ready for members to confirm."
+        message += " Publish this slot when the crew is ready to confirm."
     return _schedule_reply(message, "success", day.year, day.month, day)
 
 
 @admin_bp.route("/schedule/<int:event_id>/publish", methods=["POST"])
 @admin_required
 def publish_event(event_id):
-    """Make a day visible to members and ask each of them to confirm."""
+    """Make one service slot visible to members and ask them to confirm."""
     event = db.session.get(ScheduleEvent, event_id)
     if event is None:
         abort(404)
@@ -456,20 +568,20 @@ def publish_event(event_id):
         assignment.responded_at = None
         notify(
             assignment.user_id,
-            f"You are scheduled as {assignment.role} for {event.title} on "
+            f"You are scheduled as {assignment.role} for {event.schedule_label} on "
             f"{event.starts_at:%b %d, %Y}. Please confirm.",
-            url_for("main.my_schedule"),
+            url_for("main.my_schedule", date=day.isoformat()),
         )
 
     log_activity(
         current_user,
         "published",
-        f"{event.title} on {day:%b %d} ({len(event.assignments)} crew asked to confirm)",
+        f"{event.schedule_label} on {day:%b %d} ({len(event.assignments)} crew asked to confirm)",
         url_for("admin.schedule", date=day.isoformat()),
     )
     db.session.commit()
     return _schedule_reply(
-        f"{day:%b %d} published — {len(event.assignments)} member(s) notified.",
+        f"{event.slot_label} on {day:%b %d} published — {len(event.assignments)} member(s) notified.",
         "success",
         day.year,
         day.month,
@@ -513,7 +625,7 @@ def swap_assignment(event_id, role):
     }
     if new_user.id in taken:
         return _schedule_reply(
-            "That member already holds another role on this day.",
+            "That member already holds another role in this service slot.",
             "error",
             day.year,
             day.month,
@@ -537,22 +649,22 @@ def swap_assignment(event_id, role):
     if event.is_published:
         notify(
             new_user.id,
-            f"You have been swapped in as {role} for {event.title} on "
+            f"You have been swapped in as {role} for {event.schedule_label} on "
             f"{event.starts_at:%b %d, %Y}. Please confirm.",
-            url_for("main.my_schedule"),
+            url_for("main.my_schedule", date=day.isoformat()),
         )
         if previous is not None:
             notify(
                 previous.id,
-                f"You have been swapped out of {role} for {event.title} on "
+                f"You have been swapped out of {role} for {event.schedule_label} on "
                 f"{event.starts_at:%b %d, %Y}.",
-                url_for("main.my_schedule"),
+                url_for("main.my_schedule", date=day.isoformat()),
             )
 
     log_activity(
         current_user,
         "swapped",
-        f"{role} on {event.title} ({day:%b %d}): "
+        f"{role} on {event.schedule_label} ({day:%b %d}): "
         + (f"{previous.full_name} → {new_user.full_name}" if previous else f"added {new_user.full_name}"),
         url_for("admin.schedule", date=day.isoformat()),
     )
@@ -570,7 +682,7 @@ def swap_assignment(event_id, role):
 @admin_bp.route("/schedule/publish-all", methods=["POST"])
 @admin_required
 def publish_all():
-    """Publish every draft day in the visible month."""
+    """Publish every draft service slot in the visible month."""
     today = today_pht()
     try:
         year = int(request.form.get("year", today.year))
@@ -595,9 +707,9 @@ def publish_all():
             assignment.responded_at = None
             notify(
                 assignment.user_id,
-                f"You are scheduled as {assignment.role} for {event.title} on "
+                f"You are scheduled as {assignment.role} for {event.schedule_label} on "
                 f"{event.starts_at:%b %d, %Y}. Please confirm.",
-                url_for("main.my_schedule"),
+                url_for("main.my_schedule", date=event.event_date.isoformat()),
             )
             notified += 1
 
@@ -605,7 +717,7 @@ def publish_all():
         log_activity(
             current_user,
             "published",
-            f"{len(drafts)} day(s) of the {MONTH_NAMES[month - 1]} schedule "
+            f"{len(drafts)} service slot(s) in the {MONTH_NAMES[month - 1]} schedule "
             f"({notified} notification{'s' if notified != 1 else ''})",
             url_for("admin.schedule", year=year, month=month),
         )
@@ -614,12 +726,12 @@ def publish_all():
 
     if drafts:
         message = (
-            f"Published {len(drafts)} day(s) for {MONTH_NAMES[month - 1]} — "
+            f"Published {len(drafts)} service slot(s) for {MONTH_NAMES[month - 1]} — "
             f"{notified} member(s) notified."
         )
         category = "success"
     else:
-        message = "There were no draft days to publish."
+        message = "There were no draft service slots to publish."
         category = "warning"
 
     if _wants_fragments():
@@ -639,7 +751,7 @@ def delete_event(event_id):
     if event is None:
         abort(404)
     day = event.event_date
-    title = event.title
+    title = event.schedule_label
     db.session.delete(event)
     log_activity(
         current_user,
@@ -648,10 +760,10 @@ def delete_event(event_id):
         url_for("admin.schedule", year=day.year, month=day.month),
     )
     db.session.commit()
-    # The day no longer exists, so close the editor rather than showing a
-    # blank form for a slot that was just removed.
+    # Keep the selected date open: another slot may remain there, and an empty
+    # day should immediately offer the add-slot form.
     return _schedule_reply(
-        f"{title} removed from the schedule.", "success", day.year, day.month, None
+        f"{title} removed from the schedule.", "success", day.year, day.month, day
     )
 
 

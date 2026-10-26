@@ -179,7 +179,7 @@
                                     <span class="event-date-month">{{ event.starts_at.strftime('%b') }}</span>
                                 </span>
                                 <span class="digest-item-main">
-                                    <span class="digest-item-title">{{ event.title }}</span>
+                                    <span class="digest-item-title">{{ event.schedule_label }}</span>
                                     <span class="digest-item-meta">
                                         {{ event.starts_at.strftime('%I:%M %p') }} &middot; {{ event.venue }}
                                         {%- if event.is_published %} &middot; {{ event.confirmed_count }}/{{ event.assignments | length }} confirmed{% else %} &middot; draft{% endif %}

@@ -110,13 +110,21 @@ class MultiCheckboxField(SelectMultipleField):
 
 
 class ScheduleEventForm(FlaskForm):
-    """Admin: fill one calendar day with the three lighting roles."""
+    """Admin: configure one service slot and its three lighting roles."""
 
+    # ``event_id`` is blank for a new service run and lets the same editor save
+    # several Main/Mid/etc. slots on a single date without overwriting them.
+    event_id = HiddenField("Event ID")
     day = HiddenField("Day")
     title = StringField(
-        "Event",
+        "Service",
         validators=[DataRequired(), Length(max=150)],
-        render_kw={"class": INPUT_CLASS, "placeholder": "e.g. Sunday First Service"},
+        render_kw={"class": INPUT_CLASS, "placeholder": "e.g. Sunday Service"},
+    )
+    slot_name = StringField(
+        "Service slot",
+        validators=[DataRequired(), Length(max=80)],
+        render_kw={"class": INPUT_CLASS, "placeholder": "e.g. Main slot or Mid slot"},
     )
     starts_at = DateTimeLocalField(
         "Starts",

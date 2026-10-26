@@ -41,9 +41,10 @@ For future model changes, generate and apply a migration with `flask --app run.p
 
 The latest revisions add `user.avatar_filename`, `user.must_change_password`,
 and `user.location` (`9f1c4d2ba7e3`, `3c7b9e10d5a2`), rename the old
-`COG Dasma-Main` venue to `COG Dasma` in every table (`d5e8a1f47c93`), and add
-the `activity_log` table behind the overview's admin-activity panel
-(`e2a64b8f1c07`). Run `db upgrade` after pulling to get them.
+`COG Dasma-Main` venue to `COG Dasma` in every table (`d5e8a1f47c93`), add the
+`activity_log` table behind the overview's admin-activity panel (`e2a64b8f1c07`),
+and add `schedule_event.slot_name` (`bbd1e9d0a1c2`) so a date can hold separate
+Main, Mid, and other service rosters. Run `db upgrade` after pulling to get them.
 
 ## Demo data
 
@@ -58,9 +59,9 @@ The command refuses to run against a database that already has data unless you
 pass `--force`, which only tops up tables that are still empty. It creates the
 demo accounts listed below; sign in with `SB-001` / `standby123`.
 
-## Overview dashboard
+## Admin overview dashboard
 
-The overview page opens with a full-width welcome banner that greets the signed-in
+The administrator overview opens with a full-width welcome banner that greets the signed-in
 member by full name over the worship photo at
 `app/static/images/bgorng.jpeg` and shows a Bible verse. The verse text and
 reference live in the `VERSE` dictionary at the top of `app/routes/main.py`;
@@ -82,7 +83,7 @@ Below the cards, three panels fill out the page:
 | --- | --- |
 | Incident reports | open `incident_report` rows, counted by priority with a bar per level, the four most urgent, and how many were resolved in the last seven days |
 | Upcoming events | the next four `schedule_event` rows from today onwards (PHT), with time, venue, and confirmed/total crew |
-| Admin activity | the newest six `activity_log` entries — publishing days, swapping crew, adding members, resolving incidents, removing days |
+| Admin activity | the newest six `activity_log` entries — publishing or updating service slots, swapping crew, adding members, resolving incidents, removing slots |
 
 `activity_log` is written by the admin routes (`log_activity()` in
 `app/models/activity.py`); it is an audit trail, separate from the per-member
@@ -91,6 +92,26 @@ Below the cards, three panels fill out the page:
 
 Timestamps are stored as naive UTC and rendered through the `ph_time` /
 `time_ago` Jinja filters. If a card shows `0/0`, its table is empty.
+
+## Member overview dashboard
+
+Crew land on **My Overview** (`/my-overview`) after a normal sign-in. It uses the
+same full-name worship-photo welcome card and Genesis 1:3 verse as the admin
+view, but only exposes information belonging to that crew member:
+
+- **Today's checklist** is explicitly *Completed* or *Pending* for the member's
+  own satellite. A matching `checklist_report` for the current PHT date marks it
+  complete for that satellite and shows the operator/time; otherwise the card
+  links to the checklist-photo upload.
+- **My service slots** shows the crew member's upcoming published assignments and
+  calls out any `pending` confirmations.
+- **Admin messages** is the four newest personal `notification` rows, including
+  publish, swap, and roster-change notices, with an unread count and a link to
+  the complete Notifications page.
+- The lower panels list the next five service runs with location/time/role,
+  repeat today's checklist state, and show the latest messages from the admin
+  team. A member cannot see other members' schedules or the admin operations
+  digest from this page.
 
 ## Checklist status (admin only)
 
@@ -118,16 +139,17 @@ which hides the Operations links unless `current_user.is_admin`.
 
 | Area | Admin | Member |
 | --- | --- | --- |
-| Overview, Members, Inventory, Attendance | yes | no (403) |
-| Schedule (create events, assign crew) | yes | no (403) |
+| Admin Overview, Members, Inventory, Attendance | yes | no (403) |
+| My Overview (personal checklist, slots, messages) | direct URL only | yes |
+| Schedule (create service slots, assign crew) | yes | no (403) |
 | Checklist Status, Incident Reports | yes | no (403) |
 | My Schedule (confirm / decline) | yes | yes |
 | Checklist (upload photo) | yes | yes |
 | Report an Incident | yes | yes |
 | Your account, change password | yes | yes |
 
-`/index` sends admins to the overview and members to My Schedule. Access is
-enforced server-side by `admin_required` in `app/auth.py` (403 for signed-in
+`/index` sends admins to the operations overview and members to My Overview.
+Access is enforced server-side by `admin_required` in `app/auth.py` (403 for signed-in
 non-admins, login redirect for visitors), not just by hiding links.
 
 ## Members, profiles, and sign-in
@@ -190,9 +212,12 @@ tzinfo — only the display and the "what day is it" logic are local.
 
 ## Scheduling
 
-Admins schedule from a **month calendar** at `/admin/schedule`. Each cell is a
-day; clicking one opens that day's editor below the calendar. The editor assigns
-the three roles and saves the day as a **draft**:
+Admins schedule from a **month calendar** at `/admin/schedule`. A day can contain
+more than one named **service slot** — for example, *Sunday Service · Main slot*
+and *Sunday Service · Mid slot*. Clicking a day opens all of its roster cards
+below the calendar, plus an *Add another service slot* card. Each slot has its
+own service name, slot name, time, satellite, notes, and exactly these lighting
+roles (there is no worship-leader or preacher field):
 
 | Role | Required |
 | --- | --- |
@@ -200,25 +225,36 @@ the three roles and saves the day as a **draft**:
 | Light Assist | no |
 | Observer | no |
 
-One person cannot hold two roles on the same day. Draft days are dashed and
-badged *Draft* in the calendar and are invisible to members.
+One person cannot hold two roles **inside the same service slot**, while they
+may serve in a different slot on the same date. The calendar displays every
+slot as a compact roster (slot, time, service, and role initials); selecting its
+date opens a full role-by-role roster. Draft slots are marked *Draft* and stay
+invisible to members.
 
 **The calendar scrolls** inside its own box (weekday labels stay pinned), so a
 long month never stretches the page.
 
-**No reloads.** Clicking a day, saving, swapping, publishing, and removing a day
-all go through `app/static/js/schedule.js`, which fetches JSON fragments from
-`/admin/schedule/day/<YYYY-MM-DD>` and the action routes (sent with
-`X-StandBy-Ajax: 1`) and swaps them into the calendar, the month actions, and
-the editor. Feedback is a toast plus a dimmed grid, never a full-page spinner,
-and the URL keeps up via `pushState`. Without JavaScript every route falls back
-to a normal POST + redirect, and a rejected form keeps what was typed.
+**No reloads.** Clicking a day, adding/saving a service slot, swapping a role,
+publishing, and removing a slot all go through `app/static/js/schedule.js`,
+which fetches JSON fragments from `/admin/schedule/day/<YYYY-MM-DD>` and the
+action routes (sent with `X-StandBy-Ajax: 1`) and swaps them into the calendar,
+the month actions, and the editor. Feedback is a toast plus a dimmed grid, never
+a full-page spinner, and the URL keeps up via `pushState`. Without JavaScript
+every route falls back to a normal POST + redirect, and a rejected form keeps
+what was typed.
 
-**Publishing is what notifies people.** Saving a draft notifies nobody; pressing
-*Publish & notify crew* (or *Publish <month> drafts* to release the whole month)
-sets `published_at`, flips every assignment on that day from `draft` to
-`pending`, and creates a notification for each assigned member. Only published
-days appear in My Schedule.
+**Publishing is what notifies people.** Saving a draft slot notifies nobody;
+pressing *Publish & notify crew* (or *Publish <month> slots* to release all
+drafts in that month) sets `published_at`, flips every assignment in that slot
+from `draft` to `pending`, and creates a notification for each assigned member.
+Only published slots appear in My Schedule.
+
+**My Schedule is a calendar.** `/my-schedule` is a member-only month view of the
+signed-in user's published slots. A selected date opens a role-by-role lighting
+roster (Light Director, Light Assist, Observer), highlights the signed-in member,
+and keeps the confirmation/decline controls in that roster. The month grid and
+detail card show service slot, time, venue, and answer state; member calendar
+navigation uses the normal soft dashboard navigation.
 
 Members answer in **My Schedule**:
 
@@ -229,15 +265,15 @@ Members answer in **My Schedule**:
 | `confirmed` | cyan | member can make it |
 | `declined` | red | member can't, with a required reason |
 
-**Swapping.** When someone declines (or the admin just needs cover), the day
-editor has a *Swap a role* row per role. Picking a replacement:
+**Swapping.** When someone declines (or the admin just needs cover), each service
+slot roster has a *Swap / assign* control per role. Picking a replacement:
 
 - removes the old assignment and creates a new `pending` one
 - notifies the incoming member: "You have been swapped in as <role> … please confirm"
 - notifies the outgoing member: "You have been swapped out of <role> …"
-- refuses a member who already holds another role that day
+- refuses a member who already holds another role in that same service slot
 
-Draft days can be swapped silently; the notification only fires once the day is
+Draft slots can be swapped silently; the notification only fires once the slot is
 published.
 
 ## Notifications
@@ -364,8 +400,10 @@ low-opacity glow, the dots stop, and no entrance animation is attached.
 
 Load order for every dashboard page lives in
 `app/templates/partials/scripts.html`: anime.js, `background.js`,
-`animations.js`, `toast.js`, then the page's own scripts (`page_scripts`), and
-`loader.js` last.
+`animations.js`, `toast.js`, then globally delegated `schedule.js`, any remaining
+page scripts (`page_scripts`), and `loader.js` last. `schedule.js` is global on
+purpose: a soft sidebar navigation swaps in the admin calendar without executing
+the fetched document's script tags, but its delegated handlers are already ready.
 
 ## Design tokens
 
@@ -441,4 +479,4 @@ exactly as given (`create-admin` already does this, since you typed your own
 password).
 
 Sign in at `/` with the member ID and password. Admins land on the ops overview;
-members land on My Schedule.
+members land on My Overview, with My Schedule one click away in the Personal nav.

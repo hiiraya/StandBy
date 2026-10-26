@@ -22,7 +22,13 @@ class ScheduleEvent(db.Model):
     """A service or rehearsal the admin schedules crew onto."""
 
     event_id = db.Column(db.Integer, primary_key=True)
+    # A service can have more than one lighting roster on the same day.  The
+    # title names the service (for example, “Sunday Service”); slot_name makes
+    # it clear which run a crew member is serving (for example, “Main slot” or
+    # “Mid slot”).  The migration backfills older events as “Main slot”; the
+    # fallback in ``slot_label`` still keeps imported legacy rows readable.
     title = db.Column(db.String(150), nullable=False)
+    slot_name = db.Column(db.String(80), nullable=False, default="Main slot")
     starts_at = db.Column(db.DateTime, nullable=False, index=True)
     venue = db.Column(db.String(40), nullable=False)
     notes = db.Column(db.String(255), default="")
@@ -47,6 +53,18 @@ class ScheduleEvent(db.Model):
     @property
     def event_date(self):
         return self.starts_at.date()
+
+    @property
+    def slot_label(self):
+        """The short service-run label shown in calendars and roster cards."""
+        return (self.slot_name or "").strip() or self.title
+
+    @property
+    def schedule_label(self):
+        """A complete human-readable service + slot name for notifications."""
+        if (self.slot_name or "").strip():
+            return f"{self.title} · {self.slot_name.strip()}"
+        return self.title
 
     def assignment_for_role(self, role):
         for assignment in self.assignments:

@@ -2867,3 +2867,978 @@ body.gate {
         width: 100%;
     }
 }
+
+/* ------------------------------------------------------------------ *
+ * Service slots and personal crew workspace
+ * A ScheduleEvent is a named service run (Main slot, Mid slot, etc.).
+ * The calendar keeps the information-density of the crew roster reference
+ * while retaining the StandBy dark palette and accessible overflow scroll.
+ * ------------------------------------------------------------------ */
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.btn-primary--compact {
+    padding: 9px 13px;
+    font-size: 12px;
+}
+
+.calendar--roster {
+    padding: 0;
+    overflow: hidden;
+    border-color: rgba(255, 255, 255, 0.16);
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.2);
+}
+
+.calendar--roster .calendar-bar {
+    align-items: center;
+    margin: 0;
+    padding: 18px 20px 16px;
+    border-bottom: 1px solid var(--line);
+    background:
+        radial-gradient(circle at 80% 0%, rgba(0, 229, 255, 0.1), transparent 42%),
+        rgba(255, 255, 255, 0.015);
+}
+
+.calendar-heading {
+    display: grid;
+    gap: 6px;
+}
+
+.calendar-kicker,
+.slot-editor-kicker {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--primary);
+}
+
+.calendar-heading-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.calendar--roster .calendar-title {
+    flex: 0;
+    min-width: 154px;
+    font-size: 20px;
+    letter-spacing: -0.02em;
+}
+
+.calendar-tools {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+}
+
+.calendar-view {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+    padding: 0 11px;
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    color: var(--text-muted);
+    background: var(--bg-inner);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.calendar--roster .calendar-scroll {
+    max-height: min(66vh, 720px);
+    padding: 0;
+    border-radius: 0;
+    background: rgba(255, 255, 255, 0.012);
+}
+
+.calendar--roster .calendar-inner {
+    min-width: 820px;
+}
+
+.calendar--roster .calendar-grid {
+    gap: 0;
+    border-left: 1px solid var(--line);
+}
+
+.calendar--roster .calendar-grid--head {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    margin: 0;
+    padding: 0;
+    background: var(--bg-card);
+    border-bottom: 1px solid var(--line);
+}
+
+.calendar--roster .cal-dow {
+    padding: 11px 8px;
+    border-right: 1px solid var(--line);
+    background: var(--bg-card);
+    font-size: 10px;
+    letter-spacing: 0.08em;
+}
+
+.calendar--roster .cal-cell {
+    gap: 6px;
+    min-height: 165px;
+    padding: 9px;
+    border: 0;
+    border-right: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+    background: rgba(255, 255, 255, 0.012);
+    overflow: hidden;
+}
+
+.calendar--roster .cal-cell:hover {
+    border-color: var(--line);
+    background: rgba(255, 255, 255, 0.052);
+    box-shadow: inset 0 0 0 1px rgba(0, 229, 255, 0.46);
+    transform: none;
+}
+
+.calendar--roster .cal-cell--today {
+    background: linear-gradient(145deg, rgba(0, 229, 255, 0.12), rgba(0, 229, 255, 0.025));
+    box-shadow: inset 0 0 0 1px rgba(0, 229, 255, 0.6);
+}
+
+.calendar--roster .cal-cell--selected {
+    background: linear-gradient(145deg, rgba(0, 229, 255, 0.18), rgba(0, 229, 255, 0.045));
+    box-shadow: inset 0 0 0 2px var(--primary);
+}
+
+.calendar--roster .cal-cell--draft {
+    border-style: solid;
+}
+
+.calendar--roster .cal-cell--blank {
+    min-height: 165px;
+    border-right: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    background: rgba(0, 0, 0, 0.07);
+}
+
+.calendar--roster .cal-day {
+    display: inline-grid;
+    place-items: center;
+    align-self: flex-end;
+    min-width: 24px;
+    height: 24px;
+    padding: 0 6px;
+    border-radius: 7px;
+    color: var(--text-muted);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+}
+
+.calendar--roster .cal-cell--today .cal-day,
+.calendar--roster .cal-cell--selected .cal-day {
+    color: var(--on-primary);
+    background: var(--primary);
+}
+
+.cal-slot {
+    display: grid;
+    gap: 2px;
+    position: relative;
+    padding: 7px 7px 7px 10px;
+    border: 1px solid rgba(0, 229, 255, 0.2);
+    border-radius: 8px;
+    background: rgba(0, 229, 255, 0.075);
+    color: var(--text-color);
+    overflow: hidden;
+}
+
+.cal-slot::before,
+.member-cal-slot::before {
+    content: "";
+    position: absolute;
+    inset: 5px auto 5px 0;
+    width: 3px;
+    border-radius: 0 5px 5px 0;
+    background: var(--primary);
+}
+
+.cal-slot--draft {
+    border-color: rgba(255, 153, 0, 0.28);
+    background: rgba(255, 153, 0, 0.07);
+}
+
+.cal-slot--draft::before {
+    background: var(--tertiary);
+}
+
+.cal-slot-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 5px;
+    min-width: 0;
+}
+
+.cal-slot-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 10px;
+    font-weight: 800;
+}
+
+.cal-slot-time {
+    flex: 0 0 auto;
+    color: var(--primary);
+    font-size: 9px;
+    font-weight: 700;
+}
+
+.cal-slot-service {
+    overflow: hidden;
+    color: var(--text-muted);
+    font-size: 9px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cal-slot-person {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    overflow: hidden;
+    color: var(--text-muted);
+    font-size: 9px;
+    line-height: 1.15;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cal-slot-person b {
+    flex: 0 0 auto;
+    padding: 1px 3px;
+    border-radius: 3px;
+    background: var(--bg-inner);
+    color: var(--text-muted);
+    font-size: 8px;
+    letter-spacing: 0.03em;
+}
+
+.cal-slot-person--confirmed b {
+    color: var(--primary);
+    background: var(--primary-soft);
+}
+
+.cal-slot-person--pending b {
+    color: var(--tertiary);
+    background: var(--tertiary-soft);
+}
+
+.cal-slot-person--declined b {
+    color: var(--secondary);
+    background: var(--secondary-soft);
+}
+
+.cal-slot-draft {
+    color: var(--tertiary);
+    font-size: 8px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+/* Admin day editor: each date can retain several independent service runs. */
+.day-editor {
+    padding: 20px;
+}
+
+.day-editor-head,
+.member-roster-detail-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--line);
+}
+
+.day-editor-head h2,
+.member-roster-detail-head h2 {
+    margin-top: 4px;
+    color: var(--text-color);
+    font-size: 20px;
+    letter-spacing: -0.02em;
+}
+
+.day-editor-count {
+    flex: 0 0 auto;
+    padding: 6px 9px;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    color: var(--text-muted);
+    background: var(--bg-inner);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.slot-editor-stack {
+    display: grid;
+    gap: 16px;
+    margin-top: 18px;
+}
+
+.slot-editor {
+    padding: 18px;
+    border: 1px solid var(--line-strong);
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.018);
+}
+
+.slot-editor--new {
+    border-style: dashed;
+    border-color: rgba(0, 229, 255, 0.42);
+    background: linear-gradient(135deg, rgba(0, 229, 255, 0.07), transparent 48%);
+}
+
+.slot-editor-head,
+.slot-roster-head,
+.member-roster-card-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 16px;
+}
+
+.slot-editor-title,
+.member-roster-card h3 {
+    margin-top: 4px;
+    color: var(--text-color);
+    font-size: 17px;
+}
+
+.field-grid--slot {
+    grid-template-columns: repeat(4, minmax(150px, 1fr));
+}
+
+.slot-role-heading {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 14px;
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+}
+
+.slot-role-heading span:first-child {
+    color: var(--text-color);
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.slot-role-heading span:last-child {
+    color: var(--text-muted);
+    font-size: 11px;
+}
+
+.form-actions--slot {
+    margin: 18px 0 0;
+}
+
+.slot-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 4px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+}
+
+.slot-roster {
+    margin-top: 18px;
+    padding-top: 17px;
+    border-top: 1px solid var(--line);
+}
+
+.slot-roster-head h4 {
+    color: var(--text-color);
+    font-size: 13px;
+}
+
+.slot-roster-head p,
+.member-roster-card-head p {
+    margin-top: 3px;
+    color: var(--text-muted);
+    font-size: 12px;
+}
+
+.slot-roster-count {
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.slot-roster-table,
+.member-roster-table {
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+}
+
+.slot-roster-row {
+    display: grid;
+    grid-template-columns: minmax(120px, 0.75fr) minmax(190px, 1.25fr) minmax(235px, 1.2fr);
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.012);
+}
+
+.slot-roster-row:last-child,
+.member-roster-row:last-child {
+    border-bottom: none;
+}
+
+.slot-roster-role,
+.member-roster-role {
+    color: var(--text-muted);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+}
+
+.slot-roster-person {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 7px;
+    min-width: 0;
+    color: var(--text-color);
+    font-size: 13px;
+}
+
+.slot-roster-reason {
+    flex-basis: 100%;
+    color: var(--text-muted);
+    font-size: 11px;
+}
+
+.slot-roster-swap,
+.slot-roster-swap.swap-row {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 7px;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    grid-template-columns: none;
+}
+
+.slot-roster-swap select {
+    min-width: 0;
+    width: 100%;
+}
+
+/* Member overview */
+.member-stats-grid {
+    margin-bottom: 20px;
+}
+
+.member-stat-status {
+    min-height: 48px;
+    margin-bottom: 12px;
+    color: var(--text-color);
+    font-size: 28px;
+    font-weight: 750;
+    letter-spacing: -0.035em;
+}
+
+.stat-card--pending .member-stat-status {
+    color: var(--tertiary);
+}
+
+.stat-card--clear .member-stat-status {
+    color: var(--primary);
+}
+
+.member-overview-columns {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+    align-items: start;
+}
+
+.member-upcoming-panel {
+    grid-column: span 2;
+}
+
+.panel-subline {
+    margin-top: 4px;
+    color: var(--text-muted);
+    font-size: 12px;
+}
+
+.member-upcoming-list,
+.member-message-list {
+    display: grid;
+    gap: 6px;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.member-upcoming-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 4px;
+    border-top: 1px solid var(--line);
+    color: var(--text-color);
+    text-decoration: none;
+    transition: background 0.18s ease, padding 0.18s ease;
+}
+
+.member-upcoming-item:hover {
+    padding-right: 8px;
+    padding-left: 8px;
+    background: var(--bg-hover);
+}
+
+.member-upcoming-main {
+    display: grid;
+    flex: 1;
+    gap: 3px;
+    min-width: 0;
+}
+
+.member-upcoming-title {
+    overflow: hidden;
+    color: var(--text-color);
+    font-size: 13px;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.member-upcoming-meta {
+    overflow: hidden;
+    color: var(--text-muted);
+    font-size: 11px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.member-empty-state {
+    padding: 24px 18px;
+    border: 1px dashed var(--line-strong);
+    border-radius: 12px;
+    color: var(--text-muted);
+    text-align: center;
+}
+
+.member-empty-state strong {
+    display: block;
+    color: var(--text-color);
+    font-size: 13px;
+}
+
+.member-empty-state p {
+    max-width: 430px;
+    margin: 7px auto 0;
+    font-size: 12px;
+    line-height: 1.55;
+}
+
+.member-checklist-status {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px;
+    border: 1px solid var(--line-strong);
+    border-radius: 12px;
+    background: var(--bg-inner);
+}
+
+.member-checklist-status--complete {
+    border-color: rgba(0, 229, 255, 0.35);
+    background: rgba(0, 229, 255, 0.075);
+}
+
+.member-checklist-status--pending {
+    border-color: rgba(255, 153, 0, 0.35);
+    background: rgba(255, 153, 0, 0.075);
+}
+
+.member-checklist-icon {
+    display: grid;
+    place-items: center;
+    flex: 0 0 28px;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    color: var(--on-primary);
+    background: var(--primary);
+    font-size: 16px;
+    font-weight: 900;
+}
+
+.member-checklist-status--pending .member-checklist-icon {
+    color: #271800;
+    background: var(--tertiary);
+}
+
+.member-checklist-status strong {
+    color: var(--text-color);
+    font-size: 13px;
+}
+
+.member-checklist-status p {
+    margin-top: 4px;
+    color: var(--text-muted);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.member-message {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    padding: 10px 2px;
+    border-top: 1px solid var(--line);
+    color: var(--text-muted);
+    text-decoration: none;
+}
+
+.member-message:hover .member-message-text {
+    color: var(--primary);
+}
+
+.member-message--unread {
+    color: var(--text-color);
+}
+
+.member-message-dot {
+    flex: 0 0 7px;
+    width: 7px;
+    height: 7px;
+    margin-top: 6px;
+    border-radius: 50%;
+    background: transparent;
+}
+
+.member-message--unread .member-message-dot {
+    background: var(--primary);
+    box-shadow: 0 0 10px var(--primary-glow);
+}
+
+.member-message-text,
+.member-message-time {
+    display: block;
+}
+
+.member-message-text {
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+.member-message-time {
+    margin-top: 3px;
+    color: var(--text-muted);
+    font-size: 10px;
+}
+
+/* Member calendar + roster detail */
+.member-schedule-head {
+    align-items: center;
+}
+
+.member-schedule-summary {
+    display: flex;
+    overflow: hidden;
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    background: var(--bg-card);
+}
+
+.member-schedule-summary span {
+    padding: 9px 12px;
+    color: var(--text-muted);
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+.member-schedule-summary span + span {
+    border-left: 1px solid var(--line);
+}
+
+.member-schedule-summary strong {
+    color: var(--text-color);
+    font-size: 14px;
+}
+
+.member-schedule-summary--alert strong {
+    color: var(--tertiary);
+}
+
+.member-calendar-grid .cal-cell {
+    min-height: 135px;
+}
+
+.member-cal-slot {
+    display: grid;
+    position: relative;
+    gap: 2px;
+    padding: 7px 7px 7px 10px;
+    border: 1px solid rgba(0, 229, 255, 0.25);
+    border-radius: 8px;
+    background: rgba(0, 229, 255, 0.075);
+    overflow: hidden;
+}
+
+.member-cal-slot--pending {
+    border-color: rgba(255, 153, 0, 0.42);
+    background: rgba(255, 153, 0, 0.08);
+}
+
+.member-cal-slot--pending::before {
+    background: var(--tertiary);
+}
+
+.member-cal-slot--declined {
+    border-color: rgba(255, 51, 102, 0.4);
+    background: rgba(255, 51, 102, 0.075);
+}
+
+.member-cal-slot--declined::before {
+    background: var(--secondary);
+}
+
+.member-cal-slot-title {
+    overflow: hidden;
+    color: var(--text-color);
+    font-size: 10px;
+    font-weight: 800;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.member-cal-slot-meta {
+    color: var(--text-muted);
+    font-size: 9px;
+}
+
+.member-roster-detail {
+    padding: 20px;
+}
+
+.member-roster-stack {
+    display: grid;
+    gap: 14px;
+    margin-top: 18px;
+}
+
+.member-roster-card {
+    padding: 17px;
+    border: 1px solid var(--line-strong);
+    border-left: 3px solid var(--tertiary);
+    border-radius: 13px;
+    background: rgba(255, 255, 255, 0.018);
+}
+
+.member-roster-card--confirmed {
+    border-left-color: var(--primary);
+}
+
+.member-roster-card--declined {
+    border-left-color: var(--secondary);
+}
+
+.member-roster-table {
+    margin-bottom: 12px;
+}
+
+.member-roster-row {
+    display: grid;
+    grid-template-columns: minmax(132px, 0.8fr) minmax(190px, 1.35fr) minmax(100px, 0.6fr);
+    align-items: center;
+    gap: 12px;
+    padding: 12px 13px;
+    border-bottom: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.01);
+}
+
+.member-roster-row--me {
+    background: rgba(0, 229, 255, 0.09);
+}
+
+.member-roster-person {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--text-color);
+    font-size: 13px;
+}
+
+.member-roster-person em {
+    padding: 2px 6px;
+    border-radius: 999px;
+    color: var(--primary);
+    background: var(--primary-soft);
+    font-size: 10px;
+    font-style: normal;
+    font-weight: 700;
+}
+
+.member-roster-state {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    color: var(--text-muted);
+    font-size: 11px;
+    text-transform: capitalize;
+}
+
+.member-roster-actions {
+    display: flex;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.member-empty-state--calendar {
+    margin-top: 18px;
+}
+
+@media (max-width: 1060px) {
+    .field-grid--slot {
+        grid-template-columns: repeat(2, minmax(180px, 1fr));
+    }
+
+    .member-overview-columns {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .member-upcoming-panel {
+        grid-column: span 2;
+    }
+}
+
+@media (max-width: 860px) {
+    .calendar--roster .calendar-inner {
+        min-width: 740px;
+    }
+
+    .calendar--roster .cal-cell,
+    .calendar--roster .cal-cell--blank {
+        min-height: 145px;
+    }
+
+    .slot-roster-row {
+        grid-template-columns: 1fr;
+        gap: 8px;
+    }
+
+    .slot-roster-swap {
+        justify-content: stretch;
+    }
+
+    .slot-roster-swap select {
+        width: auto;
+        min-width: 180px;
+    }
+}
+
+@media (max-width: 720px) {
+    .calendar--roster .calendar-bar,
+    .day-editor-head,
+    .member-roster-detail-head,
+    .member-schedule-head {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .calendar-tools {
+        margin-left: 0;
+    }
+
+    .calendar--roster .calendar-title {
+        min-width: 132px;
+        font-size: 18px;
+    }
+
+    .member-overview-columns {
+        grid-template-columns: 1fr;
+    }
+
+    .member-upcoming-panel {
+        grid-column: auto;
+    }
+
+    .member-schedule-summary {
+        align-self: stretch;
+    }
+
+    .field-grid--slot,
+    .role-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .slot-role-heading {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .member-roster-row {
+        grid-template-columns: 1fr;
+        gap: 5px;
+    }
+
+    .member-roster-state {
+        justify-content: flex-start;
+    }
+}
+
+@media (max-width: 520px) {
+    .calendar--roster .calendar-bar,
+    .day-editor,
+    .member-roster-detail {
+        padding: 16px;
+    }
+
+    .calendar-tools {
+        width: 100%;
+    }
+
+    .calendar-view,
+    .cal-today {
+        flex: 1;
+        justify-content: center;
+        text-align: center;
+    }
+
+    .member-upcoming-item {
+        align-items: flex-start;
+        flex-wrap: wrap;
+    }
+
+    .member-upcoming-item .pill {
+        margin-left: 56px;
+    }
+}

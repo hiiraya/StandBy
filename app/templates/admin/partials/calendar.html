@@ -1,13 +1,21 @@
 {# Month calendar. Swapped in place by schedule.js — keep it self-contained. #}
-<section class="calendar panel" data-calendar data-year="{{ year }}" data-month="{{ month }}">
-    <div class="calendar-bar">
-        <a class="cal-nav" href="{{ url_for('admin.schedule', year=prev_month[0], month=prev_month[1]) }}"
-           aria-label="Previous month">&larr;</a>
-        <h2 class="calendar-title">{{ month_name }} {{ year }}</h2>
-        <a class="cal-nav" href="{{ url_for('admin.schedule', year=next_month[0], month=next_month[1]) }}"
-           aria-label="Next month">&rarr;</a>
-        <a class="cal-today" href="{{ url_for('admin.schedule') }}">Today</a>
-    </div>
+<section class="calendar calendar--roster panel" data-calendar data-year="{{ year }}" data-month="{{ month }}">
+    <header class="calendar-bar calendar-bar--roster">
+        <div class="calendar-heading">
+            <p class="calendar-kicker">Lighting roster</p>
+            <div class="calendar-heading-row">
+                <a class="cal-nav" href="{{ url_for('admin.schedule', year=prev_month[0], month=prev_month[1]) }}"
+                   aria-label="Previous month">&larr;</a>
+                <h2 class="calendar-title">{{ month_name }} {{ year }}</h2>
+                <a class="cal-nav" href="{{ url_for('admin.schedule', year=next_month[0], month=next_month[1]) }}"
+                   aria-label="Next month">&rarr;</a>
+            </div>
+        </div>
+        <div class="calendar-tools">
+            <span class="calendar-view" aria-label="Current calendar view">Month view</span>
+            <a class="cal-today" href="{{ url_for('admin.schedule') }}">Today</a>
+        </div>
+    </header>
 
     <div class="calendar-scroll">
         <div class="calendar-inner">
@@ -17,7 +25,7 @@
                 {% endfor %}
             </div>
 
-            <div class="calendar-grid">
+            <div class="calendar-grid calendar-grid--slots">
                 {% for week in weeks %}
                     {% for day in week %}
                         {% if day is none %}
@@ -25,28 +33,34 @@
                         {% else %}
                         {% set cell_date = '%04d-%02d-%02d' % (year, month, day) %}
                         {% set day_events = events_by_day.get(day, []) %}
-                        {% set event = day_events[0] if day_events else None %}
+                        {% set draft_slots = day_events | rejectattr('is_published') | list %}
                         <a class="cal-cell
                                   {{ 'cal-cell--today' if today.year == year and today.month == month and today.day == day }}
                                   {{ 'cal-cell--selected' if selected and selected.year == year and selected.month == month and selected.day == day }}
-                                  {{ 'cal-cell--filled' if event }}
-                                  {{ 'cal-cell--draft' if event and not event.is_published }}"
+                                  {{ 'cal-cell--filled' if day_events }}
+                                  {{ 'cal-cell--draft' if draft_slots }}"
                            href="{{ url_for('admin.schedule', year=year, month=month, date=cell_date) }}"
-                           data-cal-day="{{ cell_date }}">
+                           data-cal-day="{{ cell_date }}"
+                           aria-label="Open {{ cell_date }} schedule">
                             <span class="cal-day">{{ day }}</span>
-                            {% if event %}
-                            <span class="cal-badge {{ 'cal-badge--draft' if not event.is_published }}">
-                                {{ 'Draft' if not event.is_published else 'Published' }}
-                            </span>
-                            {% for role, assignment in event.role_rows() if assignment %}
-                            <span class="cal-line cal-line--{{ assignment.status }}">
-                                <span class="cal-role" title="{{ role }}">{{ role_abbr.get(role, role[:2]) }}</span>
-                                {{ assignment.user.firstname }}
+                            {% for event in day_events %}
+                            <span class="cal-slot {{ 'cal-slot--draft' if not event.is_published else 'cal-slot--published' }}">
+                                <span class="cal-slot-head">
+                                    <strong class="cal-slot-title">{{ event.slot_label }}</strong>
+                                    <span class="cal-slot-time">{{ event.starts_at.strftime('%I:%M %p').lstrip('0') }}</span>
+                                </span>
+                                <span class="cal-slot-service">{{ event.title }}</span>
+                                {% for role, assignment in event.role_rows() if assignment %}
+                                <span class="cal-slot-person cal-slot-person--{{ assignment.status }}">
+                                    <b title="{{ role }}">{{ role_abbr.get(role, role[:2]) }}</b>
+                                    {{ assignment.user.firstname }}
+                                </span>
+                                {% endfor %}
+                                {% if not event.is_published %}
+                                <span class="cal-slot-draft">Draft</span>
+                                {% endif %}
                             </span>
                             {% endfor %}
-                            {% elif day_events | length > 1 %}
-                            <span class="cal-line cal-line--pending">+{{ day_events | length }} events</span>
-                            {% endif %}
                         </a>
                         {% endif %}
                     {% endfor %}

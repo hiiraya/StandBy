@@ -1,5 +1,6 @@
 import uuid
-from datetime import datetime, time, timedelta
+from calendar import monthrange
+from datetime import date, datetime, time, timedelta
 from pathlib import Path
 
 from flask import (
@@ -86,10 +87,10 @@ def _gear_totals():
 @main_bp.route("/index")
 @login_required
 def index():
-    """Admins land on the ops overview; members land on their own schedule."""
+    """Admins land on ops; members land on their personal overview."""
     if current_user.is_admin:
         return redirect(url_for("main.overview"))
-    return redirect(url_for("main.my_schedule"))
+    return redirect(url_for("main.member_overview"))
 
 
 @main_bp.route("/overview")
@@ -117,6 +118,68 @@ def overview():
         gear_issues=gear_issues,
         verse=VERSE,
         **overview_digest(),
+    )
+
+
+def _member_assignments(statement=None):
+    """Base query for the signed-in person's published service slots."""
+    query = db.select(ScheduleAssignment) if statement is None else statement
+    return query.join(ScheduleAssignment.event).where(
+        ScheduleAssignment.user_id == current_user.id,
+        ScheduleEvent.published_at.is_not(None),
+    )
+
+
+@main_bp.route("/my-overview")
+@login_required
+def member_overview():
+    """A personal landing page for crew, separate from the admin ops view."""
+    now = now_pht()
+    today = now.date()
+
+    # A checklist belongs to the member's satellite for the current PHT day.
+    # Once anyone at that satellite submits it, the whole local crew sees it as
+    # complete instead of every person being asked to upload the same sheet.
+    checklist_report = db.session.scalar(
+        db.select(ChecklistReport)
+        .where(
+            ChecklistReport.service_date == today,
+            ChecklistReport.venue == current_user.location,
+        )
+        .order_by(ChecklistReport.created_at.desc(), ChecklistReport.report_id.desc())
+    )
+
+    upcoming = db.session.scalars(
+        _member_assignments().where(ScheduleEvent.starts_at >= now)
+        .order_by(ScheduleEvent.starts_at.asc())
+        .limit(5)
+    ).all()
+    pending_slots = [assignment for assignment in upcoming if assignment.is_pending]
+
+    messages = db.session.scalars(
+        db.select(Notification)
+        .where(Notification.user_id == current_user.id)
+        .order_by(Notification.created_at.desc())
+        .limit(4)
+    ).all()
+    unread_messages = _scalar(
+        db.select(db.func.count(Notification.notification_id)).where(
+            Notification.user_id == current_user.id,
+            Notification.is_read.is_(False),
+        )
+    )
+
+    return render_template(
+        "member_overview.html",
+        verse=VERSE,
+        today=today,
+        now=now,
+        checklist_report=checklist_report,
+        checklist_is_complete=checklist_report is not None,
+        upcoming=upcoming,
+        pending_slots=pending_slots,
+        messages=messages,
+        unread_messages=unread_messages,
     )
 
 
@@ -600,35 +663,133 @@ def checklist_photo(report_id):
 # ---------------------------------------------------------------------------
 
 
+MONTH_NAMES = (
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December",
+)
+
+
+def _month_bounds(year, month):
+    return date(year, month, 1), date(year, month, monthrange(year, month)[1])
+
+
+def _shift_month(year, month, delta):
+    index = (year * 12 + (month - 1)) + delta
+    return index // 12, index % 12 + 1
+
+
+def _month_weeks(first, last):
+    """Monday-first calendar rows used by the personal schedule."""
+    weeks = []
+    week = [None] * first.weekday()
+    for day in range(1, last.day + 1):
+        week.append(day)
+        if len(week) == 7:
+            weeks.append(week)
+            week = []
+    if week:
+        weeks.append(week + [None] * (7 - len(week)))
+    return weeks
+
+
+def _read_schedule_date(raw):
+    try:
+        return date.fromisoformat((raw or "").strip()) if raw else None
+    except ValueError:
+        return None
+
+
 @main_bp.route("/my-schedule")
 @login_required
 def my_schedule():
-    """The signed-in member's own schedule, split into upcoming and past."""
-    # Wall-clock comparison: schedule times are local Philippine time.
+    """A member's assigned published slots in a roster-style month calendar."""
     now = now_pht()
+    requested = _read_schedule_date(request.args.get("date"))
+    anchor = requested or now.date()
 
-    assignments = db.session.scalars(
-        db.select(ScheduleAssignment)
-        .join(ScheduleAssignment.event)
-        .where(ScheduleAssignment.user_id == current_user.id)
-        .where(ScheduleEvent.published_at.is_not(None))
-        .order_by(ScheduleEvent.starts_at)
+    try:
+        year = int(request.args.get("year", anchor.year))
+        month = int(request.args.get("month", anchor.month))
+        if not 1 <= month <= 12 or not 2000 <= year <= 2100:
+            raise ValueError
+    except (TypeError, ValueError):
+        year, month = anchor.year, anchor.month
+
+    first, last = _month_bounds(year, month)
+    month_assignments = db.session.scalars(
+        _member_assignments()
+        .where(ScheduleEvent.starts_at >= datetime.combine(first, time.min))
+        .where(ScheduleEvent.starts_at < datetime.combine(last + timedelta(days=1), time.min))
+        .order_by(ScheduleEvent.starts_at.asc(), ScheduleAssignment.assignment_id.asc())
     ).all()
 
-    upcoming = [a for a in assignments if a.event.starts_at >= now]
-    past = [a for a in assignments if a.event.starts_at < now]
-    past.reverse()  # most recent first
+    assignments_by_day = {}
+    for assignment in month_assignments:
+        assignments_by_day.setdefault(assignment.event.starts_at.day, []).append(assignment)
 
-    pending = [a for a in upcoming if a.is_pending]
+    # Opening the page should lead with a useful roster if one exists.  Month
+    # navigation without a date picks the first assigned run in that month;
+    # an otherwise empty month keeps a harmless in-month date selected.
+    selected = requested
+    if selected is None:
+        selected_assignment = next(
+            (row for row in month_assignments if row.event.starts_at >= now),
+            month_assignments[0] if month_assignments else None,
+        )
+        if selected_assignment is not None:
+            selected = selected_assignment.event.event_date
+        elif year == now.year and month == now.month:
+            selected = now.date()
+        else:
+            selected = first
+
+    selected_assignments = [
+        assignment
+        for assignment in month_assignments
+        if assignment.event.event_date == selected
+    ]
+    if selected and not selected_assignments and not (selected.year == year and selected.month == month):
+        selected_assignments = db.session.scalars(
+            _member_assignments()
+            .where(db.func.date(ScheduleEvent.starts_at) == selected)
+            .order_by(ScheduleEvent.starts_at.asc(), ScheduleAssignment.assignment_id.asc())
+        ).all()
+
+    upcoming_count = sum(
+        1 for assignment in month_assignments if assignment.event.starts_at >= now
+    )
+    pending_count = sum(
+        1
+        for assignment in month_assignments
+        if assignment.event.starts_at >= now and assignment.is_pending
+    )
 
     return render_template(
         "my_schedule.html",
-        upcoming=upcoming,
-        past=past,
-        pending_count=len(pending),
-        response_form=ScheduleResponseForm(),
+        year=year,
+        month=month,
+        month_name=MONTH_NAMES[month - 1],
+        weeks=_month_weeks(first, last),
+        first=first,
+        last=last,
+        prev_month=_shift_month(year, month, -1),
+        next_month=_shift_month(year, month, 1),
+        today=now.date(),
         now=now,
+        assignments_by_day=assignments_by_day,
+        selected=selected,
+        selected_assignments=selected_assignments,
+        upcoming_count=upcoming_count,
+        pending_count=pending_count,
     )
+
+
+def _my_schedule_return_url():
+    """Keep a response on the selected calendar day when JavaScript is off."""
+    selected = _read_schedule_date(request.form.get("return_date"))
+    if selected is not None:
+        return url_for("main.my_schedule", date=selected.isoformat())
+    return url_for("main.my_schedule")
 
 
 @main_bp.route("/my-schedule/<int:assignment_id>/respond", methods=["POST"])
@@ -644,7 +805,7 @@ def respond_assignment(assignment_id):
     form = ScheduleResponseForm()
     if not form.validate_on_submit():
         flash("That response could not be saved.", "error")
-        return redirect(url_for("main.my_schedule"))
+        return redirect(_my_schedule_return_url())
 
     if form.action.data == "confirm":
         assignment.status = STATUS_CONFIRMED
@@ -654,14 +815,14 @@ def respond_assignment(assignment_id):
         reason = (form.reason.data or "").strip()
         if not reason:
             flash("Add a short reason so the admin can arrange a swap.", "error")
-            return redirect(url_for("main.my_schedule"))
+            return redirect(_my_schedule_return_url())
         assignment.status = STATUS_DECLINED
         assignment.reason = reason
         flash("Marked as unavailable. The admin will arrange a swap.", "warning")
 
     assignment.responded_at = utcnow()
     db.session.commit()
-    return redirect(url_for("main.my_schedule"))
+    return redirect(_my_schedule_return_url())
 
 
 # ---------------------------------------------------------------------------
