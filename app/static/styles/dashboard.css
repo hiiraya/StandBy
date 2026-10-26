@@ -597,7 +597,7 @@ body {
     color: var(--text-color);
 }
 
-.pill--cog-dasma-main {
+.pill--cog-dasma {
     background: var(--primary-soft);
     color: var(--primary);
 }
@@ -605,6 +605,24 @@ body {
 .pill--cog-silang {
     background: var(--tertiary-soft);
     color: var(--tertiary);
+}
+
+.pill--cog-jabez {
+    background: var(--secondary-soft);
+    color: var(--secondary);
+}
+
+/* Outlined rather than filled so all four read differently in one list. */
+.pill--cog-trece {
+    background: transparent;
+    border: 1px solid rgba(0, 229, 255, 0.45);
+    color: var(--primary);
+}
+
+/* Older rows may still hold the previous venue name. */
+.pill--cog-dasma-main {
+    background: var(--primary-soft);
+    color: var(--primary);
 }
 
 /* Older rows may still hold the previous venue names */
@@ -2063,9 +2081,16 @@ img.avatar {
 
 .member-meta {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
     margin: 6px 0;
+}
+
+/* "COG Dasma-Main" used to break into three lines and shove the card around. */
+.member-meta .pill,
+.profile-pills .pill {
+    white-space: nowrap;
 }
 
 .member-id {
@@ -2256,14 +2281,17 @@ img.avatar {
 
 .avatar-trigger {
     position: relative;
-    display: block;
+    display: grid;
+    place-items: center;
     width: fit-content;
     border-radius: 50%;
+    line-height: 0;
     cursor: pointer;
 }
 
+/* Do not change how .avatar lays itself out — the initials fallback is a
+   centred grid, and overriding it pushed the letters into the corner. */
 .avatar-trigger .avatar {
-    display: block;
     transition: filter 0.18s ease, transform 0.18s ease;
 }
 
@@ -2285,6 +2313,7 @@ img.avatar {
     color: #fff;
     font-size: 9px;
     font-weight: 700;
+    line-height: 1.25;
     letter-spacing: 0.08em;
     text-transform: uppercase;
     opacity: 0;

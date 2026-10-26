@@ -39,8 +39,9 @@ flask --app run.py db upgrade
 
 For future model changes, generate and apply a migration with `flask --app run.py db migrate -m "Describe the change"` and `flask --app run.py db upgrade`. Keep the `migrations/` directory in version control.
 
-The latest revisions, `9f1c4d2ba7e3` and `3c7b9e10d5a2`, add
-`user.avatar_filename`, `user.must_change_password`, and `user.location`. Run
+The latest revisions add `user.avatar_filename`, `user.must_change_password`,
+and `user.location` (`9f1c4d2ba7e3`, `3c7b9e10d5a2`), then rename the old
+`COG Dasma-Main` venue to `COG Dasma` in every table (`d5e8a1f47c93`). Run
 `db upgrade` after pulling to get them.
 
 ## Demo data
@@ -105,7 +106,7 @@ which hides the Operations links unless `current_user.is_admin`.
 | My Schedule (confirm / decline) | yes | yes |
 | Checklist (upload photo) | yes | yes |
 | Report an Incident | yes | yes |
-| My Profile, change password | yes | yes |
+| Your account, change password | yes | yes |
 
 `/index` sends admins to the overview and members to My Schedule. Access is
 enforced server-side by `admin_required` in `app/auth.py` (403 for signed-in
@@ -124,26 +125,31 @@ the shared default password **`member12345`** and `must_change_password` set.
 The first sign-in goes straight to a **New password** dialog; the rest of the
 site stays shut until it is saved, and logging out is the only other option.
 
-**Changing a password** is a dialog on My Profile, not a page — it is posted with
+**Changing a password** is a dialog on your account page, not a page of its own — it is posted with
 `fetch` and answers JSON, so the page never reloads. There is no current-password
 field: the session already proves who you are, and new accounts arrive with the
 default password. The default password itself is refused as a new password.
 Errors come back as 422 with field-level messages.
 
-**Satellite.** Every member belongs to `COG Dasma-Main` or `COG Silang`
-(`app/constants.py`). Admins pick it when adding someone; members change it on My
-Profile, and it shows as a pill on the members page.
+**Satellite.** Every member belongs to one of four sites — `COG Dasma`,
+`COG Silang`, `COG Jabez`, `COG Trece` (`app/constants.py`). Admins pick it when
+adding someone; members change it on their profile page, and it shows as a pill
+on the members page.
 
-**Profile pictures.** The picture on My Profile is the button: hover it (a
+**Profile pictures.** The picture on your account page is the button: hover it (a
 *Change* overlay appears) and click to open the file picker — choosing a file
 uploads it immediately. PNG or JPG, up to 5 MB, checked by extension *and* magic
 bytes. Files live in `instance/uploads/avatars/` and are served through
 `/members/<id>/avatar`, not from `/static`. Replacing a picture deletes the old
 file; *Remove picture* falls back to initials. The picture shows in the sidebar,
-on My Profile, and on the members page. Without JavaScript a `<noscript>` upload
+on your account page, and on the members page. Without JavaScript a `<noscript>` upload
 button covers the same ground.
 
 The same page edits name, email, and satellite.
+
+**Getting to your account.** There is no nav item for it: the sidebar footer
+(your picture and name) is the link, and it never shows an active/selected state,
+so nothing is highlighted while you are on that page.
 
 **Logging out.** The sidebar footer under your name shows your picture, name,
 role, member ID, and a *Log out* button — a POST form with a CSRF token that
@@ -282,7 +288,7 @@ happens, and `prefers-reduced-motion` swaps the sweep for a static bar.
 | --- | --- |
 | Operator | Free text, pre-filled with the signed-in member's name |
 | Date | Native date picker, defaults to today |
-| Location | `COG Dasma-Main` or `COG Silang` |
+| Location | `COG Dasma`, `COG Silang`, `COG Jabez`, or `COG Trece` |
 | Checklist photo | **Required**, PNG/JPG, max 5 MB |
 
 Submitting creates a `checklist_report` row; the page then lists the twelve most

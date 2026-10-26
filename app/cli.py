@@ -101,26 +101,26 @@ DEMO_EQUIPMENT = [
 
 # (offset, hour, title, venue, LD, assist, observer, published)
 DEMO_EVENTS = [
-    (2, 8, "Sunday First Service", "COG Dasma-Main", "SB-002", "SB-003", "SB-004", True),
+    (2, 8, "Sunday First Service", "COG Dasma", "SB-002", "SB-003", "SB-004", True),
     (4, 9, "Sunday Service", "COG Silang", "SB-006", "SB-007", "SB-008", True),
-    (7, 14, "Midweek Rehearsal", "COG Dasma-Main", "SB-008", "SB-009", None, True),
-    (9, 8, "Sunday First Service", "COG Dasma-Main", "SB-003", "SB-004", "SB-005", False),
+    (7, 14, "Midweek Rehearsal", "COG Dasma", "SB-008", "SB-009", None, True),
+    (9, 8, "Sunday First Service", "COG Dasma", "SB-003", "SB-004", "SB-005", False),
     (11, 9, "Sunday Service", "COG Silang", "SB-007", "SB-006", None, False),
-    (-7, 8, "Sunday First Service", "COG Dasma-Main", "SB-010", "SB-011", "SB-012", True),
+    (-7, 8, "Sunday First Service", "COG Dasma", "SB-010", "SB-011", "SB-012", True),
 ]
 
 # (priority, title, location, description, reporter)
 DEMO_INCIDENTS = [
-    (PRIORITY_CRITICAL, "Main dimmer rack tripped", "COG Dasma-Main",
+    (PRIORITY_CRITICAL, "Main dimmer rack tripped", "COG Dasma",
      "Par cans on channel 12-16 went dark mid-worship. Rack reset brought them back "
      "but channel 14 keeps dropping.", "SB-002"),
     (PRIORITY_HIGH, "Only one working gooseneck", "COG Silang",
      "The second pulpit light is dead. We borrowed one from storage but it is not "
      "mounted properly.", "SB-006"),
-    (PRIORITY_MEDIUM, "XLR cable intermittent", "COG Dasma-Main",
+    (PRIORITY_MEDIUM, "XLR cable intermittent", "COG Dasma",
      "Channel 3 on the snake cuts out when the cable is moved near the stage lip.",
      "SB-003"),
-    (PRIORITY_LOW, "Spare gel sheets running low", "COG Dasma-Main",
+    (PRIORITY_LOW, "Spare gel sheets running low", "COG Dasma",
      "Down to two sheets of CTB. Still enough for this month.", "SB-004"),
 ]
 
