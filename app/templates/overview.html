@@ -34,6 +34,14 @@
         {% endwith %}
     </div>
     
+    <div class="pulse-field" aria-hidden="true">
+        <span class="pulse pulse--primary pulse--a"></span>
+        <span class="pulse pulse--secondary pulse--b"></span>
+        <span class="pulse pulse--tertiary pulse--c"></span>
+        <span class="pulse pulse--primary pulse--d"></span>
+        <span class="pulse pulse--secondary pulse--e"></span>
+    </div>
+
     <div class="layout">
     <aside class="sidebar">
         <div class="logo">
@@ -97,13 +105,17 @@
                 </p>
             </a>
 
-            <a class="stat-card stat-card--link" href="{{ url_for('admin.checklist_status') if current_user.is_admin else url_for('main.checklist') }}">
+            <a class="stat-card stat-card--link {{ 'stat-card--pending' if pending_checklists else 'stat-card--clear' }}"
+               href="{{ url_for('admin.checklist_status') if current_user.is_admin else url_for('main.checklist') }}">
                 <div class="stat-head">
-                    <span class="stat-label">Pending Checklists</span>
+                    <span class="stat-label">
+                        {%- if pending_checklists %}<span class="pulse-dot" aria-hidden="true"></span>{% endif -%}
+                        Pending Checklists
+                    </span>
                     <img src="{{ url_for('static', filename='images/Icons/scroll.svg') }}" class="stat-icon" alt="">
                 </div>
                 <div class="stat-value">{{ pending_checklists | length }}<span class="stat-total">/{{ checklist_total }}</span></div>
-                <progress class="progress{% if pending_checklists %} warn{% endif %}" value="{{ pending_checklists | length }}" max="{{ checklist_total or 1 }}"></progress>
+                <progress class="progress{% if pending_checklists %} alert{% endif %}" value="{{ pending_checklists | length }}" max="{{ checklist_total or 1 }}"></progress>
                 <p class="stat-note">
                     {%- if pending_checklists | length == 0 -%}
                         All locations submitted today

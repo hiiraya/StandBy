@@ -144,6 +144,24 @@ straight from `/static`. Validation runs on both sides:
 caps the photo itself. Both live in `config.py`. Location values live in
 `LOCATIONS` in `app/forms.py` and `ChecklistReport.VENUES` in the model.
 
+## Motion
+
+The dashboard is not static: every dashboard page renders a `.pulse-field` of
+five blurred circles in the palette colours (primary, secondary, tertiary) that
+slowly breathe in and out at different speeds and offsets. It is
+`pointer-events: none` and sits at `z-index: 0` behind a `z-index: 1` `.layout`,
+so it can never block a click or a link.
+
+Two smaller details reuse the same idea:
+
+- the Pending Checklists card shows a live `.pulse-dot` next to its label and
+  tints its value amber (`--tertiary`) while locations are outstanding, turning
+  primary (`--primary`) once everything is submitted
+- each pending location on the admin status page gets the same dot in its pill
+
+All of it is disabled under `prefers-reduced-motion: reduce`, which drops the
+circles to a static low-opacity glow and stops the dots.
+
 ## Design tokens
 
 Colours and surfaces come from `app/static/styles/palette.css`, which every
