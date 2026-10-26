@@ -334,6 +334,22 @@ Add `data-loader-message="..."` to any link or form to customise the overlay
 label. A 15-second safety timeout hides the overlay if a navigation never
 happens, and `prefers-reduced-motion` swaps the sweep for a static bar.
 
+## Responsive layout
+
+On screens at or below 900px, the signed-in dashboard replaces the permanently
+visible sidebar with a compact top bar and an off-canvas navigation drawer. The
+drawer uses the same role-aware sidebar markup (rather than a duplicated mobile
+menu), closes after a link is selected, and supports its backdrop, **Escape**,
+keyboard focus wrapping, and reduced motion. The account card remains in that
+drawer, so it is still the way to open the profile.
+
+Dashboard content switches to single-column cards and stacked actions on phone
+widths. Data tables retain a horizontal scroll container, and both the admin and
+member month calendars keep their deliberately wide seven-day grid inside their
+own touch-scroll area; the page itself does not widen. `mobile-nav.js` owns the
+drawer while `loader.js` continues to replace only `<main>`, preserving soft
+navigation and in-place calendar updates.
+
 ## Checklist
 
 `/checklist` submits a photo of a completed checklist. The form has four fields:
@@ -400,10 +416,11 @@ low-opacity glow, the dots stop, and no entrance animation is attached.
 
 Load order for every dashboard page lives in
 `app/templates/partials/scripts.html`: anime.js, `background.js`,
-`animations.js`, `toast.js`, then globally delegated `schedule.js`, any remaining
-page scripts (`page_scripts`), and `loader.js` last. `schedule.js` is global on
-purpose: a soft sidebar navigation swaps in the admin calendar without executing
-the fetched document's script tags, but its delegated handlers are already ready.
+`animations.js`, `toast.js`, globally delegated `schedule.js`, `mobile-nav.js`,
+any remaining page scripts (`page_scripts`), and `loader.js` last. `schedule.js`
+is global on purpose: a soft sidebar navigation swaps in the admin calendar
+without executing the fetched document's script tags, but its delegated handlers
+are already ready.
 
 ## Design tokens
 

@@ -30,7 +30,8 @@ body{
 }
 
 .wrapper {
-    width: clamp(400px, 32vw, 200px);   /* min, preferred, max */
+    /* Never force a 400px card onto a 320px handset. */
+    width: min(400px, calc(100vw - 32px));
     background: transparent;
     backdrop-filter: blur(15px) ;
     color: white;
@@ -145,4 +146,51 @@ body{
 .site-footer p {
     font-size: 12px;
     color: rgba(255, 255, 255, 0.7);
+}
+
+/* The sign-in card and fixed footer stay inside narrow phone viewports. */
+@media (max-width: 480px) {
+    body {
+        padding: 18px 16px 72px;
+    }
+
+    .wrapper {
+        width: 100%;
+        padding: 34px 20px;
+        border-radius: 13px;
+    }
+
+    .wrapper h1 {
+        font-size: 28px;
+    }
+
+    .wrapper .input-bx {
+        margin: 20px 0;
+    }
+
+    .site-footer {
+        gap: 10px;
+        padding: 10px 12px;
+    }
+
+    .site-footer img {
+        height: 20px;
+    }
+
+    .site-footer p {
+        font-size: 10px;
+        text-align: center;
+    }
+}
+
+@media (max-height: 620px) and (max-width: 700px) {
+    body {
+        align-items: flex-start;
+        overflow-y: auto;
+    }
+
+    .wrapper {
+        margin-top: 16px;
+        margin-bottom: 24px;
+    }
 }

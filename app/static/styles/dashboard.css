@@ -135,7 +135,7 @@ body {
     gap: 20px;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 1060px) {
     .stats-grid {
         grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
     }
@@ -3840,5 +3840,538 @@ body.gate {
 
     .member-upcoming-item .pill {
         margin-left: 56px;
+    }
+}
+
+/* ------------------------------------------------------------------ *
+ * Responsive shell
+ *
+ * The desktop sidebar stays in the document for soft navigation. On phones it
+ * becomes a focus-managed drawer (see mobile-nav.js), keeping the content area
+ * full width instead of permanently sacrificing 240px to navigation.
+ * ------------------------------------------------------------------ */
+
+body {
+    max-width: 100%;
+    overflow-x: hidden;
+}
+
+.main,
+.calendar,
+.calendar-scroll,
+.member-schedule-summary {
+    min-width: 0;
+    max-width: 100%;
+}
+
+/* Intentionally wide: this is what makes the seven-day grid scroll rather
+   than compressing or widening the page on a phone. */
+.calendar-inner {
+    min-width: 620px;
+}
+
+.calendar-scroll,
+.table-wrap,
+.member-schedule-summary {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+}
+
+.calendar-scroll {
+    touch-action: pan-x pan-y;
+}
+
+.mobile-nav-bar,
+.mobile-nav-backdrop,
+.mobile-nav-close {
+    display: none;
+}
+
+@media (max-width: 900px) {
+    .layout {
+        display: block;
+        min-height: 100dvh;
+        padding-top: 64px;
+    }
+
+    .main {
+        width: 100%;
+        padding: 24px;
+    }
+
+    /* Scroll-to-editor requests account for the fixed mobile bar. */
+    [data-schedule-editor] {
+        scroll-margin-top: 82px;
+    }
+
+    /* With JavaScript, the unchanged role-aware sidebar becomes a drawer. */
+    html.js .mobile-nav-bar {
+        position: fixed;
+        top: 0;
+        right: 0;
+        left: 0;
+        z-index: 50;
+        display: flex;
+        align-items: center;
+        height: calc(58px + env(safe-area-inset-top, 0px));
+        padding: env(safe-area-inset-top, 0px) 14px 0;
+        border-bottom: 1px solid var(--line);
+        background: rgba(7, 8, 15, 0.94);
+        box-shadow: 0 8px 26px rgba(0, 0, 0, 0.28);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+    }
+
+    .mobile-nav-toggle,
+    .mobile-nav-spacer {
+        flex: 0 0 42px;
+        width: 42px;
+        height: 42px;
+    }
+
+    .mobile-nav-toggle {
+        display: grid;
+        place-items: center;
+        padding: 0;
+        border: 1px solid var(--line-strong);
+        border-radius: 10px;
+        background: var(--bg-inner);
+        color: var(--text-color);
+        cursor: pointer;
+    }
+
+    .mobile-nav-toggle:hover,
+    .mobile-nav-toggle:focus-visible {
+        border-color: var(--primary);
+        color: var(--primary);
+        outline: none;
+    }
+
+    .mobile-nav-brand {
+        flex: 1;
+        overflow: hidden;
+        color: var(--text-color);
+        font-size: 16px;
+        font-weight: 800;
+        letter-spacing: 0.01em;
+        line-height: 42px;
+        text-align: center;
+        text-decoration: none;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .mobile-nav-brand:focus-visible {
+        border-radius: 8px;
+        outline: 2px solid var(--primary);
+        outline-offset: 2px;
+    }
+
+    html.js .sidebar {
+        position: fixed;
+        z-index: 70;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: min(320px, calc(100vw - 42px));
+        height: 100vh;
+        height: 100dvh;
+        padding: calc(20px + env(safe-area-inset-top, 0px)) 14px calc(20px + env(safe-area-inset-bottom, 0px));
+        border-right: 1px solid var(--line-strong);
+        box-shadow: 18px 0 48px rgba(0, 0, 0, 0.44);
+        overscroll-behavior: contain;
+        transform: translateX(-105%);
+        transition: transform 0.24s ease;
+        will-change: transform;
+    }
+
+    html.js .mobile-nav-close {
+        position: absolute;
+        top: calc(16px + env(safe-area-inset-top, 0px));
+        right: 14px;
+        display: grid;
+        place-items: center;
+        width: 40px;
+        height: 40px;
+        padding: 0;
+        border: 1px solid var(--line-strong);
+        border-radius: 10px;
+        background: var(--bg-inner);
+        color: var(--text-muted);
+        cursor: pointer;
+    }
+
+    html.js .mobile-nav-close:hover,
+    html.js .mobile-nav-close:focus-visible {
+        border-color: var(--primary);
+        color: var(--primary);
+        outline: none;
+    }
+
+    html.js .sidebar .logo {
+        padding-right: 50px;
+    }
+
+    html.js body.mobile-nav-open .sidebar {
+        transform: translateX(0);
+    }
+
+    html.js .mobile-nav-backdrop {
+        position: fixed;
+        z-index: 60;
+        inset: 0;
+        display: block;
+        width: 100%;
+        height: 100%;
+        padding: 0;
+        border: 0;
+        background: rgba(2, 4, 9, 0.58);
+        cursor: pointer;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.24s ease;
+    }
+
+    html.js body.mobile-nav-open .mobile-nav-backdrop {
+        opacity: 1;
+        pointer-events: auto;
+    }
+
+    body.mobile-nav-open {
+        overflow: hidden;
+    }
+
+    /* A no-script phone still gets an ordinary, usable stacked sidebar. */
+    html:not(.js) .sidebar {
+        position: relative;
+        width: 100%;
+        height: auto;
+        max-height: none;
+        padding: 18px 14px;
+    }
+
+    .stats-grid {
+        grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    }
+
+    .overview-columns {
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    }
+
+    .calendar {
+        max-width: 100%;
+    }
+}
+
+@media (max-width: 720px) {
+    .page-head {
+        margin-bottom: 18px;
+    }
+
+    .page-head h1 {
+        font-size: 24px;
+    }
+
+    .page-head--row {
+        align-items: stretch;
+    }
+
+    .page-head--row > .btn-primary,
+    .page-head--row > .btn-ghost,
+    .page-head--row > [data-schedule-actions],
+    .page-head--row > [data-schedule-actions] form {
+        width: 100%;
+    }
+
+    .page-head--row > [data-schedule-actions] .btn-primary {
+        width: 100%;
+    }
+
+    .stats-grid {
+        grid-template-columns: 1fr;
+        gap: 14px;
+    }
+
+    .stat-card {
+        padding: 18px;
+    }
+
+    .calendar-heading {
+        width: 100%;
+    }
+
+    .calendar-heading-row {
+        width: 100%;
+    }
+
+    .calendar--roster .calendar-title {
+        min-width: 0;
+        flex: 1;
+    }
+
+    .calendar-tools {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        width: 100%;
+    }
+
+    .calendar-view,
+    .cal-today {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 42px;
+        padding-right: 8px;
+        padding-left: 8px;
+        text-align: center;
+    }
+
+    .cal-nav {
+        width: 40px;
+        height: 40px;
+    }
+
+    .calendar--roster .calendar-inner {
+        min-width: 720px;
+    }
+
+    .calendar--roster .calendar-scroll {
+        max-height: min(64vh, 640px);
+    }
+
+    .slot-editor,
+    .member-roster-card {
+        padding: 16px;
+    }
+
+    .slot-editor-head,
+    .slot-roster-head,
+    .member-roster-card-head {
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .slot-roster-swap,
+    .slot-roster-swap.swap-row {
+        width: 100%;
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .slot-roster-swap select,
+    .slot-roster-swap .btn-ghost {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .member-roster-actions,
+    .sched-actions {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .member-roster-actions > .btn-primary,
+    .member-roster-actions > .btn-ghost,
+    .sched-actions > .btn-primary,
+    .sched-actions > .btn-ghost,
+    .sched-actions > button,
+    .sched-reason-field {
+        width: 100%;
+    }
+
+    .incident-row {
+        flex-direction: column;
+        gap: 14px;
+        padding: 16px;
+    }
+
+    .incident-row > form,
+    .incident-row > form .btn-ghost {
+        width: 100%;
+    }
+
+    .filter-tab--toggle {
+        margin-left: 0;
+    }
+
+    .status-filter-row .wtfinput {
+        flex: 1 1 180px;
+        width: 100%;
+        min-width: 0;
+    }
+
+    .member-toolbar .wtfinput {
+        max-width: none;
+    }
+
+    .notif {
+        padding: 14px;
+    }
+
+    .member-schedule-summary {
+        overflow-x: auto;
+    }
+}
+
+@media (max-width: 520px) {
+    .layout {
+        padding-top: 60px;
+    }
+
+    html.js .mobile-nav-bar {
+        height: calc(54px + env(safe-area-inset-top, 0px));
+        padding-right: 10px;
+        padding-left: 10px;
+    }
+
+    .mobile-nav-toggle,
+    .mobile-nav-spacer {
+        flex-basis: 40px;
+        width: 40px;
+        height: 40px;
+    }
+
+    .main {
+        padding: 16px;
+    }
+
+    .page-head h1 {
+        font-size: 22px;
+    }
+
+    .page-sub {
+        font-size: 12px;
+        line-height: 1.5;
+    }
+
+    .panel,
+    .status-card {
+        padding: 16px;
+        border-radius: 14px;
+    }
+
+    .welcome-card--photo {
+        padding: 22px 18px;
+    }
+
+    .welcome-card--photo .welcome-name {
+        font-size: 26px;
+    }
+
+    .field-grid,
+    .field-grid--slot,
+    .role-grid,
+    .member-overview-columns,
+    .overview-columns,
+    .status-grid,
+    .member-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .form-actions,
+    .slot-actions,
+    .day-actions {
+        align-items: stretch;
+        flex-direction: column;
+        gap: 9px;
+    }
+
+    .form-actions > .btn-primary,
+    .form-actions > .btn-ghost,
+    .form-actions > button,
+    .slot-actions > form,
+    .slot-actions > form > button,
+    .day-actions > .btn-primary,
+    .day-actions > .btn-ghost,
+    .day-actions > button {
+        width: 100%;
+    }
+
+    .btn-primary,
+    .btn-ghost {
+        min-height: 44px;
+    }
+
+    .calendar--roster .calendar-bar,
+    .day-editor,
+    .member-roster-detail {
+        padding: 16px;
+    }
+
+    .calendar--roster .calendar-inner {
+        min-width: 680px;
+    }
+
+    .calendar--roster .cal-cell,
+    .calendar--roster .cal-cell--blank {
+        min-height: 132px;
+    }
+
+    .day-editor-head h2,
+    .member-roster-detail-head h2 {
+        font-size: 18px;
+    }
+
+    .member-schedule-summary span {
+        padding: 8px 10px;
+    }
+
+    .member-upcoming-item .pill {
+        margin-left: 0;
+    }
+
+    .status-card-head {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .status-facts div {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    .status-facts dd {
+        text-align: left;
+    }
+
+    .table-wrap {
+        margin-right: -2px;
+        padding-bottom: 4px;
+    }
+
+    .data-table {
+        min-width: 560px;
+    }
+
+    .status-form {
+        min-width: 220px;
+    }
+
+    .modal {
+        align-items: flex-end;
+        padding: 12px;
+    }
+
+    .modal-card {
+        max-height: calc(100dvh - 24px);
+        padding: 20px;
+        overflow-y: auto;
+        border-radius: 16px;
+    }
+
+    .profile-meta,
+    .member-email,
+    .notif-message,
+    .incident-desc,
+    .slot-roster-reason {
+        overflow-wrap: anywhere;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html.js .sidebar,
+    html.js .mobile-nav-backdrop {
+        transition: none;
     }
 }

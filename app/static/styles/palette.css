@@ -140,3 +140,18 @@ input.wtfinput[type="date"]::-webkit-calendar-picker-indicator {
 .toast.warning { border-left-color: var(--tertiary); }
 .toast.error,
 .toast.danger  { border-left-color: var(--secondary); }
+@media (max-width: 480px) {
+    .toast-container {
+        top: calc(10px + env(safe-area-inset-top, 0px));
+        right: 12px;
+        left: 12px;
+    }
+
+    .toast {
+        width: 100%;
+        min-width: 0;
+        max-width: none;
+        padding: 13px 15px;
+        font-size: 13px;
+    }
+}
