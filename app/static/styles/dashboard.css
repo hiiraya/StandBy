@@ -8,7 +8,6 @@
 
 
 :root {
-    /* Mapped onto the design tokens in palette.css */
     --background-color: var(--bg-app);
     --sidebar-color: var(--bg-sidebar);
     --border-color: var(--line);
@@ -29,7 +28,7 @@ body {
 .sidebar {
     width: 240px;
     height: 100vh;
-    position: sticky;              /* stays put while the main area scrolls */
+    position: sticky;
     top: 0;
     overflow-y: auto;
     background: var(--sidebar-color);
@@ -49,7 +48,6 @@ body {
     align-items: center;
     gap: 10px;
 }
-/* Logo */
 .logo {
     font-size: 1.3rem;
     font-weight: 800;
@@ -69,7 +67,6 @@ body {
     margin-top: 2px;
 }
 
-/* Section labels */
 .nav-label {
     font-size: 0.65rem;
     font-weight: 700;
@@ -80,7 +77,6 @@ body {
     margin: 20px 0 8px;
 }
 
-/* Links */
 .sidebar ul {
     list-style: none;
 }
@@ -90,7 +86,7 @@ body {
 }
 
 .sidebar a {
-    display: flex;              /* was block */
+    display: flex;
     align-items: center;
     gap: 10px;
     padding: 10px 12px;
@@ -106,7 +102,6 @@ body {
     background: var(--bg-hover);
 }
 
-/* Active item: primary with a glow */
 .sidebar a.active {
     background: var(--cyan);
     color: var(--on-primary);
@@ -115,7 +110,7 @@ body {
 }
 
 .sidebar a.active .icons {
-    filter: none;   /* back to the icon's original dark color */
+    filter: none;
 }
 
 .layout {
@@ -128,20 +123,18 @@ body {
     padding: 30px;
 }
 
-/* Three equal cards that share the full width of the main area */
+/* Equal dashboard cards reflow before the content column becomes cramped. */
 .stats-grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+    align-items: stretch;
     gap: 20px;
 }
 
-@media (max-width: 1060px) {
-    .stats-grid {
-        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    }
-}
-
 .stat-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
     background: var(--bg-card);
     border: 1px solid var(--line-strong);
     border-radius: 16px;
@@ -151,19 +144,24 @@ body {
 
 .stat-head {
     display: flex;
+    min-width: 0;
     justify-content: space-between;
     align-items: center;
     margin-bottom: 14px;
 }
 
 .stat-label {
+    min-width: 0;
+    overflow-wrap: anywhere;
     font-size: 12px;
     letter-spacing: 1px;
+    line-height: 1.35;
     text-transform: uppercase;
     opacity: 0.7;
 }
 
 .stat-icon {
+    flex: 0 0 auto;
     width: 20px;
     height: 20px;
     padding: 6px;
@@ -186,11 +184,11 @@ body {
 }
 
 .stat-note {
+    overflow-wrap: anywhere;
     font-size: 13px;
     opacity: 0.7;
 }
 
-/* Progress bars */
 .progress {
     -webkit-appearance: none;
     appearance: none;
@@ -230,7 +228,6 @@ body {
 .progress.alert::-moz-progress-bar {
     background: var(--tertiary);
 }
-/* Welcome banner: full-width row above the stat cards */
 .welcome-card {
     display: flex;
     align-items: center;
@@ -339,7 +336,6 @@ body {
     margin-bottom: 16px;
 }
 
-/* Form layout */
 .field-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -409,7 +405,6 @@ body {
     color: var(--secondary);
 }
 
-/* Checklist rows */
 .check-list {
     list-style: none;
     display: grid;
@@ -497,7 +492,6 @@ body {
     white-space: nowrap;
 }
 
-/* Buttons */
 .form-actions {
     display: flex;
     align-items: center;
@@ -544,7 +538,6 @@ body {
     color: var(--primary);
 }
 
-/* Tables */
 .table-wrap {
     overflow-x: auto;
 }
@@ -670,7 +663,7 @@ body {
  * ------------------------------------------------------------------ */
 
 .stat-card--link {
-    display: block;
+    display: flex;
     color: var(--text-color);
     text-decoration: none;
     transition: border-color 0.2s, background 0.2s, transform 0.2s, box-shadow 0.2s;
@@ -846,7 +839,6 @@ body {
     background: var(--tertiary);
 }
 
-/* Each circle: own size, spot, timing and offset */
 .pulse--a {
     width: 340px;
     height: 340px;
@@ -1181,7 +1173,6 @@ body {
     align-self: flex-start;
 }
 
-/* Pills for the three answer states */
 .pill--danger {
     background: var(--secondary-soft);
     color: var(--secondary);
@@ -1677,7 +1668,6 @@ body {
     color: var(--secondary);
 }
 
-/* Day editor */
 .day-editor .panel-title {
     display: flex;
     align-items: center;
@@ -1767,7 +1757,6 @@ body {
     }
 }
 
-/* Notifications */
 .notif-list {
     display: grid;
     gap: 10px;
@@ -2010,7 +1999,6 @@ img.avatar {
     color: var(--secondary);
 }
 
-/* Members page ------------------------------------------------------- */
 
 .member-toolbar {
     display: flex;
@@ -2114,7 +2102,6 @@ img.avatar {
     color: var(--primary);
 }
 
-/* Profile page ------------------------------------------------------- */
 
 .profile-head {
     display: flex;
@@ -2156,7 +2143,6 @@ img.avatar {
     gap: 12px;
 }
 
-/* Password page ------------------------------------------------------ */
 
 .password-layout {
     display: grid;
@@ -2624,12 +2610,14 @@ body.gate {
 
 .overview-columns {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
     gap: 20px;
-    align-items: start;
+    align-items: stretch;
 }
 
 .overview-section {
+    position: relative;
+    min-width: 0;
     margin-bottom: 0;
 }
 
@@ -2668,6 +2656,7 @@ body.gate {
 }
 
 .digest-caption {
+    overflow-wrap: anywhere;
     font-size: 12px;
     color: var(--text-muted);
 }
@@ -2770,6 +2759,7 @@ body.gate {
 }
 
 .digest-item-meta {
+    overflow-wrap: anywhere;
     font-size: 11px;
     color: var(--text-muted);
 }
@@ -2826,6 +2816,7 @@ body.gate {
 }
 
 .activity-text {
+    overflow-wrap: anywhere;
     font-size: 12.5px;
     line-height: 1.45;
     color: var(--text-muted);
@@ -2842,7 +2833,6 @@ body.gate {
     opacity: 0.75;
 }
 
-/* Slightly stronger separation between critical and high. */
 .pill--critical {
     border: 1px solid var(--secondary);
 }
@@ -3354,7 +3344,6 @@ body.gate {
     width: 100%;
 }
 
-/* Member overview */
 .member-stats-grid {
     margin-bottom: 20px;
 }
@@ -3378,9 +3367,9 @@ body.gate {
 
 .member-overview-columns {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
     gap: 20px;
-    align-items: start;
+    align-items: stretch;
 }
 
 .member-upcoming-panel {
@@ -3562,7 +3551,6 @@ body.gate {
     font-size: 10px;
 }
 
-/* Member calendar + roster detail */
 .member-schedule-head {
     align-items: center;
 }
@@ -4050,13 +4038,6 @@ body {
         padding: 18px 14px;
     }
 
-    .stats-grid {
-        grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-    }
-
-    .overview-columns {
-        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-    }
 
     .calendar {
         max-width: 100%;

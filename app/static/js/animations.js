@@ -68,31 +68,18 @@
         if (!main) {
             return;
         }
-        // The welcome card leads, then everything else follows.
         enter(main.querySelectorAll(".welcome-card"), { stagger: 0, duration: 620 });
         enter(main.querySelectorAll(ENTRANCE));
     }
-
-    /* ---------------------------------------------------------------- */
-    /* First paint                                                        */
-    /* ---------------------------------------------------------------- */
 
     var main = document.querySelector("main.main");
     if (main) {
         enterMain(main);
     }
 
-    /* ---------------------------------------------------------------- */
-    /* After a soft navigation (loader.js replaced <main>)                */
-    /* ---------------------------------------------------------------- */
-
     document.addEventListener("standby:main-swapped", function (event) {
         enterMain((event.detail && event.detail.main) || document.querySelector("main.main"));
     });
-
-    /* ---------------------------------------------------------------- */
-    /* Dialogs and calendar fragments                                     */
-    /* ---------------------------------------------------------------- */
 
     document.addEventListener("standby:modal-opened", function (event) {
         var card = event.detail && event.detail.card;
@@ -135,7 +122,6 @@
         }
     });
 
-    // A small, reusable entrance for anything added later.
     window.standbyAnimate = {
         enter: enter,
         main: enterMain,
