@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+{% set page_title = "Schedule" %}
+{% include 'partials/head.html' %}
+</head>
+<body>
+{% include 'partials/flash.html' %}
+
+    <div class="pulse-field" aria-hidden="true">
+        <span class="pulse pulse--primary pulse--a"></span>
+        <span class="pulse pulse--secondary pulse--b"></span>
+        <span class="pulse pulse--tertiary pulse--c"></span>
+        <span class="pulse pulse--primary pulse--d"></span>
+        <span class="pulse pulse--secondary pulse--e"></span>
+    </div>
+
+    <div class="layout">
+    {% include 'partials/sidebar.html' %}
+
+    <main class="main" data-schedule-root
+          data-day-url="{{ url_for('admin.schedule_day', iso_day='__DATE__') }}">
+        <header class="page-head page-head--row">
+            <div>
+                <h1>Schedule</h1>
+                <p class="page-sub">
+                    Click a day to create Main, Mid, or other service slots, each with a
+                    Light Director, Light Assist, and Observer. Saving, swapping, and publishing happen in place — no page reloads.
+                </p>
+            </div>
+            <div data-schedule-actions>
+                {% include 'admin/partials/publish_all.html' %}
+            </div>
+        </header>
+
+        <div data-schedule-calendar>
+            {% include 'admin/partials/calendar.html' %}
+        </div>
+
+        <div data-schedule-editor>
+            {% include 'admin/partials/day_editor.html' %}
+        </div>
+    </main>
+    </div>
+
+    {% include 'partials/scripts.html' %}
+</body>
+</html>

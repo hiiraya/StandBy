@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+{% set page_title = "My Schedule" %}
+{% include 'partials/head.html' %}
+</head>
+<body>
+{% include 'partials/flash.html' %}
+
+    <div class="pulse-field" aria-hidden="true">
+        <span class="pulse pulse--primary pulse--a"></span>
+        <span class="pulse pulse--secondary pulse--b"></span>
+        <span class="pulse pulse--tertiary pulse--c"></span>
+        <span class="pulse pulse--primary pulse--d"></span>
+        <span class="pulse pulse--secondary pulse--e"></span>
+    </div>
+
+    <div class="layout">
+    {% include 'partials/sidebar.html' %}
+
+    <main class="main" data-member-schedule>
+        <header class="page-head page-head--row member-schedule-head">
+            <div>
+                <p class="calendar-kicker">Personal service calendar</p>
+                <h1>My Schedule</h1>
+                <p class="page-sub">
+                    {% if pending_count %}
+                        You have {{ pending_count }} service slot{{ '' if pending_count == 1 else 's' }} waiting for your answer.
+                    {% elif upcoming_count %}
+                        All of your visible upcoming slots are answered. Thank you!
+                    {% else %}
+                        Your published service slots will appear here when an admin adds you.
+                    {% endif %}
+                </p>
+            </div>
+            <div class="member-schedule-summary" aria-label="Schedule summary">
+                <span><strong>{{ upcoming_count }}</strong> upcoming</span>
+                <span class="{{ 'member-schedule-summary--alert' if pending_count else '' }}"><strong>{{ pending_count }}</strong> need{{ '' if pending_count == 1 else 's' }} reply</span>
+            </div>
+        </header>
+
+        <section class="calendar calendar--roster calendar--member panel" data-member-calendar>
+            <header class="calendar-bar calendar-bar--roster">
+                <div class="calendar-heading">
+                    <p class="calendar-kicker">My assigned slots</p>
+                    <div class="calendar-heading-row">
+                        <a class="cal-nav" href="{{ url_for('main.my_schedule', year=prev_month[0], month=prev_month[1]) }}"
+                           aria-label="Previous month">&larr;</a>
+                        <h2 class="calendar-title">{{ month_name }} {{ year }}</h2>
+                        <a class="cal-nav" href="{{ url_for('main.my_schedule', year=next_month[0], month=next_month[1]) }}"
+                           aria-label="Next month">&rarr;</a>
+                    </div>
+                </div>
+                <div class="calendar-tools">
+                    <span class="calendar-view">My calendar</span>
+                    <a class="cal-today" href="{{ url_for('main.my_schedule') }}">Today</a>
+                </div>
+            </header>
+
+            <p class="calendar-scroll-hint">
+                <span aria-hidden="true">↔</span> Swipe to browse all seven days, then tap a date for your roster.
+            </p>
+            <div class="calendar-scroll" role="region" tabindex="0"
+                 aria-label="{{ month_name }} {{ year }} personal service calendar. Swipe or scroll horizontally to browse the full week.">
+                <div class="calendar-inner">
+                    <div class="calendar-grid calendar-grid--head">
+                        {% for label in ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] %}
+                        {% set weekend_class = 'cal-dow--saturday' if loop.index0 == 5 else ('cal-dow--sunday' if loop.index0 == 6 else '') %}
+                        <div class="cal-dow {{ weekend_class }}">{{ label }}</div>
+                        {% endfor %}
+                    </div>
+                    <div class="calendar-grid calendar-grid--slots member-calendar-grid">
+                        {% for week in weeks %}
+                            {% for day in week %}
+                                {% set weekend_class = 'cal-cell--weekend cal-cell--saturday' if loop.index0 == 5 else ('cal-cell--weekend cal-cell--sunday' if loop.index0 == 6 else '') %}
+                                {% if day is none %}
+                                <div class="cal-cell cal-cell--blank {{ weekend_class }}"></div>
+                                {% else %}
+                                {% set cell_date = '%04d-%02d-%02d' % (year, month, day) %}
+                                {% set day_assignments = assignments_by_day.get(day, []) %}
+                                <a class="cal-cell member-cal-cell {{ weekend_class }}
+                                          {{ 'cal-cell--today' if today.year == year and today.month == month and today.day == day }}
+                                          {{ 'cal-cell--selected' if selected and selected.year == year and selected.month == month and selected.day == day }}
+                                          {{ 'cal-cell--filled' if day_assignments }}"
+                                   href="{{ url_for('main.my_schedule', year=year, month=month, date=cell_date) }}"
+                                   aria-label="Show my roster for {{ cell_date }}{% if day_assignments %}, {{ day_assignments | length }} assigned slot{{ '' if day_assignments | length == 1 else 's' }}{% endif %}">
+                                    <span class="cal-day">{{ day }}</span>
+                                    {% for assignment in day_assignments %}
+                                    {% set role_tone = 'director' if assignment.role == 'Light Director' else ('assist' if assignment.role == 'Light Assist' else 'observer') %}
+                                    <span class="member-cal-slot member-cal-slot--{{ assignment.status }} member-cal-slot--role-{{ role_tone }}">
+                                        <span class="member-cal-slot-title">{{ assignment.event.slot_label }}</span>
+                                        <span class="member-cal-slot-meta">
+                                            {{ assignment.event.starts_at.strftime('%I:%M %p').lstrip('0') }} &middot;
+                                            {% if assignment.role == 'Light Director' %}LD{% elif assignment.role == 'Light Assist' %}LA{% else %}OB{% endif %}
+                                        </span>
+                                    </span>
+                                    {% endfor %}
+                                </a>
+                                {% endif %}
+                            {% endfor %}
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="panel member-roster-detail" aria-live="polite">
+            <header class="member-roster-detail-head">
+                <div>
+                    <p class="calendar-kicker">Daily lighting roster</p>
+                    <h2>{{ selected.strftime('%A, %b %d, %Y') }}</h2>
+                    <p class="page-sub">Your assigned slots are shown in the same role-by-role format used by the lighting team.</p>
+                </div>
+                <span class="day-editor-count">{{ selected_assignments | length }} slot{{ '' if selected_assignments | length == 1 else 's' }}</span>
+            </header>
+
+            {% if selected_assignments %}
+            <div class="member-roster-stack">
+                {% for assignment in selected_assignments %}
+                <article class="member-roster-card member-roster-card--{{ assignment.status }}">
+                    <header class="member-roster-card-head">
+                        <div>
+                            <p class="slot-editor-kicker">{{ assignment.event.title }}</p>
+                            <h3>{{ assignment.event.slot_label }}</h3>
+                            <p>{{ assignment.event.starts_at.strftime('%I:%M %p').lstrip('0') }} &middot; {{ assignment.event.venue }}</p>
+                        </div>
+                        <span class="pill pill--{{ 'success' if assignment.is_confirmed else ('warning' if assignment.is_pending else 'danger') }}">
+                            {% if assignment.is_pending %}<span class="pulse-dot" aria-hidden="true"></span>{% endif %}
+                            {{ 'Confirmed' if assignment.is_confirmed else ('Answer needed' if assignment.is_pending else 'Unavailable') }}
+                        </span>
+                    </header>
+
+                    <div class="member-roster-table" role="table" aria-label="{{ assignment.event.schedule_label }} roster">
+                        {% for role, crew_assignment in assignment.event.role_rows() %}
+                        <div class="member-roster-row {{ 'member-roster-row--me' if crew_assignment and crew_assignment.user_id == current_user.id }}" role="row">
+                            <span class="member-roster-role" role="cell">{{ role }}</span>
+                            <span class="member-roster-person" role="cell">
+                                {% if crew_assignment %}
+                                    <strong>{{ crew_assignment.user.full_name }}</strong>
+                                    {% if crew_assignment.user_id == current_user.id %}<em>You</em>{% endif %}
+                                {% else %}
+                                    <span class="muted">Unassigned</span>
+                                {% endif %}
+                            </span>
+                            <span class="member-roster-state" role="cell">
+                                {% if crew_assignment %}
+                                <i class="crew-dot crew-dot--{{ crew_assignment.status }}" aria-hidden="true"></i>
+                                {{ crew_assignment.status | capitalize }}
+                                {% else %}
+                                —
+                                {% endif %}
+                            </span>
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    {% if assignment.event.notes %}
+                    <p class="sched-note">{{ assignment.event.notes }}</p>
+                    {% endif %}
+                    {% if assignment.is_declined and assignment.reason %}
+                    <p class="sched-reason"><strong>Your reason:</strong> {{ assignment.reason }}</p>
+                    {% endif %}
+
+                    {% if assignment.is_pending or assignment.is_confirmed %}
+                    <form class="member-roster-actions" method="post"
+                          action="{{ url_for('main.respond_assignment', assignment_id=assignment.assignment_id) }}"
+                          data-loader-message="Saving your answer&hellip;">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="return_date" value="{{ selected.isoformat() }}">
+                        {% if assignment.is_pending %}
+                        <button class="btn-primary" type="submit" name="action" value="confirm">I can make it</button>
+                        <button class="btn-ghost btn-ghost--danger" type="submit" name="action" value="decline" formnovalidate>I can't make it</button>
+                        {% else %}
+                        <button class="btn-ghost btn-ghost--danger" type="submit" name="action" value="decline" formnovalidate>Change to can't make it</button>
+                        {% endif %}
+                        <div class="sched-reason-field">
+                            <label class="field-label" for="reason-{{ assignment.assignment_id }}">Reason (needed if you can't make it)</label>
+                            <textarea class="wtfinput sched-reason-input" id="reason-{{ assignment.assignment_id }}"
+                                      name="reason" rows="2"
+                                      placeholder="Tell the admin why so a swap can be arranged"></textarea>
+                        </div>
+                    </form>
+                    {% endif %}
+                </article>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="member-empty-state member-empty-state--calendar">
+                <strong>No assigned service slot for this day</strong>
+                <p>Choose another date, or wait for an admin to publish a roster with your name.</p>
+            </div>
+            {% endif %}
+        </section>
+    </main>
+    </div>
+
+    {% include 'partials/scripts.html' %}
+</body>
+</html>

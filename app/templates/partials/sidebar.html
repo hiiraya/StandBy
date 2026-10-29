@@ -1,0 +1,86 @@
+{% from 'partials/avatar.html' import avatar %}
+{# Shared dashboard sidebar.
+   Operations are admin-only; every signed-in member gets the Personal links.
+   The active item is derived from request.endpoint so no page has to pass it. #}
+{% set dashboard_home = 'main.overview' if current_user.is_admin else 'main.member_overview' %}
+
+{# The compact top bar only appears on phones.  The drawer remains the single
+   source of navigation, so soft navigation can keep its existing sidebar. #}
+<div class="mobile-nav-bar" data-mobile-nav-bar>
+    <button class="mobile-nav-toggle" type="button" data-mobile-nav-toggle
+            aria-controls="dashboard-sidebar" aria-expanded="false"
+            aria-label="Open navigation">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 12h16M4 17h16"></path>
+        </svg>
+        <span class="sr-only" data-mobile-nav-label>Open navigation</span>
+    </button>
+    <a class="mobile-nav-brand" href="{{ url_for(dashboard_home) }}">StandBy.</a>
+    <span class="mobile-nav-spacer" aria-hidden="true"></span>
+</div>
+<button class="mobile-nav-backdrop" type="button" data-mobile-nav-backdrop
+        aria-label="Close navigation" aria-hidden="true" tabindex="-1"></button>
+
+<aside id="dashboard-sidebar" class="sidebar" data-mobile-nav aria-label="Dashboard navigation">
+    <div class="logo">
+        StandBy.
+    </div>
+    <button class="mobile-nav-close" type="button" data-mobile-nav-close aria-label="Close navigation">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18"></path>
+        </svg>
+        <span class="sr-only">Close navigation</span>
+    </button>
+
+    {% if current_user.is_admin %}
+    <p class="nav-label">Operations</p>
+    <nav>
+        <ul>
+            <li><a href="{{ url_for('main.overview') }}" class="{{ 'active' if request.endpoint == 'main.overview' }}"><img src="{{ url_for('static', filename='images/Icons/square-kanban.svg') }}" class="icons">Overview</a></li>
+            <li><a href="{{ url_for('main.members') }}" class="{{ 'active' if request.endpoint == 'main.members' }}"><img src="{{ url_for('static', filename='images/Icons/users.svg') }}" class="icons">Members</a></li>
+            <li><a href="{{ url_for('main.inventory') }}" class="{{ 'active' if request.endpoint == 'main.inventory' }}"><img src="{{ url_for('static', filename='images/Icons/shelving-unit.svg') }}" class="icons">Inventory</a></li>
+            <li><a href="{{ url_for('admin.schedule') }}" class="{{ 'active' if request.endpoint == 'admin.schedule' }}"><img src="{{ url_for('static', filename='images/Icons/calendar-plus.svg') }}" class="icons">Schedule</a></li>
+            <li><a href="{{ url_for('admin.checklist_status') }}" class="{{ 'active' if request.endpoint == 'admin.checklist_status' }}"><img src="{{ url_for('static', filename='images/Icons/scroll.svg') }}" class="icons">Checklist Status</a></li>
+            <li><a href="{{ url_for('admin.incidents') }}" class="{{ 'active' if request.endpoint == 'admin.incidents' }}"><img src="{{ url_for('static', filename='images/Icons/square-kanban.svg') }}" class="icons">Incident Reports{% if open_incident_count %}<span class="nav-badge">{{ open_incident_count }}</span>{% endif %}</a></li>
+        </ul>
+    </nav>
+    {% endif %}
+
+    <p class="nav-label">Personal</p>
+    <nav>
+        <ul>
+            {% if not current_user.is_admin %}
+            <li><a href="{{ url_for('main.member_overview') }}" class="{{ 'active' if request.endpoint == 'main.member_overview' }}"><img src="{{ url_for('static', filename='images/Icons/square-kanban.svg') }}" class="icons">Overview</a></li>
+            {% endif %}
+            <li><a href="{{ url_for('main.my_schedule') }}" class="{{ 'active' if request.endpoint == 'main.my_schedule' }}"><img src="{{ url_for('static', filename='images/Icons/calendar-plus.svg') }}" class="icons">My Schedule</a></li>
+            <li><a href="{{ url_for('main.checklist') }}" class="{{ 'active' if request.endpoint == 'main.checklist' }}"><img src="{{ url_for('static', filename='images/Icons/scroll.svg') }}" class="icons">Checklist</a></li>
+            <li><a href="{{ url_for('main.incidents') }}" class="{{ 'active' if request.endpoint == 'main.incidents' }}"><img src="{{ url_for('static', filename='images/Icons/square-check.svg') }}" class="icons">Report an Incident</a></li>
+            <li><a href="{{ url_for('main.notifications') }}" class="{{ 'active' if request.endpoint == 'main.notifications' }}"><img src="{{ url_for('static', filename='images/Icons/calendar-plus.svg') }}" class="icons">Notifications{% if unread_notifications %}<span class="nav-badge nav-badge--primary">{{ unread_notifications }}</span>{% endif %}</a></li>
+        </ul>
+    </nav>
+
+    <div class="sidebar-user">
+        <a class="sidebar-user-card" href="{{ url_for('main.profile') }}">
+            {{ avatar(current_user, 'md') }}
+            <span class="sidebar-user-text">
+                <span class="sidebar-user-name">{{ current_user.full_name }}</span>
+                <span class="sidebar-user-meta">{{ current_user.role_label }} &middot; {{ current_user.member_id }}</span>
+            </span>
+        </a>
+
+        <form class="sidebar-logout" method="post" action="{{ url_for('login.logout') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="sidebar-logout-btn">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+                     stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                    <path d="M16 17l5-5-5-5"></path>
+                    <path d="M21 12H9"></path>
+                </svg>
+                Log out
+            </button>
+        </form>
+    </div>
+</aside>

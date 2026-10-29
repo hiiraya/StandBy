@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+{% set page_title = "Notifications" %}
+{% include 'partials/head.html' %}
+</head>
+<body>
+{% include 'partials/flash.html' %}
+
+    <div class="pulse-field" aria-hidden="true">
+        <span class="pulse pulse--primary pulse--a"></span>
+        <span class="pulse pulse--secondary pulse--b"></span>
+        <span class="pulse pulse--tertiary pulse--c"></span>
+        <span class="pulse pulse--primary pulse--d"></span>
+        <span class="pulse pulse--secondary pulse--e"></span>
+    </div>
+
+    <div class="layout">
+    {% include 'partials/sidebar.html' %}
+
+    <main class="main">
+        <header class="page-head">
+            <h1>Notifications</h1>
+            <p class="page-sub">
+                {%- if unread_count -%}
+                    {{ unread_count }} new since your last visit.
+                {%- else -%}
+                    You are all caught up.
+                {%- endif -%}
+            </p>
+        </header>
+
+        {% if items %}
+        <section class="notif-list">
+            {% for item in items %}
+            <a class="notif" href="{{ url_for('main.open_notification', notification_id=item.notification_id) }}">
+                <span class="notif-dot" aria-hidden="true"></span>
+                <span class="notif-body">
+                    <span class="notif-message">{{ item.message }}</span>
+                    <span class="notif-time">{{ item.created_at | ph_time }} PHT</span>
+                </span>
+            </a>
+            {% endfor %}
+        </section>
+        {% else %}
+        <section class="panel">
+            <p class="empty-note">Nothing yet. You will be told here when a service slot is published, updated, or swapped.</p>
+        </section>
+        {% endif %}
+    </main>
+    </div>
+
+    {% include 'partials/scripts.html' %}
+</body>
+</html>

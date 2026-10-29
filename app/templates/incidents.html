@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+{% set page_title = "Report an Incident" %}
+{% include 'partials/head.html' %}
+</head>
+<body>
+{% include 'partials/flash.html' %}
+
+    <div class="pulse-field" aria-hidden="true">
+        <span class="pulse pulse--primary pulse--a"></span>
+        <span class="pulse pulse--secondary pulse--b"></span>
+        <span class="pulse pulse--tertiary pulse--c"></span>
+        <span class="pulse pulse--primary pulse--d"></span>
+        <span class="pulse pulse--secondary pulse--e"></span>
+    </div>
+
+    <div class="layout">
+    {% include 'partials/sidebar.html' %}
+
+    <main class="main">
+        <header class="page-head">
+            <h1>Report an Incident</h1>
+            <p class="page-sub">Log a fault, safety issue, or anything that needs the admins' attention.</p>
+        </header>
+
+        <form class="panel" method="post" enctype="multipart/form-data"
+              data-loader-message="Sending your report&hellip;">
+            {{ form.hidden_tag() }}
+
+            <div class="field-grid">
+                <div class="field field--wide">
+                    {{ form.title.label(class="field-label") }}
+                    {{ form.title() }}
+                    {% for error in form.title.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+                </div>
+
+                <div class="field">
+                    {{ form.priority.label(class="field-label") }}
+                    {{ form.priority() }}
+                    {% for error in form.priority.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+                </div>
+
+                <div class="field">
+                    {{ form.location.label(class="field-label") }}
+                    {{ form.location() }}
+                    {% for error in form.location.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+                </div>
+
+                <div class="field field--full">
+                    {{ form.description.label(class="field-label") }}
+                    {{ form.description() }}
+                    {% for error in form.description.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+                </div>
+
+                <div class="field field--full">
+                    {{ form.photo.label(class="field-label") }}
+                    <div class="file-field">
+                        {{ form.photo(class="wtfinput file-input") }}
+                        <span class="file-hint" data-file-name>Optional PNG or JPG, up to 5 MB</span>
+                    </div>
+                    {% for error in form.photo.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+                </div>
+            </div>
+
+            <div class="form-actions">
+                {{ form.submit(class="btn-primary") }}
+            </div>
+        </form>
+
+        <section class="panel">
+            <h2 class="panel-title">Your reports</h2>
+            {% if reports %}
+            <div class="incident-list">
+                {% for report in reports %}
+                <article class="incident-row">
+                    <div class="incident-main">
+                        <div class="incident-head">
+                            <span class="pill pill--{{ report.priority | lower }}">{{ report.priority }}</span>
+                            <h3 class="incident-title">{{ report.title }}</h3>
+                            {% if report.is_resolved %}
+                            <span class="pill pill--success">Resolved</span>
+                            {% endif %}
+                        </div>
+                        <p class="incident-meta">
+                            {{ report.location }} &middot; {{ report.created_at | ph_time }} PHT
+                        </p>
+                        <p class="incident-desc">{{ report.description }}</p>
+                        {% if report.has_photo %}
+                        <a class="photo-link" href="{{ url_for('main.incident_photo', report_id=report.report_id) }}"
+                           target="_blank" rel="noopener">View photo</a>
+                        {% endif %}
+                    </div>
+                </article>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="empty-note">You have not reported anything yet.</p>
+            {% endif %}
+        </section>
+    </main>
+    </div>
+
+    {% set page_scripts = ['js/checklist.js'] %}
+    {% include 'partials/scripts.html' %}
+</body>
+</html>

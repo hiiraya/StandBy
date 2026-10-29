@@ -31,12 +31,470 @@ The development server is available at `http://127.0.0.1:5000`. The default data
 
 ## Database migrations
 
-Flask-Migrate is configured. After adding SQLAlchemy models, initialize migrations once, then generate and apply migrations as the schema changes:
+Flask-Migrate is configured. Apply the migrations included in the project with:
 
 ```powershell
-flask --app run.py db init
-flask --app run.py db migrate -m "Initial schema"
 flask --app run.py db upgrade
 ```
 
-Keep the generated `migrations/` directory in version control.
+For future model changes, generate and apply a migration with `flask --app run.py db migrate -m "Describe the change"` and `flask --app run.py db upgrade`. Keep the `migrations/` directory in version control.
+
+The latest revisions add `user.avatar_filename`, `user.must_change_password`,
+and `user.location` (`9f1c4d2ba7e3`, `3c7b9e10d5a2`), rename the old
+`COG Dasma-Main` venue to `COG Dasma` in every table (`d5e8a1f47c93`), add the
+`activity_log` table behind the overview's admin-activity panel (`e2a64b8f1c07`),
+and add `schedule_event.slot_name` (`bbd1e9d0a1c2`) so a date can hold separate
+Main, Mid, and other service rosters. Run `db upgrade` after pulling to get them.
+
+## Demo data
+
+To fill a fresh database with sample crew accounts, crew check-in data, checklist
+items, equipment, and schedule cues (useful for working on the dashboard), run:
+
+```powershell
+flask --app run.py seed-demo
+```
+
+The command refuses to run against a database that already has data unless you
+pass `--force`, which only tops up tables that are still empty. It creates the
+demo accounts listed below; sign in with `SB-001` / `standby123`.
+
+## Admin overview dashboard
+
+The administrator overview opens with a full-width welcome banner that greets the signed-in
+member by full name over the worship photo at
+`app/static/images/bgorng.jpeg` and shows a Bible verse. The verse text and
+reference live in the `VERSE` dictionary at the top of `app/routes/main.py`;
+swap the photo by replacing that file (or point `--welcome-photo` in
+`overview.html` somewhere else).
+
+Below that, every card is read from the database on each request, and each card
+links to the page behind it:
+
+| Card | Source | Goes to |
+| --- | --- | --- |
+| Crew Check-In | active crew check-in records over the `user` total | Members |
+| Pending Checklists | locations with no `checklist_report` for today, over the number of locations | Checklist Status (admins) / Checklist (everyone else) |
+| Gear Registry | summed `equipment.quantity` for `Checked Out`, plus items flagged `Maintenance` or `Missing` | Inventory |
+
+Below the cards, three panels fill out the page:
+
+| Panel | Source |
+| --- | --- |
+| Incident reports | open `incident_report` rows, counted by priority with a bar per level, the four most urgent, and how many were resolved in the last seven days |
+| Upcoming events | the next four `schedule_event` rows from today onwards (PHT), with time, venue, and confirmed/total crew |
+| Admin activity | the newest six `activity_log` entries — publishing or updating service slots, swapping crew, adding members, resolving incidents, removing slots |
+
+`activity_log` is written by the admin routes (`log_activity()` in
+`app/models/activity.py`); it is an audit trail, separate from the per-member
+`notification` table. Add a row from anywhere with
+`log_activity(current_user, "action", "detail", link)` and commit.
+
+Timestamps are stored as naive UTC and rendered through the `ph_time` /
+`time_ago` Jinja filters. If a card shows `0/0`, its table is empty.
+
+## Member overview dashboard
+
+Crew land on **My Overview** (`/my-overview`) after a normal sign-in. It uses the
+same full-name worship-photo welcome card and Genesis 1:3 verse as the admin
+view, but only exposes information belonging to that crew member:
+
+- **Today's checklist** is explicitly *Completed* or *Pending* for the member's
+  own satellite. A matching `checklist_report` for the current PHT date marks it
+  complete for that satellite and shows the operator/time; otherwise the card
+  links to the checklist-photo upload.
+- **My service slots** shows the crew member's upcoming published assignments and
+  calls out any `pending` confirmations.
+- **Admin messages** is the four newest personal `notification` rows, including
+  publish, swap, and roster-change notices, with an unread count and a link to
+  the complete Notifications page.
+- The lower panels list the next five service runs with location/time/role,
+  repeat today's checklist state, and show the latest messages from the admin
+  team. A member cannot see other members' schedules or the admin operations
+  digest from this page.
+
+## Checklist status (admin only)
+
+`/admin/checklist-status` answers "which locations still owe a checklist?" for a
+given day (today by default, `?date=YYYY-MM-DD` to look back). Each location gets
+a card showing *Submitted* with the operator, timestamp, and photo link, or
+*Pending* with the last date it did submit — or a note that it never has. The ten
+most recent submissions are listed underneath.
+
+A location counts as submitted when a `checklist_report` exists for it with a
+matching `service_date`; if several were logged, the most recent wins. The same
+calculation feeds the overview card, and both live in `app/services.py`
+(`checklist_status()`).
+
+The route is protected by `admin_required` (403 for signed-in non-admins, and a
+login redirect for anonymous visitors). The sidebar link only renders for
+admins, and non-admin users see the Checklist form instead when they click the
+overview card. Location names come from `LOCATIONS` in `app/models/checklist.py`.
+
+## Who can see what
+
+Operations are administrator-only. Members get a Personal section instead, and
+every page renders the same shared sidebar (`templates/partials/sidebar.html`)
+which hides the Operations links unless `current_user.is_admin`.
+
+| Area | Admin | Member |
+| --- | --- | --- |
+| Admin Overview, Members, Inventory | yes | no (403) |
+| My Overview (personal checklist, slots, messages) | direct URL only | yes |
+| Schedule (create service slots, assign crew) | yes | no (403) |
+| Checklist Status, Incident Reports | yes | no (403) |
+| My Schedule (confirm / decline) | yes | yes |
+| Checklist (upload photo) | yes | yes |
+| Report an Incident | yes | yes |
+| Your account, change password | yes | yes |
+
+`/index` sends admins to the operations overview and members to My Overview.
+Access is enforced server-side by `admin_required` in `app/auth.py` (403 for signed-in
+non-admins, login redirect for visitors), not just by hiding links.
+
+## Members, profiles, and sign-in
+
+**Members page** (`/members`, admin only) lists every account in the database —
+picture or initials, name, member ID, satellite, email, and whether they are an
+administrator — with a search box (name, ID, email, or satellite) and an *Add
+member* button.
+
+**Adding a member.** `/admin/users/new` (or the button on the members page) asks
+for the member ID, name, email, and **satellite**, then creates the account with
+the shared default password **`member12345`** and `must_change_password` set.
+The first sign-in goes straight to a **New password** dialog; the rest of the
+site stays shut until it is saved, and logging out is the only other option.
+
+**Changing a password** is a dialog on your account page, not a page of its own — it is posted with
+`fetch` and answers JSON, so the page never reloads. There is no current-password
+field: the session already proves who you are, and new accounts arrive with the
+default password. The default password itself is refused as a new password.
+Errors come back as 422 with field-level messages.
+
+**Satellite.** Every member belongs to one of four sites — `COG Dasma`,
+`COG Silang`, `COG Jabez`, `COG Trece` (`app/constants.py`). Admins pick it when
+adding someone; members change it on their profile page, and it shows as a pill
+on the members page.
+
+**Profile pictures.** The picture on your account page is the button: hover it (a
+*Change* overlay appears) and click to open the file picker — choosing a file
+uploads it immediately. PNG or JPG, up to 5 MB, checked by extension *and* magic
+bytes. Files live in `instance/uploads/avatars/` and are served through
+`/members/<id>/avatar`, not from `/static`. Replacing a picture deletes the old
+file; *Remove picture* falls back to initials. The picture shows in the sidebar,
+on your account page, and on the members page. Without JavaScript a `<noscript>` upload
+button covers the same ground.
+
+The same page edits name, email, and satellite.
+
+**Getting to your account.** There is no nav item for it: the sidebar footer
+(your picture and name) is the link, and it never shows an active/selected state,
+so nothing is highlighted while you are on that page.
+
+**Logging out.** The sidebar footer under your name shows your picture, name,
+role, member ID, and a *Log out* button — a POST form with a CSRF token that
+ends the session and returns to the login page.
+
+## Time zone
+
+Everything is in **Philippine time (PHT, UTC+8)**.
+
+- `app/utils.py` holds the helpers: `utcnow()` (what gets stored — naive UTC),
+  `now_pht()` / `today_pht()` (current local time and date, used for "today",
+  the calendar highlight, checklist defaults, and upcoming-vs-past), and
+  `format_pht()` (the Jinja filter `| ph_time`).
+- Templates show timestamps as `Nov 04, 2026 08:30 AM PHT`; nothing prints UTC.
+- `run.py` pins the process timezone to `Asia/Manila`, so even stray
+  `date.today()` calls agree with the helpers.
+
+Stored timestamps stay UTC so ordering and comparisons survive SQLite dropping
+tzinfo — only the display and the "what day is it" logic are local.
+
+## Scheduling
+
+Admins schedule from a **month calendar** at `/admin/schedule`. A day can contain
+more than one named **service slot** — for example, *Sunday Service · Main slot*
+and *Sunday Service · Mid slot*. Clicking a day opens all of its roster cards
+below the calendar, plus an *Add another service slot* card. Each slot has its
+own service name, slot name, time, satellite, notes, and exactly these lighting
+roles (there is no worship-leader or preacher field):
+
+| Role | Required |
+| --- | --- |
+| Light Director | yes |
+| Light Assist | no |
+| Observer | no |
+
+One person cannot hold two roles **inside the same service slot**, while they
+may serve in a different slot on the same date. The calendar displays every
+slot as a compact roster (slot, time, service, and role initials); selecting its
+date opens a full role-by-role roster. Draft slots are marked *Draft* and stay
+invisible to members.
+
+**The calendar scrolls** inside its own box (weekday labels stay pinned), so a
+long month never stretches the page.
+
+**No reloads.** Clicking a day, adding/saving a service slot, swapping a role,
+publishing, and removing a slot all go through `app/static/js/schedule.js`,
+which fetches JSON fragments from `/admin/schedule/day/<YYYY-MM-DD>` and the
+action routes (sent with `X-StandBy-Ajax: 1`) and swaps them into the calendar,
+the month actions, and the editor. Feedback is a toast plus a dimmed grid, never
+a full-page spinner, and the URL keeps up via `pushState`. Without JavaScript
+every route falls back to a normal POST + redirect, and a rejected form keeps
+what was typed.
+
+**Publishing is what notifies people.** Saving a draft slot notifies nobody;
+pressing *Publish & notify crew* (or *Publish <month> slots* to release all
+drafts in that month) sets `published_at`, flips every assignment in that slot
+from `draft` to `pending`, and creates a notification for each assigned member.
+Only published slots appear in My Schedule.
+
+**My Schedule is a calendar.** `/my-schedule` is a member-only month view of the
+signed-in user's published slots. A selected date opens a role-by-role lighting
+roster (Light Director, Light Assist, Observer), highlights the signed-in member,
+and keeps the confirmation/decline controls in that roster. The month grid and
+detail card show service slot, time, venue, and answer state; member calendar
+navigation uses the normal soft dashboard navigation.
+
+Members answer in **My Schedule**:
+
+| State | Colour | Meaning |
+| --- | --- | --- |
+| `draft` | — | admin only, not published |
+| `pending` | amber | waiting for the member |
+| `confirmed` | cyan | member can make it |
+| `declined` | red | member can't, with a required reason |
+
+**Swapping.** When someone declines (or the admin just needs cover), each service
+slot roster has a *Swap / assign* control per role. Picking a replacement:
+
+- removes the old assignment and creates a new `pending` one
+- notifies the incoming member: "You have been swapped in as <role> … please confirm"
+- notifies the outgoing member: "You have been swapped out of <role> …"
+- refuses a member who already holds another role in that same service slot
+
+Draft slots can be swapped silently; the notification only fires once the slot is
+published.
+
+## Notifications
+
+Announcements are in-app only, stored in the `notification` table. The sidebar
+shows a count badge, and `/notifications` lists the most recent 50, marking them
+read on view. Each notification links through to My Schedule
+(`/notifications/<id>`). Members only ever see their own; another member's
+notification ID returns 404.
+
+## Incident reports
+
+Any member can file a report from **Report an Incident** with a title, priority
+(`Low`, `Medium`, `High`, `Critical`), location, description, and an optional
+PNG/JPG photo. They see their own submissions and can only open their own photos.
+
+Admins triage them at **Incident Reports** (`/admin/incidents`): most urgent
+first, with per-priority filters, an open/total count in the sidebar badge, and
+a resolve/reopen toggle. Resolved reports drop to the bottom and can be hidden
+with the resolved filter.
+
+Photos live in `instance/uploads/incidents/` and are served by
+`/incidents/photo/<id>`, restricted to the reporter and admins.
+
+## Inventory
+
+`/inventory` (admin only) has summary chips for units tracked, checked out, in
+storage, and items needing attention, plus the registry table with a status pill
+per row. Admins can add gear inline (name, quantity, status) and change any
+item's status from the row itself. A search box filters the table client-side by
+name or status.
+
+## Loading screen
+
+`app/static/styles/loader.css` and `app/static/js/loader.js` provide three
+distinct loading states:
+
+| Situation | What the user sees |
+| --- | --- |
+| Hard page load, back/forward, non-dashboard links, form submits | Full-screen overlay with the wordmark and a cyan sweep (minimum 700ms) |
+| Moving between dashboard pages (sidebar links, browser back/forward) | A spinner inside `<main>` only; the sidebar stays put |
+| Signing in | Full-screen overlay only after the credentials are accepted |
+
+**Dashboard navigation is soft.** Internal links fetch the next page and replace
+only `<main>`, so the page never reloads. The sidebar highlight, `<title>`, and
+history entry update to match. If the session has expired the response has no
+`<main>`, and the script falls back to a normal navigation instead of swapping in
+a broken page.
+
+**The login form posts through `fetch`** (`forms[data-ajax]`). A rejected
+sign-in returns 200 with a flash message rather than a redirect, so the script
+swaps the error toast in place: the page does not reload, the overlay never
+appears, and the typed values stay in the fields. Only an accepted sign-in (a
+redirect response) shows the overlay and navigates; it flags the next page so the
+overlay does not flash twice.
+
+Add `data-loader-message="..."` to any link or form to customise the overlay
+label. A 15-second safety timeout hides the overlay if a navigation never
+happens, and `prefers-reduced-motion` swaps the sweep for a static bar.
+
+## Responsive layout
+
+On screens at or below 900px, the signed-in dashboard replaces the permanently
+visible sidebar with a compact top bar and an off-canvas navigation drawer. The
+drawer uses the same role-aware sidebar markup (rather than a duplicated mobile
+menu), closes after a link is selected, and supports its backdrop, **Escape**,
+keyboard focus wrapping, and reduced motion. The account card remains in that
+drawer, so it is still the way to open the profile.
+
+Dashboard content switches to single-column cards and stacked actions on phone
+widths. Data tables retain a horizontal scroll container, and both the admin and
+member month calendars keep their deliberately wide seven-day grid inside their
+own touch-scroll area; the page itself does not widen. Saturday is marked in
+amber and Sunday in rose, with compact coloured service-slot chips on the month
+view. `mobile-nav.js` owns the drawer while `loader.js` continues to replace
+only `<main>`, preserving soft navigation and in-place calendar updates.
+
+## Checklist
+
+`/checklist` submits a photo of a completed checklist. The form has four fields:
+
+| Field | Notes |
+| --- | --- |
+| Operator | Free text, pre-filled with the signed-in member's name |
+| Date | Native date picker, defaults to today |
+| Location | `COG Dasma`, `COG Silang`, `COG Jabez`, or `COG Trece` |
+| Checklist photo | **Required**, PNG/JPG, max 5 MB |
+
+Submitting creates a `checklist_report` row; the page then lists the twelve most
+recent submissions with a venue pill and a link to the photo. No checklist items
+or tick boxes are recorded — the photo is the record.
+
+Uploads are stored in `instance/uploads/checklist/` under a random name and are
+served through the login-protected route `/checklist/photo/<report_id>`, never
+straight from `/static`. Validation runs on both sides:
+
+- the browser checks the MIME type and 5 MB limit as soon as a file is picked
+- the server requires a file, rejects anything whose extension or magic bytes
+  aren't PNG/JPEG (a text file renamed to `.png` is refused), enforces the 5 MB
+  cap, and stores it under a `uuid4` name with `secure_filename` kept only for
+  the download name
+
+`MAX_CONTENT_LENGTH` (8 MB) caps the whole request; `MAX_UPLOAD_BYTES` (5 MB)
+caps the photo itself. Both live in `config.py`. Location values live in
+`LOCATIONS` in `app/forms.py` and `ChecklistReport.VENUES` in the model.
+
+## Motion
+
+All motion runs on [anime.js](https://animejs.com) v3.2.2, vendored at
+`app/static/vendor/anime.min.js` (MIT; see `anime.LICENSE.md` beside it). It is
+committed rather than pulled from a CDN so the dashboard works offline and in
+the in-app preview.
+
+Every dashboard page renders a `.pulse-field` of five blurred circles in the
+palette colours (primary, secondary, tertiary). `app/static/js/background.js`
+gives each circle its own route of waypoints — up to ~220px sideways and ~150px
+vertically, over 13–19s — and walks it forwards then backwards, so the glows
+travel around the page instead of pulsing in place. On wide screens the field
+also leans a few pixels with the pointer. It is `pointer-events: none` and sits
+at `z-index: 0` behind a `z-index: 1` `.layout`, so it can never block a click or
+a link.
+
+`app/static/js/animations.js` handles the rest: cards, panels, and lists ease in
+with `anime.stagger`, and the same entrance is replayed after a soft navigation
+(the `standby:main-swapped` event from `loader.js`), after the calendar swaps
+fragments, and when the change-password dialog opens.
+
+Both scripts leave the CSS fallback in charge — and animate nothing — when
+anime.js is missing or `prefers-reduced-motion: reduce` is set, so no element is
+ever left hidden.
+
+Two smaller details reuse the same idea:
+
+- the Pending Checklists card shows a live `.pulse-dot` next to its label and
+  tints its value amber (`--tertiary`) while locations are outstanding, turning
+  primary (`--primary`) once everything is submitted
+- each pending location on the admin status page gets the same dot in its pill
+
+Under `prefers-reduced-motion: reduce` the circles drop to a static
+low-opacity glow, the dots stop, and no entrance animation is attached.
+
+Load order for every dashboard page lives in
+`app/templates/partials/scripts.html`: anime.js, `background.js`,
+`animations.js`, `toast.js`, globally delegated `schedule.js`, `mobile-nav.js`,
+any remaining page scripts (`page_scripts`), and `loader.js` last. `schedule.js`
+is global on purpose: a soft sidebar navigation swaps in the admin calendar
+without executing the fetched document's script tags, but its delegated handlers
+are already ready.
+
+## Design tokens
+
+Colours and surfaces come from `app/static/styles/palette.css`, which every
+template loads before its page stylesheet. Reference the tokens rather than
+literal hex values when adding styles.
+
+| Token | Value | Used for |
+| --- | --- | --- |
+| `--primary` | `#00E5FF` | active nav item, progress bars, focus rings, login button |
+| `--secondary` | `#FF3366` | flagged gear, error toasts |
+| `--tertiary` | `#FF9900` | warning toasts |
+| `--neutral` | `#0B0D14` | page background |
+| `--bg-sidebar` | `#07080F` | sidebar (a shade below neutral) |
+| `--bg-card` | `white 4%` | cards and banner |
+| `--ink` / `--ink-muted` | `#E9ECF5` / `#8A90A6` | body and secondary text |
+
+Surface tints are derived with `rgba()` over the neutral base, so cards and
+dividers read correctly on any dark backdrop. Typography is Plus Jakarta Sans
+throughout.
+
+## Starting over with clean data
+
+Wipe every row and every uploaded photo (schema and migrations stay put):
+
+```powershell
+flask --app run.py reset-db            # asks before deleting anything
+flask --app run.py reset-db --yes      # skip the prompt, for scripting
+```
+
+It prints what it is about to delete first, per table plus a photo count, and
+does nothing if you answer no or the database is already empty. Uploaded
+checklist and incident photos are removed too — pass `--keep-uploads` to leave
+them on disk. Primary keys restart at 1, so a fresh database looks exactly like
+a first install.
+
+`reset-db` does not touch the schema. To rebuild the database file itself:
+
+```powershell
+Remove-Item instance\standby.db
+flask --app run.py db upgrade
+```
+
+
+## Accounts
+
+There is no public registration page. Accounts come from the CLI, one at a time:
+
+```powershell
+flask --app run.py create-user --admin    # administrator
+flask --app run.py create-user            # member
+```
+
+Each command prompts for member ID, first name, last name, email, and a password
+of at least 8 characters (typed twice, hidden). To skip the prompts — handy for
+scripts or a throwaway test pair — pass the values as flags:
+
+```powershell
+flask --app run.py create-user --admin `
+  --member-id SB-ADMIN --first-name Joshua --last-name Cruz `
+  --email joshua@example.com --password admin12345
+
+flask --app run.py create-user `
+  --member-id SB-MEMBER --first-name Test --last-name Member `
+  --email member@example.com --password member12345
+```
+
+Duplicate member IDs or emails are rejected, as are passwords under 8 characters.
+Accounts created this way are flagged like the admin page's: the member is asked
+to choose their own password on first sign-in, and the password prompt offers
+`member12345` as its default. Pass `--no-force-change` to keep the password
+exactly as given (`create-admin` already does this, since you typed your own
+password).
+
+Sign in at `/` with the member ID and password. Admins land on the ops overview;
+members land on My Overview, with My Schedule one click away in the Personal nav.
