@@ -42,7 +42,6 @@
             <li><a href="{{ url_for('main.members') }}" class="{{ 'active' if request.endpoint == 'main.members' }}"><img src="{{ url_for('static', filename='images/Icons/users.svg') }}" class="icons">Members</a></li>
             <li><a href="{{ url_for('main.inventory') }}" class="{{ 'active' if request.endpoint == 'main.inventory' }}"><img src="{{ url_for('static', filename='images/Icons/shelving-unit.svg') }}" class="icons">Inventory</a></li>
             <li><a href="{{ url_for('admin.schedule') }}" class="{{ 'active' if request.endpoint == 'admin.schedule' }}"><img src="{{ url_for('static', filename='images/Icons/calendar-plus.svg') }}" class="icons">Schedule</a></li>
-            <li><a href="{{ url_for('main.attendance') }}" class="{{ 'active' if request.endpoint == 'main.attendance' }}"><img src="{{ url_for('static', filename='images/Icons/square-check.svg') }}" class="icons">Attendance</a></li>
             <li><a href="{{ url_for('admin.checklist_status') }}" class="{{ 'active' if request.endpoint == 'admin.checklist_status' }}"><img src="{{ url_for('static', filename='images/Icons/scroll.svg') }}" class="icons">Checklist Status</a></li>
             <li><a href="{{ url_for('admin.incidents') }}" class="{{ 'active' if request.endpoint == 'admin.incidents' }}"><img src="{{ url_for('static', filename='images/Icons/square-kanban.svg') }}" class="icons">Incident Reports{% if open_incident_count %}<span class="nav-badge">{{ open_incident_count }}</span>{% endif %}</a></li>
         </ul>

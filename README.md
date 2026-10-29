@@ -48,8 +48,8 @@ Main, Mid, and other service rosters. Run `db upgrade` after pulling to get them
 
 ## Demo data
 
-To fill a fresh database with sample crew accounts, attendance, checklist items,
-equipment, and schedule cues (useful for working on the dashboard), run:
+To fill a fresh database with sample crew accounts, crew check-in data, checklist
+items, equipment, and schedule cues (useful for working on the dashboard), run:
 
 ```powershell
 flask --app run.py seed-demo
@@ -73,7 +73,7 @@ links to the page behind it:
 
 | Card | Source | Goes to |
 | --- | --- | --- |
-| Crew Check-In | `attendance` rows without a `checked_out_at`, over the `user` total | Members |
+| Crew Check-In | active crew check-in records over the `user` total | Members |
 | Pending Checklists | locations with no `checklist_report` for today, over the number of locations | Checklist Status (admins) / Checklist (everyone else) |
 | Gear Registry | summed `equipment.quantity` for `Checked Out`, plus items flagged `Maintenance` or `Missing` | Inventory |
 
@@ -139,7 +139,7 @@ which hides the Operations links unless `current_user.is_admin`.
 
 | Area | Admin | Member |
 | --- | --- | --- |
-| Admin Overview, Members, Inventory, Attendance | yes | no (403) |
+| Admin Overview, Members, Inventory | yes | no (403) |
 | My Overview (personal checklist, slots, messages) | direct URL only | yes |
 | Schedule (create service slots, assign crew) | yes | no (403) |
 | Checklist Status, Incident Reports | yes | no (403) |

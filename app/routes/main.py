@@ -529,12 +529,6 @@ def schedule():
     return redirect(url_for("admin.schedule"))
 
 
-@main_bp.route("/attendance")
-@admin_required
-def attendance():
-    return render_template("attendance.html")
-
-
 # Magic bytes for the image types the checklist accepts.
 IMAGE_SIGNATURES = (
     (b"\x89PNG\r\n\x1a\n", "png"),
