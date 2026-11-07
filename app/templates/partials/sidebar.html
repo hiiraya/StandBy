@@ -13,7 +13,10 @@
         <span class="nav-toggle-glyph" aria-hidden="true"><span></span><span></span><span></span></span>
         <span class="sr-only" data-mobile-nav-label>Open navigation</span>
     </button>
-    <a class="mobile-nav-brand" href="{{ url_for(dashboard_home) }}">StandBy.</a>
+    <a class="mobile-nav-brand" href="{{ url_for(dashboard_home) }}">
+        <span class="mobile-nav-brand-name">StandBy.</span>
+        <span class="mobile-nav-brand-status"><span class="nav-signal-dot" aria-hidden="true"></span>Lighting ops</span>
+    </a>
     <span class="mobile-nav-spacer" aria-hidden="true"></span>
 </div>
 <button class="mobile-nav-backdrop" type="button" data-mobile-nav-backdrop
@@ -21,7 +24,9 @@
 
 <aside id="dashboard-sidebar" class="sidebar" data-mobile-nav aria-label="Dashboard navigation">
     <div class="logo">
-        StandBy.
+        <span class="logo-code">SB / 01</span>
+        <strong>StandBy.</strong>
+        <span class="logo-subtitle">Lighting operations</span>
     </div>
     <button class="mobile-nav-close" type="button" data-mobile-nav-close aria-label="Close navigation">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"

@@ -36,19 +36,20 @@
     </div>
 
     <div class="wrapper">
-        <!-- <img src="../static/images/cogligts.png" alt="COG-Lights Logo"> -->
         <form method="post" data-ajax data-loader-message="Signing you in&hellip;">
-            <h1>Login</h1>
+            <p class="login-kicker"><span aria-hidden="true"></span>Lighting operations</p>
+            <h1>StandBy.<br>on cue.</h1>
+            <p class="login-sub">Sign in to coordinate the crew, service run, and lighting systems from one clear board.</p>
             <div class="input-bx">
                 {{ form.hidden_tag() }}
+                <label for="{{ form.member_id.id }}">Member ID</label>
                 {{ form.member_id(class="wtfinput") }}
             </div>
             <div class="input-bx">
+                <label for="{{ form.password.id }}">Password</label>
                 {{ form.password(class="wtfinput") }}
             </div>
-            <div class="forgot-bx">
-                <a href="#">Forgot Password</a>
-            </div>
+            <p class="forgot-bx">Need access or a reset? <strong>Contact an administrator.</strong></p>
             {{ form.submit(class="login-btn") }}
         </form>
     </div>

@@ -440,6 +440,17 @@ last. The delegated/global scripts are loaded up front because a soft drawer
 navigation swaps content into `<main>` without executing fetched document script
 tags, but their handlers are already ready.
 
+## Signal Deck visual system
+
+The dashboard and sign-in now use **Signal Deck**, an opaque lighting-console
+language rather than frosted glass: solid equipment-bay surfaces, crisp rails,
+monospaced operational labels, and a subtle cyan/amber grid over the existing
+neutral canvas. The app bar exposes a live Lighting Ops signal, and the admin
+welcome deck promotes the single most urgent real action — pending checklists,
+open incidents, the next roster, or creating a service — instead of a generic
+hero. The original primary, secondary, tertiary, and neutral palette remains the
+only colour system; rose and amber retain their incident/weekend warning roles.
+
 ## Design tokens
 
 Colours and surfaces come from `app/static/styles/palette.css`, which every
@@ -452,13 +463,14 @@ literal hex values when adding styles.
 | `--secondary` | `#FF3366` | flagged gear, error toasts |
 | `--tertiary` | `#FF9900` | warning toasts |
 | `--neutral` | `#0B0D14` | page background |
-| `--bg-sidebar` | `#07080F` | sidebar (a shade below neutral) |
-| `--bg-card` | `white 4%` | cards and banner |
+| `--bg-sidebar` | `#07080F` | system rail and navigation drawer |
+| `--bg-card` | `#11141D` | solid equipment-bay cards and banner |
+| `--bg-inner` | `#181D28` | inputs, table headings, and nested controls |
 | `--ink` / `--ink-muted` | `#E9ECF5` / `#8A90A6` | body and secondary text |
 
-Surface tints are derived with `rgba()` over the neutral base, so cards and
-dividers read correctly on any dark backdrop. Typography is Plus Jakarta Sans
-throughout.
+Accent tints are derived from the established primary, secondary, and tertiary
+colours for status only; primary surfaces are opaque rather than glass. Typography
+uses Plus Jakarta Sans with a system monospace treatment for operational labels.
 
 ## Starting over with clean data
 

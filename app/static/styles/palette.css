@@ -15,16 +15,17 @@
     --tertiary: #ff9900;
     --neutral: #0b0d14;
 
-    /* Surfaces, all derived from the neutral base */
+    /* Solid lighting-console surfaces. They stay inside the established dark
+       palette, but deliberately avoid generic translucent glass layers. */
     --bg-app: var(--neutral);
     --bg-sidebar: #07080f;
-    --bg-card: rgba(255, 255, 255, 0.04);
-    --bg-inner: rgba(255, 255, 255, 0.08);
-    --bg-hover: rgba(255, 255, 255, 0.06);
+    --bg-card: #11141d;
+    --bg-inner: #181d28;
+    --bg-hover: #202633;
 
     /* Lines */
-    --line: rgba(255, 255, 255, 0.10);
-    --line-strong: rgba(255, 255, 255, 0.14);
+    --line: #293142;
+    --line-strong: #3b465c;
 
     /* Text */
     --ink: #e9ecf5;
@@ -115,13 +116,11 @@ input.wtfinput[type="date"]::-webkit-calendar-picker-indicator {
     color: white;
     font-size: 14px;
     font-weight: bold;
-    background: rgba(0, 0, 0, 0.55);
-    border: 1px solid rgba(255, 255, 255, 0.25);
-    border-left: 5px solid var(--secondary);   /* default = error color */
-    border-radius: 15px;
-    backdrop-filter: blur(15px);
-    -webkit-backdrop-filter: blur(15px);
-    box-shadow: 5px 10px 20px rgba(0, 0, 0, 0.5);
+    background: var(--bg-sidebar);
+    border: 1px solid var(--line-strong);
+    border-left: 4px solid var(--secondary);   /* default = error color */
+    border-radius: 5px;
+    box-shadow: 8px 12px 0 rgba(0, 0, 0, 0.24);
 
     /* hidden state (before it slides in / after it slides out) */
     opacity: 0;

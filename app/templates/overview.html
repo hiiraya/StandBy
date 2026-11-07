@@ -46,10 +46,10 @@
     {% include 'partials/sidebar.html' %}
 
     <main class="main">
-        <article class="welcome-card welcome-card--photo welcome-card--command"
-                 style="--welcome-photo: url('{{ url_for('static', filename='images/bgorng.jpeg') }}');">
+        <article class="welcome-card welcome-card--command">
+            <span class="command-index" aria-hidden="true">01</span>
             <div class="welcome-text welcome-text--command">
-                <p class="welcome-label">Operations command center</p>
+                <p class="welcome-label"><span class="ops-live-dot" aria-hidden="true"></span> Lighting operations / live</p>
                 <h1 class="welcome-name">Welcome back, {{ current_user.full_name or current_user.member_id }}</h1>
                 <p class="welcome-sub">{{ today.strftime('%A, %b %d') }} &middot; {{ current_user.location }}</p>
                 <div class="welcome-actions" aria-label="Quick actions">
@@ -58,10 +58,26 @@
                 </div>
             </div>
 
-            <blockquote class="verse verse--command">
-                <p class="verse-text">&ldquo;{{ verse.text }}&rdquo;</p>
-                <cite class="verse-ref">{{ verse.reference }}</cite>
-            </blockquote>
+            <aside class="ops-priority" aria-label="Priority action">
+                <p class="ops-priority-label">Priority signal</p>
+                {% if pending_checklists %}
+                    <p class="ops-priority-value ops-priority-value--warning"><span aria-hidden="true">!</span>{{ pending_checklists | length }} pending</p>
+                    <p class="ops-priority-copy">{{ pending_checklists | map(attribute='location') | join(', ') }} still need{{ 's' if pending_checklists | length == 1 else '' }} a checklist.</p>
+                    <a class="ops-priority-action" href="{{ url_for('admin.checklist_status') }}">Clear checklist queue <span aria-hidden="true">↗</span></a>
+                {% elif incident_open %}
+                    <p class="ops-priority-value ops-priority-value--alert"><span aria-hidden="true">!</span>{{ incident_open }} open</p>
+                    <p class="ops-priority-copy">A reported issue needs a decision from the lighting team.</p>
+                    <a class="ops-priority-action" href="{{ url_for('admin.incidents') }}">Review incidents <span aria-hidden="true">↗</span></a>
+                {% elif upcoming_events %}
+                    <p class="ops-priority-value"><span aria-hidden="true">✓</span>Roster ready</p>
+                    <p class="ops-priority-copy">{{ upcoming_events[0].schedule_label }} is the next service in the run.</p>
+                    <a class="ops-priority-action" href="{{ url_for('admin.schedule') }}">Open next roster <span aria-hidden="true">↗</span></a>
+                {% else %}
+                    <p class="ops-priority-value"><span aria-hidden="true">+</span>Set the run</p>
+                    <p class="ops-priority-copy">Start the next service plan while the board is clear.</p>
+                    <a class="ops-priority-action" href="{{ url_for('admin.schedule') }}">Create a service <span aria-hidden="true">↗</span></a>
+                {% endif %}
+            </aside>
 
             <aside class="welcome-pulse" aria-label="Live crew readiness">
                 <p class="welcome-pulse-label">Live crew readiness</p>
@@ -76,6 +92,11 @@
                 <p class="welcome-pulse-next"><span>Next up</span>Schedule a service</p>
                 {% endif %}
             </aside>
+
+            <blockquote class="verse verse--command">
+                <p class="verse-text">&ldquo;{{ verse.text }}&rdquo;</p>
+                <cite class="verse-ref">{{ verse.reference }}</cite>
+            </blockquote>
         </article>
 
         <section class="stats-grid">
