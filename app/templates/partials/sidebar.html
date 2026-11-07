@@ -4,16 +4,13 @@
    The active item is derived from request.endpoint so no page has to pass it. #}
 {% set dashboard_home = 'main.overview' if current_user.is_admin else 'main.member_overview' %}
 
-{# The compact top bar only appears on phones.  The drawer remains the single
-   source of navigation, so soft navigation can keep its existing sidebar. #}
+{# The app bar and drawer share this one navigation tree at every viewport.
+   Soft navigation keeps the drawer mounted, so its focus state stays reliable. #}
 <div class="mobile-nav-bar" data-mobile-nav-bar>
     <button class="mobile-nav-toggle" type="button" data-mobile-nav-toggle
             aria-controls="dashboard-sidebar" aria-expanded="false"
             aria-label="Open navigation">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor"
-             stroke-width="2" stroke-linecap="round" aria-hidden="true">
-            <path d="M4 7h16M4 12h16M4 17h16"></path>
-        </svg>
+        <span class="nav-toggle-glyph" aria-hidden="true"><span></span><span></span><span></span></span>
         <span class="sr-only" data-mobile-nav-label>Open navigation</span>
     </button>
     <a class="mobile-nav-brand" href="{{ url_for(dashboard_home) }}">StandBy.</a>

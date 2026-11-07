@@ -53,7 +53,7 @@
                 {%- if latest -%}
                     Last submission {{ latest.service_date.strftime('%b %d, %Y') }} by {{ latest.operator }}
                 {%- else -%}
-                    Attach a photo of the completed checklist for each service.
+                    Record the service window and attach a clear checklist photo for each service.
                 {%- endif -%}
             </p>
         </header>
@@ -90,11 +90,41 @@
                         {% endfor %}
                     </div>
 
-                    <div class="field">
+                    <fieldset class="service-window field--full">
+                        <legend class="field-label">System window <span class="muted">(PHT)</span></legend>
+                        <p class="service-window-copy">Log the time the system opened and the time it was switched off. Both fields are optional.</p>
+                        <div class="service-window-fields">
+                            <div class="field">
+                                {{ form.system_open_time.label(class="field-label") }}
+                                {{ form.system_open_time() }}
+                                {% for error in form.system_open_time.errors %}
+                                    <p class="field-error">{{ error }}</p>
+                                {% endfor %}
+                            </div>
+                            <div class="field">
+                                {{ form.system_off_time.label(class="field-label") }}
+                                {{ form.system_off_time() }}
+                                {% for error in form.system_off_time.errors %}
+                                    <p class="field-error">{{ error }}</p>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </fieldset>
+
+                    <div class="field field--full">
                         {{ form.photo.label(class="field-label") }}
-                        <div class="file-field">
-                            {{ form.photo(class="wtfinput file-input") }}
-                            <span class="file-hint" data-file-name>PNG or JPG, up to 5 MB</span>
+                        <div class="photo-capture" data-photo-capture>
+                            {{ form.photo(class="wtfinput file-input", **{'data-photo-input': 'checklist'}) }}
+                            <div class="photo-capture-actions">
+                                <button class="btn-ghost btn-ghost--small" type="button" data-open-camera>
+                                    <span aria-hidden="true">⌾</span> Use camera
+                                </button>
+                                <span class="file-hint" data-file-name>PNG or JPG, up to 5 MB. Camera photos are attached here.</span>
+                            </div>
+                            <div class="photo-preview" data-photo-preview hidden>
+                                <img data-photo-preview-image alt="Selected checklist preview">
+                                <span data-photo-preview-name></span>
+                            </div>
                         </div>
                         {% for error in form.photo.errors %}
                             <p class="field-error">{{ error }}</p>
@@ -114,12 +144,14 @@
 
             {% if reports %}
             <div class="table-wrap">
-                <table class="data-table">
+                <table class="data-table checklist-report-table">
                     <thead>
                         <tr>
                             <th>Date</th>
                             <th>Operator</th>
                             <th>Location</th>
+                            <th>System Open</th>
+                            <th>System Off</th>
                             <th>Checklist photo</th>
                             <th>Logged by</th>
                         </tr>
@@ -131,6 +163,12 @@
                             <td>{{ report.operator }}</td>
                             <td>
                                 <span class="pill pill--{{ report.venue | lower | replace(' ', '-') }}">{{ report.venue }}</span>
+                            </td>
+                            <td class="muted">
+                                {% if report.system_open_time %}{{ report.system_open_time.strftime('%I:%M %p').lstrip('0') }}{% else %}&mdash;{% endif %}
+                            </td>
+                            <td class="muted">
+                                {% if report.system_off_time %}{{ report.system_off_time.strftime('%I:%M %p').lstrip('0') }}{% else %}&mdash;{% endif %}
                             </td>
                             <td>
                                 {% if report.has_photo %}
@@ -159,7 +197,6 @@
     </main>
     </div>
 
-    {% set page_scripts = ['js/checklist.js'] %}
     {% include 'partials/scripts.html' %}
 </body>
 </html>

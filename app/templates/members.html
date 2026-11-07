@@ -43,28 +43,26 @@
 
         <section class="member-grid member-grid--directory" data-member-grid aria-label="Crew members">
             {% for person in people %}
-            <article class="member-card member-card--profile"
+            <article class="member-card member-card--directory"
                      data-member-card
                      data-search="{{ (person.full_name ~ ' ' ~ person.member_id ~ ' ' ~ person.email ~ ' ' ~ person.location ~ ' ' ~ (person.phone_number or '') ~ ' ' ~ (person.birthday.strftime('%B %d') if person.birthday else '')) | lower }}">
                 <header class="member-card-head">
-                    <span class="member-card-orbit" aria-hidden="true"></span>
-                    <div class="member-avatar member-avatar--portrait">
-                        {{ avatar(person, 'xxl') }}
+                    <div class="member-card-identity">
+                        {{ avatar(person, 'lg') }}
+                        <div>
+                            <p class="member-card-eyebrow">{{ person.member_id }}</p>
+                            <h2 class="member-name">{{ person.full_name }}</h2>
+                            <p class="member-location">
+                                <span class="member-location-dot" aria-hidden="true"></span>
+                                {{ person.location }} lighting team
+                            </p>
+                        </div>
                     </div>
                     <div class="member-card-badges">
                         <span class="pill pill--{{ 'warning' if person.is_admin else 'muted' }}">{{ person.role_label }}</span>
                         {% if person.id == current_user.id %}<span class="pill pill--success">You</span>{% endif %}
                     </div>
                 </header>
-
-                <div class="member-body">
-                    <p class="member-card-eyebrow">{{ person.member_id }}</p>
-                    <h2 class="member-name">{{ person.full_name }}</h2>
-                    <p class="member-location">
-                        <span class="member-location-dot" aria-hidden="true"></span>
-                        {{ person.location }} lighting team
-                    </p>
-                </div>
 
                 <dl class="member-facts">
                     <div>
@@ -91,7 +89,7 @@
 
                 <footer class="member-card-footer">
                     <a class="member-contact member-contact--email" href="mailto:{{ person.email }}" aria-label="Email {{ person.full_name }}">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5 12 13l9-6.5M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z"></path></svg>
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5 12 13l9-6.5M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1-2-2Z"></path></svg>
                         <span>Email</span>
                     </a>
                     {% if person.phone_number %}
@@ -114,34 +112,6 @@
     </main>
     </div>
 
-    <script>
-        // Filter the cards as you type; the page works fine without this.
-        (function () {
-            var input = document.querySelector("[data-member-search]");
-            var cards = Array.prototype.slice.call(document.querySelectorAll("[data-member-card]"));
-            var empty = document.querySelector("[data-member-empty]");
-            var count = document.querySelector("[data-member-count]");
-            if (!input || !cards.length) { return; }
-
-            function apply() {
-                var term = input.value.trim().toLowerCase();
-                var shown = 0;
-                cards.forEach(function (card) {
-                    var match = !term || card.getAttribute("data-search").indexOf(term) !== -1;
-                    card.hidden = !match;
-                    if (match) { shown += 1; }
-                });
-                if (empty) { empty.hidden = shown !== 0; }
-                if (count) {
-                    count.textContent = term
-                        ? shown + " of " + cards.length + " shown"
-                        : "";
-                }
-            }
-
-            input.addEventListener("input", apply);
-        })();
-    </script>
 
     {% include 'partials/scripts.html' %}
 </body>

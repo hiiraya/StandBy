@@ -1,13 +1,14 @@
 {# Shared scripts for every dashboard page.
-   schedule.js uses delegated handlers and is intentionally global: a sidebar
-   soft-navigation can swap an admin calendar into <main> without executing the
-   fetched page's script tags. Set `page_scripts` for the remaining page-local
-   files; do not add schedule.js there a second time. #}
+   schedule.js, checklist.js, and members.js are intentionally global: a drawer
+   soft-navigation can swap dashboard content into <main> without executing
+   fetched page scripts. Set `page_scripts` only for truly page-local files. #}
 <script src="{{ url_for('static', filename='vendor/anime.min.js') }}"></script>
 <script src="{{ url_for('static', filename='js/background.js') }}"></script>
 <script src="{{ url_for('static', filename='js/animations.js') }}"></script>
 <script src="{{ url_for('static', filename='js/toast.js') }}"></script>
 <script src="{{ url_for('static', filename='js/schedule.js') }}"></script>
+<script src="{{ url_for('static', filename='js/checklist.js') }}"></script>
+<script src="{{ url_for('static', filename='js/members.js') }}"></script>
 <script src="{{ url_for('static', filename='js/mobile-nav.js') }}"></script>
 {% for script in page_scripts | default([]) %}
     {% if script != 'js/schedule.js' %}

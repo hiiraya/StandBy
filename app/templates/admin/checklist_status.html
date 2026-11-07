@@ -80,6 +80,8 @@
                 {% if row.report %}
                 <dl class="status-facts">
                     <div><dt>Operator</dt><dd>{{ row.report.operator }}</dd></div>
+                    <div><dt>System Open</dt><dd>{% if row.report.system_open_time %}{{ row.report.system_open_time.strftime('%I:%M %p').lstrip('0') }} PHT{% else %}&mdash;{% endif %}</dd></div>
+                    <div><dt>System Off</dt><dd>{% if row.report.system_off_time %}{{ row.report.system_off_time.strftime('%I:%M %p').lstrip('0') }} PHT{% else %}&mdash;{% endif %}</dd></div>
                     <div><dt>Logged</dt><dd>{{ row.report.created_at | ph_time }} PHT</dd></div>
                     <div><dt>By</dt><dd>
                         {%- if row.report.submitted_by -%}
@@ -112,12 +114,14 @@
             <h2 class="panel-title">Recent submissions</h2>
             {% if recent %}
             <div class="table-wrap">
-                <table class="data-table">
+                <table class="data-table checklist-report-table">
                     <thead>
                         <tr>
                             <th>Service date</th>
                             <th>Location</th>
                             <th>Operator</th>
+                            <th>System Open</th>
+                            <th>System Off</th>
                             <th>Logged</th>
                             <th>Photo</th>
                         </tr>
@@ -128,6 +132,8 @@
                             <td>{{ report.service_date.strftime('%b %d, %Y') }}</td>
                             <td><span class="pill pill--{{ report.venue | lower | replace(' ', '-') }}">{{ report.venue }}</span></td>
                             <td>{{ report.operator }}</td>
+                            <td class="muted">{% if report.system_open_time %}{{ report.system_open_time.strftime('%I:%M %p').lstrip('0') }} PHT{% else %}&mdash;{% endif %}</td>
+                            <td class="muted">{% if report.system_off_time %}{{ report.system_off_time.strftime('%I:%M %p').lstrip('0') }} PHT{% else %}&mdash;{% endif %}</td>
                             <td class="muted">{{ report.created_at | ph_time }} PHT</td>
                             <td>
                                 {% if report.has_photo %}

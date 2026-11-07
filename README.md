@@ -119,9 +119,10 @@ view, but only exposes information belonging to that crew member:
 
 `/admin/checklist-status` answers "which locations still owe a checklist?" for a
 given day (today by default, `?date=YYYY-MM-DD` to look back). Each location gets
-a card showing *Submitted* with the operator, timestamp, and photo link, or
-*Pending* with the last date it did submit — or a note that it never has. The ten
-most recent submissions are listed underneath.
+a card showing *Submitted* with the operator, System Open/System Off times (when
+recorded), timestamp, and photo link, or *Pending* with the last date it did
+submit — or a note that it never has. The ten most recent submissions are listed
+underneath.
 
 A location counts as submitted when a `checklist_report` exists for it with a
 matching `service_date`; if several were logged, the most recent wins. The same
@@ -146,7 +147,7 @@ which hides the Operations links unless `current_user.is_admin`.
 | Schedule (create service slots, assign crew) | yes | no (403) |
 | Checklist Status, Incident Reports | yes | no (403) |
 | My Schedule (confirm / decline) | yes | yes |
-| Checklist (upload photo) | yes | yes |
+| Checklist (service window + photo) | yes | yes |
 | Report an Incident | yes | yes |
 | Your account, change password | yes | yes |
 
@@ -156,10 +157,11 @@ non-admins, login redirect for visitors), not just by hiding links.
 
 ## Members, profiles, and sign-in
 
-**Members page** (`/members`, admin only) is a visual crew directory: each
-profile card has the member picture or initials, name, ID, role, satellite,
-birthday (month/day only), contact number, and direct email/call actions. The
-search box finds a name, ID, satellite, birthday, or contact number.
+**Members page** (`/members`, admin only) is a crew directory using the same
+restrained dark panel, cyan focus, and compact fact-row language as the rest of
+the workspace. Each card has the member picture or initials, name, ID, role,
+satellite, birthday (month/day only), contact number, and direct email/call
+actions. The search box finds a name, ID, satellite, birthday, or contact number.
 
 **Adding a member.** `/admin/users/new` (or the button on the members page) asks
 for the member ID, name, email, **satellite**, and optional birthday/contact
@@ -292,7 +294,11 @@ notification ID returns 404.
 
 Any member can file a report from **Report an Incident** with a title, priority
 (`Low`, `Medium`, `High`, `Critical`), location, description, and an optional
-PNG/JPG photo. They see their own submissions and can only open their own photos.
+PNG/JPG photo. Priority and location are clear keyboard-accessible radio-card
+groups rather than dropdowns. The photo area can open the device camera, capture
+a compressed JPEG, preview it, and attach it to the normal protected upload flow;
+the native file picker remains the fallback. Members see their own submissions
+and can only open their own photos.
 
 Admins triage them at **Incident Reports** (`/admin/incidents`): most urgent
 first, with per-priority filters, an open/total count in the sidebar badge, and
@@ -340,12 +346,13 @@ happens, and `prefers-reduced-motion` swaps the sweep for a static bar.
 
 ## Responsive layout
 
-On screens at or below 900px, the signed-in dashboard replaces the permanently
-visible sidebar with a compact top bar and an off-canvas navigation drawer. The
-drawer uses the same role-aware sidebar markup (rather than a duplicated mobile
-menu), closes after a link is selected, and supports its backdrop, **Escape**,
-keyboard focus wrapping, and reduced motion. The account card remains in that
-drawer, so it is still the way to open the profile.
+The signed-in dashboard is burger-first at every viewport: the compact app bar
+opens an off-canvas navigation drawer instead of permanently consuming desktop
+workspace. The drawer uses the same role-aware sidebar markup (rather than a
+duplicated menu), closes after a link is selected, and supports its backdrop,
+**Escape**, keyboard focus wrapping, and reduced motion. The account card remains
+in that drawer, so it is still the way to open the profile. Without JavaScript,
+the ordinary sidebar remains visible as a usable fallback.
 
 Dashboard content switches to single-column cards and stacked actions on phone
 widths. Data tables retain a horizontal scroll container, while the admin and
@@ -357,18 +364,23 @@ and in-place calendar updates.
 
 ## Checklist
 
-`/checklist` submits a photo of a completed checklist. The form has four fields:
+`/checklist` submits a photo of a completed checklist. The form has six fields:
 
 | Field | Notes |
 | --- | --- |
 | Operator | Free text, pre-filled with the signed-in member's name |
 | Date | Native date picker, defaults to today |
 | Location | `COG Dasma`, `COG Silang`, `COG Jabez`, or `COG Trece` |
-| Checklist photo | **Required**, PNG/JPG, max 5 MB |
+| System Open | Optional local/PHT time the system was opened |
+| System Off | Optional local/PHT time the system was switched off; when both are entered it must be later than System Open |
+| Checklist photo | **Required**, PNG/JPG, max 5 MB; use the device camera or choose a file |
 
 Submitting creates a `checklist_report` row; the page then lists the twelve most
-recent submissions with a venue pill and a link to the photo. No checklist items
-or tick boxes are recorded — the photo is the record.
+recent submissions with a venue pill, System Open/System Off values, and a link
+to the photo. No checklist items or tick boxes are recorded — the photo is the
+record. The camera button uses browser permission and captures a JPEG into the
+same file input the server validates; the native `capture="environment"` picker
+is a no-JavaScript/device fallback.
 
 Uploads are stored in `instance/uploads/checklist/` under a random name and are
 served through the login-protected route `/checklist/photo/<report_id>`, never
@@ -421,11 +433,12 @@ low-opacity glow, the dots stop, and no entrance animation is attached.
 
 Load order for every dashboard page lives in
 `app/templates/partials/scripts.html`: anime.js, `background.js`,
-`animations.js`, `toast.js`, globally delegated `schedule.js`, `mobile-nav.js`,
-any remaining page scripts (`page_scripts`), and `loader.js` last. `schedule.js`
-is global on purpose: a soft sidebar navigation swaps in the admin calendar
-without executing the fetched document's script tags, but its delegated handlers
-are already ready.
+`animations.js`, `toast.js`, globally delegated `schedule.js`, globally delegated
+`checklist.js` (shared photo/camera capture), `members.js` (directory search),
+`mobile-nav.js`, any remaining page scripts (`page_scripts`), and `loader.js`
+last. The delegated/global scripts are loaded up front because a soft drawer
+navigation swaps content into `<main>` without executing fetched document script
+tags, but their handlers are already ready.
 
 ## Design tokens
 

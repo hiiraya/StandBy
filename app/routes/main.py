@@ -43,6 +43,7 @@ from app.models import (
     ScheduleEvent,
     User,
 )
+from app.models.incident import PRIORITY_MEDIUM
 from app.models.schedule import STATUS_CONFIRMED, STATUS_DECLINED
 from app.services import checklist_status
 from app.utils import now_pht, utcnow
@@ -620,6 +621,8 @@ def checklist():
                 operator=form.operator.data.strip(),
                 service_date=form.service_date.data,
                 venue=form.venue.data,
+                system_open_time=form.system_open_time.data,
+                system_off_time=form.system_off_time.data,
                 photo_filename=stored_name,
                 photo_original_name=original_name,
                 submitted_by_id=current_user.id,
@@ -833,6 +836,12 @@ def respond_assignment(assignment_id):
 def incidents():
     """Members log a problem and see the ones they reported."""
     form = IncidentForm()
+
+    # Radio groups should land on a sensible, deliberate default without
+    # overwriting a member's selection after a validation error.
+    if request.method == "GET":
+        form.priority.data = form.priority.data or PRIORITY_MEDIUM
+        form.location.data = form.location.data or current_user.location
 
     if form.validate_on_submit():
         try:

@@ -2016,176 +2016,113 @@ img.avatar {
 
 .member-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
-    gap: 18px;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+    gap: 16px;
 }
 
+/* The directory uses the same restrained surface, spacing, and cyan focus
+   language as panels, incident rows, and the overview cards. */
 .member-card {
     position: relative;
-    display: grid;
+    display: flex;
+    flex-direction: column;
     min-width: 0;
     overflow: hidden;
     border: 1px solid var(--line-strong);
-    border-radius: 18px;
-    background: linear-gradient(160deg, rgba(28, 30, 74, 0.98), rgba(10, 12, 25, 0.98));
-    box-shadow: 0 16px 32px rgba(0, 0, 0, 0.2);
-    transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
-}
-
-.member-card::before {
-    content: "";
-    position: absolute;
-    z-index: 0;
-    top: -110px;
-    left: 50%;
-    width: 220px;
-    height: 220px;
-    border-radius: 50%;
-    background: radial-gradient(circle, rgba(0, 229, 255, 0.24), transparent 67%);
-    transform: translateX(-50%);
-    pointer-events: none;
-    transition: transform 0.35s ease, opacity 0.35s ease;
-}
-
-.member-card::after {
-    content: "";
-    position: absolute;
-    z-index: 0;
-    right: -32px;
-    bottom: -42px;
-    width: 128px;
-    height: 128px;
-    border: 1px solid rgba(255, 153, 0, 0.22);
-    border-radius: 50%;
-    pointer-events: none;
+    border-left: 3px solid rgba(0, 229, 255, 0.52);
+    border-radius: 16px;
+    background: var(--bg-card);
+    color: var(--text-color);
+    transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
 }
 
 .member-card:hover,
 .member-card:focus-within {
-    border-color: rgba(0, 229, 255, 0.5);
-    box-shadow: 0 22px 42px rgba(0, 0, 0, 0.34), 0 0 0 1px rgba(0, 229, 255, 0.08);
-    transform: translateY(-5px);
-}
-
-.member-card:hover::before,
-.member-card:focus-within::before {
-    opacity: 0.88;
-    transform: translateX(-50%) scale(1.18);
+    border-color: rgba(0, 229, 255, 0.46);
+    border-left-color: var(--primary);
+    background: rgba(255, 255, 255, 0.06);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.3);
+    transform: translateY(-2px);
 }
 
 .member-card[hidden] {
     display: none;
 }
 
-.member-card-head,
-.member-card .member-body,
-.member-facts,
-.member-card-footer {
-    position: relative;
-    z-index: 1;
-}
-
 .member-card-head {
-    display: grid;
-    place-items: center;
-    min-height: 142px;
-    padding: 25px 20px 11px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 20px 20px 16px;
 }
 
-.member-avatar--portrait {
-    position: relative;
-    display: grid;
-    place-items: center;
-    width: 98px;
-    height: 98px;
-    padding: 4px;
-    border: 1px solid rgba(255, 255, 255, 0.48);
-    border-radius: 50%;
-    background: linear-gradient(135deg, var(--primary), var(--tertiary));
-    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.32);
+.member-card-identity {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 12px;
 }
 
-.member-avatar--portrait .avatar {
-    width: 88px;
-    height: 88px;
-    border: 3px solid #13152c;
-    background: #171934;
-    font-size: 27px;
-}
-
-.member-card-orbit {
-    position: absolute;
-    top: 28px;
-    right: 28px;
-    width: 10px;
-    height: 10px;
-    border: 2px solid var(--primary);
-    border-radius: 50%;
-    box-shadow: 0 0 0 4px rgba(0, 229, 255, 0.13), 0 0 16px var(--primary-glow);
+.member-card-identity .avatar {
+    flex: 0 0 auto;
 }
 
 .member-card-badges {
-    position: absolute;
-    top: 15px;
-    left: 15px;
     display: flex;
+    flex: 0 0 auto;
     flex-wrap: wrap;
+    justify-content: flex-end;
     gap: 5px;
 }
 
 .member-card-badges .pill {
     padding: 4px 8px;
-    border: 1px solid rgba(255, 255, 255, 0.08);
     font-size: 9px;
 }
 
-.member-body {
-    padding: 3px 22px 18px;
-    text-align: center;
-}
-
 .member-card-eyebrow {
-    margin-bottom: 5px;
-    color: var(--primary);
+    margin-bottom: 4px;
+    color: var(--text-muted);
     font-size: 10px;
     font-weight: 800;
-    letter-spacing: 0.12em;
+    letter-spacing: 0.1em;
     text-transform: uppercase;
 }
 
 .member-name {
     overflow-wrap: anywhere;
-    color: #fff;
-    font-size: 20px;
+    color: var(--text-color);
+    font-size: 17px;
     font-weight: 800;
-    letter-spacing: -0.025em;
-    line-height: 1.15;
+    letter-spacing: -0.015em;
+    line-height: 1.2;
 }
 
 .member-location {
-    display: inline-flex;
+    display: flex;
     align-items: center;
-    justify-content: center;
     gap: 6px;
-    margin-top: 8px;
-    color: rgba(233, 236, 245, 0.67);
+    margin-top: 6px;
+    color: var(--text-muted);
     font-size: 12px;
 }
 
 .member-location-dot {
     width: 6px;
     height: 6px;
+    flex: 0 0 auto;
     border-radius: 50%;
     background: var(--tertiary);
-    box-shadow: 0 0 12px rgba(255, 153, 0, 0.55);
+    box-shadow: 0 0 10px rgba(255, 153, 0, 0.45);
 }
 
 .member-facts {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    margin: 0 18px;
-    border-top: 1px solid rgba(255, 255, 255, 0.12);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    margin: 0 20px;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
 }
 
 .member-facts > div {
@@ -2193,13 +2130,17 @@ img.avatar {
     padding: 12px 10px;
 }
 
+.member-facts > div:first-child {
+    padding-left: 0;
+}
+
 .member-facts > div + div {
-    border-left: 1px solid rgba(255, 255, 255, 0.12);
+    border-left: 1px solid var(--line);
 }
 
 .member-facts dt {
     margin-bottom: 4px;
-    color: rgba(233, 236, 245, 0.5);
+    color: var(--text-muted);
     font-size: 9px;
     font-weight: 800;
     letter-spacing: 0.1em;
@@ -2208,7 +2149,7 @@ img.avatar {
 
 .member-facts dd {
     overflow: hidden;
-    color: #fff;
+    color: var(--text-color);
     font-size: 12px;
     font-weight: 700;
     text-overflow: ellipsis;
@@ -2227,7 +2168,7 @@ img.avatar {
 }
 
 .member-fact-empty {
-    color: rgba(233, 236, 245, 0.45);
+    color: var(--text-muted);
     font-weight: 600;
 }
 
@@ -2235,7 +2176,8 @@ img.avatar {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
-    padding: 15px 18px 18px;
+    padding: 16px 20px 20px;
+    margin-top: auto;
 }
 
 .member-contact {
@@ -2245,10 +2187,10 @@ img.avatar {
     gap: 7px;
     min-height: 36px;
     padding: 8px 10px;
-    border: 1px solid rgba(255, 255, 255, 0.12);
+    border: 1px solid var(--line-strong);
     border-radius: 10px;
     color: var(--text-muted);
-    background: rgba(255, 255, 255, 0.04);
+    background: var(--bg-inner);
     font-size: 11px;
     font-weight: 800;
     text-decoration: none;
@@ -2289,9 +2231,27 @@ img.avatar {
     white-space: nowrap;
 }
 
+@media (max-width: 520px) {
+    .member-card-head {
+        padding: 16px 16px 14px;
+    }
+
+    .member-card-badges {
+        max-width: 92px;
+    }
+
+    .member-facts {
+        margin-right: 16px;
+        margin-left: 16px;
+    }
+
+    .member-card-footer {
+        padding: 14px 16px 16px;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
-    .member-card,
-    .member-card::before {
+    .member-card {
         transition: none;
     }
 
@@ -4028,9 +3988,8 @@ body.gate {
 /* ------------------------------------------------------------------ *
  * Responsive shell
  *
- * The desktop sidebar stays in the document for soft navigation. On phones it
- * becomes a focus-managed drawer (see mobile-nav.js), keeping the content area
- * full width instead of permanently sacrificing 240px to navigation.
+ * The no-JavaScript fallback remains a regular sidebar. Burger-first styles
+ * below use the same navigation tree as an accessible drawer at every viewport.
  * ------------------------------------------------------------------ */
 
 body {
@@ -4077,143 +4036,6 @@ body {
     /* Scroll-to-editor requests account for the fixed mobile bar. */
     [data-schedule-editor] {
         scroll-margin-top: 82px;
-    }
-
-    /* With JavaScript, the unchanged role-aware sidebar becomes a drawer. */
-    html.js .mobile-nav-bar {
-        position: fixed;
-        top: 0;
-        right: 0;
-        left: 0;
-        z-index: 50;
-        display: flex;
-        align-items: center;
-        height: calc(58px + env(safe-area-inset-top, 0px));
-        padding: env(safe-area-inset-top, 0px) 14px 0;
-        border-bottom: 1px solid var(--line);
-        background: rgba(7, 8, 15, 0.94);
-        box-shadow: 0 8px 26px rgba(0, 0, 0, 0.28);
-        backdrop-filter: blur(16px);
-        -webkit-backdrop-filter: blur(16px);
-    }
-
-    .mobile-nav-toggle,
-    .mobile-nav-spacer {
-        flex: 0 0 42px;
-        width: 42px;
-        height: 42px;
-    }
-
-    .mobile-nav-toggle {
-        display: grid;
-        place-items: center;
-        padding: 0;
-        border: 1px solid var(--line-strong);
-        border-radius: 10px;
-        background: var(--bg-inner);
-        color: var(--text-color);
-        cursor: pointer;
-    }
-
-    .mobile-nav-toggle:hover,
-    .mobile-nav-toggle:focus-visible {
-        border-color: var(--primary);
-        color: var(--primary);
-        outline: none;
-    }
-
-    .mobile-nav-brand {
-        flex: 1;
-        overflow: hidden;
-        color: var(--text-color);
-        font-size: 16px;
-        font-weight: 800;
-        letter-spacing: 0.01em;
-        line-height: 42px;
-        text-align: center;
-        text-decoration: none;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-
-    .mobile-nav-brand:focus-visible {
-        border-radius: 8px;
-        outline: 2px solid var(--primary);
-        outline-offset: 2px;
-    }
-
-    html.js .sidebar {
-        position: fixed;
-        z-index: 70;
-        top: 0;
-        bottom: 0;
-        left: 0;
-        width: min(320px, calc(100vw - 42px));
-        height: 100vh;
-        height: 100dvh;
-        padding: calc(20px + env(safe-area-inset-top, 0px)) 14px calc(20px + env(safe-area-inset-bottom, 0px));
-        border-right: 1px solid var(--line-strong);
-        box-shadow: 18px 0 48px rgba(0, 0, 0, 0.44);
-        overscroll-behavior: contain;
-        transform: translateX(-105%);
-        transition: transform 0.24s ease;
-        will-change: transform;
-    }
-
-    html.js .mobile-nav-close {
-        position: absolute;
-        top: calc(16px + env(safe-area-inset-top, 0px));
-        right: 14px;
-        display: grid;
-        place-items: center;
-        width: 40px;
-        height: 40px;
-        padding: 0;
-        border: 1px solid var(--line-strong);
-        border-radius: 10px;
-        background: var(--bg-inner);
-        color: var(--text-muted);
-        cursor: pointer;
-    }
-
-    html.js .mobile-nav-close:hover,
-    html.js .mobile-nav-close:focus-visible {
-        border-color: var(--primary);
-        color: var(--primary);
-        outline: none;
-    }
-
-    html.js .sidebar .logo {
-        padding-right: 50px;
-    }
-
-    html.js body.mobile-nav-open .sidebar {
-        transform: translateX(0);
-    }
-
-    html.js .mobile-nav-backdrop {
-        position: fixed;
-        z-index: 60;
-        inset: 0;
-        display: block;
-        width: 100%;
-        height: 100%;
-        padding: 0;
-        border: 0;
-        background: rgba(2, 4, 9, 0.58);
-        cursor: pointer;
-        opacity: 0;
-        pointer-events: none;
-        transition: opacity 0.24s ease;
-    }
-
-    html.js body.mobile-nav-open .mobile-nav-backdrop {
-        opacity: 1;
-        pointer-events: auto;
-    }
-
-    body.mobile-nav-open {
-        overflow: hidden;
     }
 
     /* A no-script phone still gets an ordinary, usable stacked sidebar. */
@@ -4377,19 +4199,6 @@ body {
 @media (max-width: 520px) {
     .layout {
         padding-top: 60px;
-    }
-
-    html.js .mobile-nav-bar {
-        height: calc(54px + env(safe-area-inset-top, 0px));
-        padding-right: 10px;
-        padding-left: 10px;
-    }
-
-    .mobile-nav-toggle,
-    .mobile-nav-spacer {
-        flex-basis: 40px;
-        width: 40px;
-        height: 40px;
     }
 
     .main {
@@ -5038,5 +4847,593 @@ body {
     .member-cal-slot::before {
         inset: 2px auto 2px 0;
         width: 3px;
+    }
+}
+
+/* ------------------------------------------------------------------ *
+ * Report capture: time window, radio decisions, and device camera
+ * ------------------------------------------------------------------ */
+
+input.wtfinput[type="time"] {
+    color-scheme: dark;
+}
+
+/* Two timing columns remain readable in the existing horizontal table wrapper. */
+.checklist-report-table {
+    min-width: 720px;
+}
+
+.service-window {
+    min-width: 0;
+    margin: 0;
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.018);
+}
+
+.service-window > legend {
+    padding: 0 4px;
+}
+
+.service-window-copy {
+    margin: -1px 0 14px;
+    color: var(--text-muted);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.service-window-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.photo-capture {
+    padding: 14px;
+    border: 1px dashed var(--line-strong);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.018);
+}
+
+.photo-capture .file-input {
+    margin: 0;
+}
+
+.photo-capture-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+}
+
+.btn-ghost--small {
+    min-height: 34px;
+    padding: 7px 11px;
+    font-size: 12px;
+}
+
+.photo-capture-actions .file-hint {
+    flex: 1 1 230px;
+}
+
+.photo-preview {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.photo-preview[hidden] {
+    display: none;
+}
+
+.photo-preview img {
+    width: 58px;
+    height: 44px;
+    flex: 0 0 auto;
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    object-fit: cover;
+}
+
+.photo-preview span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.incident-compose {
+    background:
+        radial-gradient(circle at 100% -65%, rgba(0, 229, 255, 0.12), transparent 48%),
+        var(--bg-card);
+}
+
+.incident-choice-field {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.incident-choice-field > legend {
+    margin-bottom: 8px;
+}
+
+.incident-choice-grid {
+    display: grid;
+    gap: 9px;
+}
+
+.incident-choice-grid--priority {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.incident-choice-grid--location {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.incident-choice {
+    position: relative;
+    min-width: 0;
+    cursor: pointer;
+}
+
+.incident-choice-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.incident-choice-content {
+    display: flex;
+    min-height: 82px;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    padding: 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.022);
+    color: var(--text-color);
+    transition: border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+}
+
+.incident-choice-content strong {
+    font-size: 13px;
+}
+
+.incident-choice-content small {
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.35;
+}
+
+.incident-choice:hover .incident-choice-content {
+    border-color: rgba(0, 229, 255, 0.42);
+    background: var(--bg-hover);
+}
+
+.incident-choice-input:focus-visible + .incident-choice-content {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px var(--primary-soft);
+}
+
+.incident-choice-input:checked + .incident-choice-content {
+    border-color: var(--primary);
+    background: var(--primary-soft);
+    box-shadow: inset 0 0 0 1px rgba(0, 229, 255, 0.12);
+}
+
+.incident-choice-input:checked + .incident-choice-content strong {
+    color: var(--primary);
+}
+
+.incident-choice--medium .incident-choice-input:checked + .incident-choice-content {
+    border-color: var(--tertiary);
+    background: var(--tertiary-soft);
+}
+
+.incident-choice--medium .incident-choice-input:checked + .incident-choice-content strong {
+    color: var(--tertiary);
+}
+
+.incident-choice--high .incident-choice-input:checked + .incident-choice-content,
+.incident-choice--critical .incident-choice-input:checked + .incident-choice-content {
+    border-color: var(--secondary);
+    background: var(--secondary-soft);
+}
+
+.incident-choice--high .incident-choice-input:checked + .incident-choice-content strong,
+.incident-choice--critical .incident-choice-input:checked + .incident-choice-content strong {
+    color: var(--secondary);
+}
+
+.incident-location-choice .incident-choice-content {
+    min-height: 64px;
+}
+
+.camera-dialog {
+    width: min(680px, calc(100vw - 28px));
+    max-width: none;
+    max-height: min(760px, calc(100dvh - 28px));
+    margin: auto;
+    padding: 0;
+    overflow: auto;
+    border: 1px solid var(--line-strong);
+    border-radius: 18px;
+    background: var(--bg-sidebar);
+    color: var(--text-color);
+    box-shadow: 0 28px 80px rgba(0, 0, 0, 0.58);
+}
+
+.camera-dialog::backdrop {
+    background: rgba(2, 4, 9, 0.74);
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+}
+
+.camera-dialog__card {
+    padding: 20px;
+}
+
+.camera-dialog__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 16px;
+}
+
+.camera-dialog__head .eyebrow {
+    margin-bottom: 4px;
+    color: var(--primary);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.camera-dialog__head h2 {
+    font-size: 20px;
+    line-height: 1.2;
+}
+
+.camera-dialog__close {
+    display: grid;
+    width: 36px;
+    height: 36px;
+    flex: 0 0 auto;
+    place-items: center;
+    padding: 0;
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    background: var(--bg-inner);
+    color: var(--text-muted);
+    font-size: 24px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.camera-dialog__close:hover,
+.camera-dialog__close:focus-visible {
+    border-color: var(--primary);
+    color: var(--primary);
+    outline: none;
+}
+
+.camera-dialog__view {
+    display: grid;
+    min-height: 240px;
+    overflow: hidden;
+    border: 1px solid var(--line-strong);
+    border-radius: 12px;
+    background: #020309;
+    aspect-ratio: 4 / 3;
+}
+
+.camera-dialog__view video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.camera-dialog__status {
+    min-height: 20px;
+    margin: 12px 0;
+    color: var(--text-muted);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.camera-dialog__status--error {
+    color: var(--secondary);
+}
+
+.camera-dialog__actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.camera-dialog__actions .btn-primary:disabled {
+    cursor: wait;
+    opacity: 0.58;
+}
+
+/* ------------------------------------------------------------------ *
+ * Burger-first app shell
+ * The navigation drawer replaces the permanently occupied desktop sidebar,
+ * giving reports, calendar, and member workspaces the entire canvas.
+ * ------------------------------------------------------------------ */
+
+html.js .layout {
+    display: block;
+    min-height: 100dvh;
+    padding-top: 74px;
+}
+
+html.js .main {
+    width: 100%;
+    max-width: none;
+    padding: 30px 32px;
+}
+
+/* Calendar/editor soft-scrolls leave room for the fixed app bar on desktop too. */
+html.js [data-schedule-editor] {
+    scroll-margin-top: 90px;
+}
+
+html.js .mobile-nav-bar {
+    position: fixed;
+    z-index: 50;
+    top: 0;
+    right: 0;
+    left: 0;
+    display: flex;
+    align-items: center;
+    height: calc(64px + env(safe-area-inset-top, 0px));
+    padding: env(safe-area-inset-top, 0px) 18px 0;
+    border-bottom: 1px solid var(--line);
+    background: rgba(7, 8, 15, 0.9);
+    box-shadow: 0 8px 26px rgba(0, 0, 0, 0.24);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+}
+
+html.js .mobile-nav-toggle,
+html.js .mobile-nav-spacer {
+    width: 42px;
+    height: 42px;
+    flex: 0 0 42px;
+}
+
+html.js .mobile-nav-toggle {
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 1px solid var(--line-strong);
+    border-radius: 11px;
+    background: var(--bg-inner);
+    color: var(--text-color);
+    cursor: pointer;
+}
+
+html.js .mobile-nav-toggle:hover,
+html.js .mobile-nav-toggle:focus-visible {
+    border-color: var(--primary);
+    color: var(--primary);
+    outline: none;
+}
+
+.nav-toggle-glyph {
+    display: grid;
+    width: 18px;
+    gap: 4px;
+}
+
+.nav-toggle-glyph span {
+    display: block;
+    width: 18px;
+    height: 2px;
+    border-radius: 999px;
+    background: currentColor;
+    transform-origin: center;
+    transition: transform 0.22s ease, opacity 0.18s ease;
+}
+
+body.mobile-nav-open .nav-toggle-glyph span:nth-child(1) {
+    transform: translateY(6px) rotate(45deg);
+}
+
+body.mobile-nav-open .nav-toggle-glyph span:nth-child(2) {
+    opacity: 0;
+}
+
+body.mobile-nav-open .nav-toggle-glyph span:nth-child(3) {
+    transform: translateY(-6px) rotate(-45deg);
+}
+
+html.js .mobile-nav-brand {
+    flex: 1;
+    overflow: hidden;
+    color: var(--text-color);
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: 0.01em;
+    line-height: 42px;
+    text-align: center;
+    text-decoration: none;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+html.js .mobile-nav-brand:focus-visible {
+    border-radius: 8px;
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+html.js .sidebar {
+    position: fixed;
+    z-index: 70;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    width: min(360px, calc(100vw - 28px));
+    height: 100vh;
+    height: 100dvh;
+    flex-direction: column;
+    padding: calc(26px + env(safe-area-inset-top, 0px)) 18px calc(20px + env(safe-area-inset-bottom, 0px));
+    overflow-y: auto;
+    border-right: 1px solid var(--line-strong);
+    background: var(--bg-sidebar);
+    box-shadow: 18px 0 48px rgba(0, 0, 0, 0.44);
+    overscroll-behavior: contain;
+    transform: translateX(-105%);
+    transition: transform 0.24s ease;
+    will-change: transform;
+}
+
+html.js .sidebar .logo {
+    padding-right: 52px;
+}
+
+html.js .sidebar nav + .nav-label {
+    margin-top: 24px;
+}
+
+html.js .sidebar-user {
+    margin-top: auto;
+}
+
+html.js .mobile-nav-close {
+    position: absolute;
+    top: calc(20px + env(safe-area-inset-top, 0px));
+    right: 18px;
+    display: grid;
+    width: 40px;
+    height: 40px;
+    place-items: center;
+    padding: 0;
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    background: var(--bg-inner);
+    color: var(--text-muted);
+    cursor: pointer;
+}
+
+html.js .mobile-nav-close:hover,
+html.js .mobile-nav-close:focus-visible {
+    border-color: var(--primary);
+    color: var(--primary);
+    outline: none;
+}
+
+html.js body.mobile-nav-open .sidebar {
+    transform: translateX(0);
+}
+
+html.js .mobile-nav-backdrop {
+    position: fixed;
+    z-index: 60;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: rgba(2, 4, 9, 0.62);
+    cursor: pointer;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.24s ease;
+}
+
+html.js body.mobile-nav-open .mobile-nav-backdrop {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+body.mobile-nav-open {
+    overflow: hidden;
+}
+
+@media (max-width: 720px) {
+    html.js .layout {
+        padding-top: 64px;
+    }
+
+    html.js .main {
+        padding: 24px 18px;
+    }
+
+    .incident-choice-grid--priority,
+    .incident-choice-grid--location {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 520px) {
+    html.js .mobile-nav-bar {
+        height: calc(58px + env(safe-area-inset-top, 0px));
+        padding-right: 10px;
+        padding-left: 10px;
+    }
+
+    html.js .layout {
+        padding-top: 58px;
+    }
+
+    html.js .main {
+        padding: 18px 16px;
+    }
+
+    html.js .sidebar {
+        width: min(340px, calc(100vw - 24px));
+        padding-right: 14px;
+        padding-left: 14px;
+    }
+
+    html.js .mobile-nav-close {
+        right: 14px;
+    }
+
+    .service-window-fields {
+        grid-template-columns: 1fr;
+    }
+
+    .camera-dialog__card {
+        padding: 16px;
+    }
+
+    .camera-dialog__actions > * {
+        width: 100%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html.js .sidebar,
+    html.js .mobile-nav-backdrop,
+    .nav-toggle-glyph span,
+    .incident-choice-content {
+        transition: none;
     }
 }

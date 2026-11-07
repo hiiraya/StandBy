@@ -8,17 +8,26 @@ from wtforms import (
     HiddenField,
     EmailField,
     PasswordField,
+    RadioField,
     SelectField,
     SelectMultipleField,
     StringField,
+    TimeField,
     SubmitField,
     TextAreaField,
     widgets,
 )
-from wtforms.validators import DataRequired, Email, EqualTo, Length, Optional
+from wtforms.validators import (
+    DataRequired,
+    Email,
+    EqualTo,
+    Length,
+    Optional,
+    ValidationError,
+)
 
 from app.constants import LOCATIONS
-from app.models.incident import PRIORITIES
+from app.models.incident import PRIORITIES, PRIORITY_MEDIUM
 from app.models.schedule import ROLES
 from app.utils import today_pht
 
@@ -82,7 +91,7 @@ class UserForm(FlaskForm):
 
 
 class ChecklistForm(FlaskForm):
-    """Photo submission for one service checklist."""
+    """Service-window and photo submission for one service checklist."""
 
     operator = StringField(
         "Operator",
@@ -101,15 +110,38 @@ class ChecklistForm(FlaskForm):
         validators=[DataRequired()],
         render_kw={"class": INPUT_CLASS},
     )
+    system_open_time = TimeField(
+        "System Open",
+        validators=[Optional()],
+        render_kw={"class": INPUT_CLASS},
+    )
+    system_off_time = TimeField(
+        "System Off",
+        validators=[Optional()],
+        render_kw={"class": INPUT_CLASS},
+    )
     photo = FileField(
         "Checklist photo (PNG or JPG)",
         validators=[
             FileRequired("Attach the checklist photo."),
             FileAllowed(["png", "jpg", "jpeg"], "PNG and JPG images only."),
         ],
-        render_kw={"class": INPUT_CLASS, "accept": "image/png,image/jpeg"},
+        render_kw={
+            "class": INPUT_CLASS,
+            "accept": "image/png,image/jpeg",
+            "capture": "environment",
+        },
     )
     submit = SubmitField("Submit checklist")
+
+    def validate_system_off_time(self, field):
+        """Keep a recorded service window in chronological local (PHT) order."""
+        if (
+            self.system_open_time.data
+            and field.data
+            and field.data <= self.system_open_time.data
+        ):
+            raise ValidationError("System Off must be later than System Open.")
 
 
 class MultiCheckboxField(SelectMultipleField):
@@ -211,17 +243,16 @@ class IncidentForm(FlaskForm):
         validators=[DataRequired(), Length(max=150)],
         render_kw={"class": INPUT_CLASS, "placeholder": "Short summary"},
     )
-    priority = SelectField(
+    priority = RadioField(
         "Priority",
         choices=[(value, value) for value in PRIORITIES],
         validators=[DataRequired()],
-        render_kw={"class": INPUT_CLASS},
+        default=PRIORITY_MEDIUM,
     )
-    location = SelectField(
+    location = RadioField(
         "Location",
         choices=[(location, location) for location in LOCATIONS],
         validators=[DataRequired()],
-        render_kw={"class": INPUT_CLASS},
     )
     description = TextAreaField(
         "Details",
@@ -235,7 +266,11 @@ class IncidentForm(FlaskForm):
     photo = FileField(
         "Photo (optional, PNG or JPG)",
         validators=[FileAllowed(["png", "jpg", "jpeg"], "PNG and JPG images only.")],
-        render_kw={"class": INPUT_CLASS, "accept": "image/png,image/jpeg"},
+        render_kw={
+            "class": INPUT_CLASS,
+            "accept": "image/png,image/jpeg",
+            "capture": "environment",
+        },
     )
     submit = SubmitField("Submit report")
 
