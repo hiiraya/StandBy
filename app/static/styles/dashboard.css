@@ -5505,7 +5505,7 @@ body {
 .field-label,
 .stat-label,
 .nav-label {
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-family: "Plus Jakarta Sans", sans-serif;
 }
 
 .page-sub {
@@ -5542,7 +5542,7 @@ body {
     align-items: center;
     gap: 9px;
     color: var(--text-color);
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-family: "Plus Jakarta Sans", sans-serif;
     font-size: 11px;
     letter-spacing: 0.12em;
 }
@@ -5594,7 +5594,7 @@ body {
     top: 17px;
     left: 16px;
     color: var(--line-strong);
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-family: "Plus Jakarta Sans", sans-serif;
     font-size: 22px;
     font-weight: 800;
     letter-spacing: -0.1em;
@@ -5711,7 +5711,7 @@ body {
     padding-top: 12px;
     padding-bottom: 12px;
     background: var(--bg-inner);
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-family: "Plus Jakarta Sans", sans-serif;
     font-size: 10px;
 }
 
@@ -5835,7 +5835,7 @@ html.js .mobile-nav-brand {
     align-items: center;
     gap: 5px;
     color: var(--text-muted);
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-family: "Plus Jakarta Sans", sans-serif;
     font-size: 8px;
     font-weight: 700;
     letter-spacing: 0.12em;
@@ -5876,7 +5876,7 @@ html.js .sidebar {
     padding: 0;
     margin: 0;
     color: var(--text-muted);
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-family: "Plus Jakarta Sans", sans-serif;
     font-size: 9px;
     font-weight: 800;
     letter-spacing: 0.12em;
@@ -5962,7 +5962,7 @@ html.js .mobile-nav-backdrop {
     top: 16px;
     right: 23px;
     color: var(--primary-soft);
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-family: "Plus Jakarta Sans", sans-serif;
     font-size: clamp(70px, 9vw, 126px);
     font-weight: 800;
     letter-spacing: -0.16em;
@@ -5980,7 +5980,7 @@ html.js .mobile-nav-backdrop {
     align-items: center;
     gap: 8px;
     color: var(--primary);
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-family: "Plus Jakarta Sans", sans-serif;
     font-size: 10px;
     font-weight: 800;
     letter-spacing: 0.12em;
@@ -6045,7 +6045,7 @@ html.js .mobile-nav-backdrop {
 .welcome-pulse-label,
 .welcome-pulse-next span {
     color: var(--text-muted);
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-family: "Plus Jakarta Sans", sans-serif;
     font-size: 9px;
     font-weight: 800;
     letter-spacing: 0.12em;
@@ -6071,7 +6071,7 @@ html.js .mobile-nav-backdrop {
     place-items: center;
     border: 1px solid currentColor;
     border-radius: 3px;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-family: "Plus Jakarta Sans", sans-serif;
     font-size: 12px;
 }
 
@@ -6176,7 +6176,7 @@ html.js .mobile-nav-backdrop {
 
 .welcome-card--command .verse-ref {
     color: var(--primary);
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-family: "Plus Jakarta Sans", sans-serif;
 }
 
 @keyframes signal-beat {
@@ -6379,7 +6379,7 @@ html.js .mobile-nav-backdrop {
 
 .stage-visual-caption > span:last-child {
     color: var(--ink-muted);
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-family: "Plus Jakarta Sans", sans-serif;
     font-size: 9px;
     font-weight: 800;
     letter-spacing: 0.12em;
@@ -6390,7 +6390,7 @@ html.js .mobile-nav-backdrop {
     align-items: center;
     gap: 8px;
     color: var(--primary);
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-family: "Plus Jakarta Sans", sans-serif;
     font-size: 9px;
     font-weight: 800;
     letter-spacing: 0.12em;
@@ -6447,7 +6447,7 @@ html.stage-gallery-ready .stage-scene-picker {
     z-index: 1;
     align-self: end;
     padding: 6px 7px;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-family: "Plus Jakarta Sans", sans-serif;
     font-size: 8px;
     font-weight: 800;
     letter-spacing: 0.06em;
@@ -6673,7 +6673,7 @@ html.stage-gallery-ready .stage-scene-picker {
         justify-self: end;
         place-items: center;
         border-radius: 3px;
-        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-family: "Plus Jakarta Sans", sans-serif;
         font-size: 9px;
         letter-spacing: 0.04em;
         text-transform: uppercase;
@@ -6702,7 +6702,7 @@ html.stage-gallery-ready .stage-scene-picker {
         align-items: center;
         gap: 7px;
         color: var(--text-muted);
-        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-family: "Plus Jakarta Sans", sans-serif;
         font-size: 8px;
         font-weight: 800;
         letter-spacing: 0.04em;
@@ -6767,7 +6767,7 @@ html.stage-gallery-ready .stage-scene-picker {
 
     .calendar--mobile-map .cal-dow-short {
         display: inline;
-        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-family: "Plus Jakarta Sans", sans-serif;
         font-weight: 800;
     }
 
@@ -6828,7 +6828,7 @@ html.stage-gallery-ready .stage-scene-picker {
         border-radius: 999px;
         background: var(--primary-soft);
         color: var(--primary);
-        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-family: "Plus Jakarta Sans", sans-serif;
         font-size: 9px;
         font-weight: 800;
         line-height: 1;

@@ -100,7 +100,7 @@ body {
 .login-visual-kicker,
 .login-visual-index {
     color: var(--primary);
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-family: "Plus Jakarta Sans", sans-serif;
     font-size: 10px;
     font-weight: 800;
     letter-spacing: 0.13em;
@@ -150,7 +150,7 @@ body {
     top: 16px;
     right: 18px;
     color: var(--primary-soft);
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-family: "Plus Jakarta Sans", sans-serif;
     font-size: 10px;
     font-weight: 800;
     letter-spacing: 0.12em;
@@ -162,7 +162,7 @@ body {
     gap: 8px;
     margin-bottom: 10px;
     color: var(--primary);
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-family: "Plus Jakarta Sans", sans-serif;
     font-size: 10px;
     font-weight: 800;
     letter-spacing: 0.12em;
@@ -208,7 +208,7 @@ body {
 
 .wrapper label {
     color: var(--ink-muted);
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-family: "Plus Jakarta Sans", sans-serif;
     font-size: 10px;
     font-weight: 800;
     letter-spacing: 0.1em;
@@ -307,7 +307,7 @@ body {
 
 .site-footer p {
     color: var(--ink-muted);
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-family: "Plus Jakarta Sans", sans-serif;
     font-size: 10px;
     letter-spacing: 0.035em;
 }
