@@ -6299,3 +6299,242 @@ html.js .mobile-nav-backdrop {
         align-items: stretch;
     }
 }
+
+/* ------------------------------------------------------------------ *
+ * Image-led workspace scene rail
+ *
+ * The original COG Lights photography now carries the emotional first frame
+ * of the admin experience. Operational data remains beside it, while a small
+ * accessible scene rail lets a person choose the workspace image that feels
+ * right for the current run of show.
+ * ------------------------------------------------------------------ */
+
+.welcome-card--visual {
+    grid-template-columns: minmax(270px, 0.92fr) minmax(0, 1.16fr) minmax(208px, 0.68fr);
+    grid-template-areas:
+        "media intro priority"
+        "media verse readiness";
+    min-height: 402px;
+}
+
+.stage-visual {
+    position: relative;
+    display: block;
+    grid-area: media;
+    min-width: 0;
+    min-height: 346px;
+    margin: 0;
+    overflow: hidden;
+    border: 1px solid var(--line-strong);
+    border-left: 3px solid var(--primary);
+    border-radius: 5px;
+    background: var(--bg-inner);
+    isolation: isolate;
+}
+
+.stage-visual-image {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+}
+
+.stage-visual-image.is-swapping {
+    animation: scene-swap 0.38s ease-out both;
+}
+
+.stage-visual::after {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    background:
+        linear-gradient(180deg, rgba(7, 8, 15, 0.56), transparent 38%, rgba(7, 8, 15, 0.92) 100%),
+        linear-gradient(90deg, rgba(0, 229, 255, 0.1), transparent 48%);
+    pointer-events: none;
+}
+
+.stage-visual-caption {
+    position: absolute;
+    z-index: 2;
+    top: 16px;
+    right: 16px;
+    left: 16px;
+    display: grid;
+    gap: 4px;
+    color: var(--ink);
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.78);
+}
+
+.stage-visual-caption strong {
+    max-width: 80%;
+    font-size: clamp(18px, 1.7vw, 25px);
+    font-weight: 800;
+    letter-spacing: -0.045em;
+    line-height: 1;
+}
+
+.stage-visual-caption > span:last-child {
+    color: var(--ink-muted);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+}
+
+.stage-visual-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--primary);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.stage-scene-picker {
+    position: absolute;
+    z-index: 3;
+    right: 13px;
+    bottom: 13px;
+    left: 13px;
+    display: none;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+}
+
+html.stage-gallery-ready .stage-scene-picker {
+    display: grid;
+}
+
+.stage-scene {
+    position: relative;
+    display: grid;
+    min-width: 0;
+    min-height: 51px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    border-radius: 3px;
+    background: var(--bg-sidebar);
+    color: var(--ink);
+    text-decoration: none;
+    transition: border-color 0.18s ease, transform 0.18s ease;
+}
+
+.stage-scene::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(7, 8, 15, 0.04), rgba(7, 8, 15, 0.78));
+    pointer-events: none;
+}
+
+.stage-scene img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.stage-scene span {
+    position: relative;
+    z-index: 1;
+    align-self: end;
+    padding: 6px 7px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 8px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    line-height: 1;
+    text-transform: uppercase;
+}
+
+.stage-scene:hover,
+.stage-scene:focus-visible,
+.stage-scene.is-active {
+    border-color: var(--primary);
+    outline: none;
+    transform: translateY(-2px);
+}
+
+.stage-scene.is-active {
+    box-shadow: 0 0 0 2px var(--primary-soft);
+}
+
+@keyframes scene-swap {
+    from { opacity: 0.32; transform: scale(1.035); }
+    to { opacity: 1; transform: scale(1); }
+}
+
+@media (max-width: 1120px) {
+    .welcome-card--visual {
+        grid-template-columns: minmax(255px, 0.86fr) minmax(0, 1.14fr);
+        grid-template-areas:
+            "media intro"
+            "media priority"
+            "verse readiness";
+        min-height: 0;
+    }
+
+    .stage-visual {
+        min-height: 388px;
+    }
+}
+
+@media (max-width: 720px) {
+    .welcome-card--visual {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas:
+            "media"
+            "intro"
+            "priority"
+            "readiness"
+            "verse";
+    }
+
+    .stage-visual {
+        min-height: 310px;
+    }
+}
+
+@media (max-width: 420px) {
+    .stage-visual {
+        min-height: 270px;
+    }
+
+    .stage-visual-caption {
+        top: 13px;
+        right: 13px;
+        left: 13px;
+    }
+
+    .stage-scene-picker {
+        right: 10px;
+        bottom: 10px;
+        left: 10px;
+    }
+
+    .stage-scene {
+        min-height: 46px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .stage-visual-image.is-swapping,
+    .stage-scene {
+        animation: none;
+        transition: none;
+    }
+
+    .stage-scene:hover,
+    .stage-scene:focus-visible,
+    .stage-scene.is-active {
+        transform: none;
+    }
+}

@@ -451,6 +451,13 @@ open incidents, the next roster, or creating a service — instead of a generic
 hero. The original primary, secondary, tertiary, and neutral palette remains the
 only colour system; rose and amber retain their incident/weekend warning roles.
 
+The provided COG Lights photography is now intentionally part of the product:
+the sign-in shell frames a real worship-stage image and COG Lights mark, while
+the admin deck has a keyboard-accessible three-image workspace scene rail. It
+works as a single photo without JavaScript; when JavaScript is available, a
+chosen scene is retained for the browser session and is re-initialised after
+soft navigation.
+
 ## Design tokens
 
 Colours and surfaces come from `app/static/styles/palette.css`, which every

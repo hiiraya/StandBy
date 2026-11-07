@@ -46,8 +46,57 @@
     {% include 'partials/sidebar.html' %}
 
     <main class="main">
-        <article class="welcome-card welcome-card--command">
+        <article class="welcome-card welcome-card--command welcome-card--visual" data-stage-gallery>
             <span class="command-index" aria-hidden="true">01</span>
+
+            <figure class="stage-visual" aria-labelledby="stage-visual-caption">
+                <img class="stage-visual-image" data-stage-scene-image
+                     src="{{ url_for('static', filename='images/bgblyell.jpeg') }}"
+                     alt="COG Lights worship stage filled with colour, beams, and celebration."
+                     fetchpriority="high" decoding="async">
+                <figcaption class="stage-visual-caption" id="stage-visual-caption" aria-live="polite">
+                    <span class="stage-visual-kicker"><span class="ops-live-dot" aria-hidden="true"></span>Room in focus</span>
+                    <strong data-stage-scene-caption>Colour in the room</strong>
+                    <span data-stage-scene-index>01 / 03</span>
+                </figcaption>
+                <nav class="stage-scene-picker" aria-label="Choose workspace scene">
+                    <a class="stage-scene is-active"
+                       href="{{ url_for('static', filename='images/bgblyell.jpeg') }}"
+                       data-stage-scene
+                       data-stage-src="{{ url_for('static', filename='images/bgblyell.jpeg') }}"
+                       data-stage-alt="COG Lights worship stage filled with colour, beams, and celebration."
+                       data-stage-caption="Colour in the room"
+                       data-stage-index="01"
+                       aria-current="true"
+                       aria-label="Show Colour in the room workspace scene">
+                        <img src="{{ url_for('static', filename='images/bgblyell.jpeg') }}" alt="" loading="lazy" decoding="async">
+                        <span>Colour</span>
+                    </a>
+                    <a class="stage-scene"
+                       href="{{ url_for('static', filename='images/bgorng.jpeg') }}"
+                       data-stage-scene
+                       data-stage-src="{{ url_for('static', filename='images/bgorng.jpeg') }}"
+                       data-stage-alt="COG Lights worship stage illuminated in red and amber light."
+                       data-stage-caption="Firelight focus"
+                       data-stage-index="02"
+                       aria-label="Show Firelight focus workspace scene">
+                        <img src="{{ url_for('static', filename='images/bgorng.jpeg') }}" alt="" loading="lazy" decoding="async">
+                        <span>Firelight</span>
+                    </a>
+                    <a class="stage-scene"
+                       href="{{ url_for('static', filename='images/bgyello.jpeg') }}"
+                       data-stage-scene
+                       data-stage-src="{{ url_for('static', filename='images/bgyello.jpeg') }}"
+                       data-stage-alt="COG Lights worship room with warm golden beams over the stage."
+                       data-stage-caption="Golden room"
+                       data-stage-index="03"
+                       aria-label="Show Golden room workspace scene">
+                        <img src="{{ url_for('static', filename='images/bgyello.jpeg') }}" alt="" loading="lazy" decoding="async">
+                        <span>Golden</span>
+                    </a>
+                </nav>
+            </figure>
+
             <div class="welcome-text welcome-text--command">
                 <p class="welcome-label"><span class="ops-live-dot" aria-hidden="true"></span> Lighting operations / live</p>
                 <h1 class="welcome-name">Welcome back, {{ current_user.full_name or current_user.member_id }}</h1>

@@ -34,18 +34,114 @@ body {
         radial-gradient(circle at 86% 80%, var(--secondary-soft), transparent 27%);
 }
 
-.wrapper {
+.login-shell {
     position: relative;
     z-index: 1;
-    width: min(440px, 100%);
+    display: grid;
+    width: min(1000px, 100%);
+    min-height: 572px;
+    grid-template-columns: minmax(0, 1.08fr) minmax(370px, 0.92fr);
     overflow: hidden;
-    padding: clamp(32px, 6vh, 52px) clamp(22px, 4vw, 38px);
     border: 1px solid var(--line-strong);
     border-top: 3px solid var(--primary);
     border-radius: 7px;
     background: var(--bg-card);
+    box-shadow: 16px 16px 0 var(--primary-soft), 0 28px 62px rgba(0, 0, 0, 0.42);
+}
+
+.login-visual {
+    position: relative;
+    min-height: 100%;
+    overflow: hidden;
+    background: var(--bg-sidebar);
+    isolation: isolate;
+}
+
+.login-visual::after {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    background:
+        linear-gradient(90deg, rgba(7, 8, 15, 0.16), rgba(7, 8, 15, 0.72)),
+        linear-gradient(0deg, rgba(7, 8, 15, 0.96), transparent 66%),
+        linear-gradient(180deg, rgba(0, 229, 255, 0.1), transparent 38%);
+    pointer-events: none;
+}
+
+.login-visual-image {
+    position: absolute;
+    z-index: 0;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+}
+
+.login-visual-content {
+    position: absolute;
+    z-index: 2;
+    right: clamp(24px, 4vw, 46px);
+    bottom: clamp(28px, 5vw, 48px);
+    left: clamp(24px, 4vw, 46px);
+    max-width: 410px;
     color: var(--ink);
-    box-shadow: 14px 14px 0 var(--primary-soft), 0 24px 52px rgba(0, 0, 0, 0.38);
+}
+
+.login-visual-mark {
+    display: block;
+    width: min(178px, 58%);
+    height: auto;
+    margin-bottom: 22px;
+    filter: drop-shadow(0 3px 14px rgba(0, 0, 0, 0.56));
+}
+
+.login-visual-kicker,
+.login-visual-index {
+    color: var(--primary);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+}
+
+.login-visual h2 {
+    max-width: 390px;
+    margin-top: 11px;
+    font-size: clamp(29px, 3.25vw, 43px);
+    font-weight: 800;
+    letter-spacing: -0.055em;
+    line-height: 0.98;
+    text-shadow: 0 3px 18px rgba(0, 0, 0, 0.68);
+}
+
+.login-visual-content > p:last-child {
+    max-width: 360px;
+    margin-top: 14px;
+    color: rgba(233, 236, 245, 0.82);
+    font-size: 13px;
+    line-height: 1.55;
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.7);
+}
+
+.login-visual-index {
+    position: absolute;
+    z-index: 2;
+    top: 21px;
+    right: 24px;
+    color: var(--ink-muted);
+}
+
+.wrapper {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    padding: clamp(32px, 6vh, 52px) clamp(26px, 4vw, 48px);
+    border-left: 1px solid var(--line-strong);
+    background: var(--bg-card);
+    color: var(--ink);
 }
 
 .wrapper::after {
@@ -216,14 +312,73 @@ body {
     letter-spacing: 0.035em;
 }
 
+@media (max-width: 900px) {
+    body {
+        padding: 76px 18px 82px;
+    }
+
+    .login-shell {
+        width: min(520px, 100%);
+        min-height: 0;
+        grid-template-columns: 1fr;
+    }
+
+    .login-visual {
+        min-height: 238px;
+    }
+
+    .login-visual-content {
+        right: 25px;
+        bottom: 24px;
+        left: 25px;
+    }
+
+    .login-visual-mark {
+        width: 136px;
+        margin-bottom: 13px;
+    }
+
+    .login-visual h2 {
+        max-width: 335px;
+        font-size: clamp(26px, 7vw, 35px);
+    }
+
+    .login-visual-content > p:last-child {
+        display: none;
+    }
+
+    .wrapper {
+        border-top: 1px solid var(--line-strong);
+        border-left: 0;
+    }
+}
+
 @media (max-width: 480px) {
     body {
         padding: 72px 16px 78px;
     }
 
+    .login-shell {
+        box-shadow: 8px 8px 0 var(--primary-soft), 0 20px 42px rgba(0, 0, 0, 0.34);
+    }
+
+    .login-visual {
+        min-height: 206px;
+    }
+
+    .login-visual-content {
+        right: 20px;
+        bottom: 20px;
+        left: 20px;
+    }
+
+    .login-visual-index {
+        top: 15px;
+        right: 17px;
+    }
+
     .wrapper {
         padding: 30px 20px;
-        box-shadow: 8px 8px 0 var(--primary-soft), 0 20px 42px rgba(0, 0, 0, 0.34);
     }
 
     .site-footer {
@@ -247,7 +402,7 @@ body {
         overflow-y: auto;
     }
 
-    .wrapper {
+    .login-shell {
         margin-top: 8px;
         margin-bottom: 24px;
     }

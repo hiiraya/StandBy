@@ -35,23 +35,38 @@
         {% endwith %}
     </div>
 
-    <div class="wrapper">
-        <form method="post" data-ajax data-loader-message="Signing you in&hellip;">
-            <p class="login-kicker"><span aria-hidden="true"></span>Lighting operations</p>
-            <h1>StandBy.<br>on cue.</h1>
-            <p class="login-sub">Sign in to coordinate the crew, service run, and lighting systems from one clear board.</p>
-            <div class="input-bx">
-                {{ form.hidden_tag() }}
-                <label for="{{ form.member_id.id }}">Member ID</label>
-                {{ form.member_id(class="wtfinput") }}
+    <div class="login-shell">
+        <aside class="login-visual" aria-labelledby="login-visual-title">
+            <img class="login-visual-image" src="{{ url_for('static', filename='images/bgblyell.jpeg') }}"
+                 alt="COG Lights worship stage filled with colour, beams, and celebration."
+                 fetchpriority="high" decoding="async">
+            <div class="login-visual-content">
+                <img class="login-visual-mark" src="{{ url_for('static', filename='images/cogligts.png') }}" alt="COG Lights">
+                <p class="login-visual-kicker">Lighting ministry / on cue</p>
+                <h2 id="login-visual-title">Every service starts with a clear signal.</h2>
+                <p>Plan the people, protect the gear, and keep the room ready for every moment that matters.</p>
             </div>
-            <div class="input-bx">
-                <label for="{{ form.password.id }}">Password</label>
-                {{ form.password(class="wtfinput") }}
-            </div>
-            <p class="forgot-bx">Need access or a reset? <strong>Contact an administrator.</strong></p>
-            {{ form.submit(class="login-btn") }}
-        </form>
+            <span class="login-visual-index" aria-hidden="true">01 / STAGE</span>
+        </aside>
+
+        <div class="wrapper">
+            <form method="post" data-ajax data-loader-message="Signing you in&hellip;">
+                <p class="login-kicker"><span aria-hidden="true"></span>Lighting operations</p>
+                <h1>StandBy.<br>on cue.</h1>
+                <p class="login-sub">Sign in to coordinate the crew, service run, and lighting systems from one clear board.</p>
+                <div class="input-bx">
+                    {{ form.hidden_tag() }}
+                    <label for="{{ form.member_id.id }}">Member ID</label>
+                    {{ form.member_id(class="wtfinput") }}
+                </div>
+                <div class="input-bx">
+                    <label for="{{ form.password.id }}">Password</label>
+                    {{ form.password(class="wtfinput") }}
+                </div>
+                <p class="forgot-bx">Need access or a reset? <strong>Contact an administrator.</strong></p>
+                {{ form.submit(class="login-btn") }}
+            </form>
+        </div>
     </div>
 
     <footer class="site-footer">
