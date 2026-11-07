@@ -40,7 +40,7 @@
                         {%- if not checklist_is_complete %}<span class="pulse-dot" aria-hidden="true"></span>{% endif -%}
                         Today's checklist
                     </span>
-                    <img src="{{ url_for('static', filename='images/Icons/scroll.svg') }}" class="stat-icon" alt="">
+                    <span class="stat-icon stat-icon--scroll" aria-hidden="true"></span>
                 </div>
                 <div class="member-stat-status">{{ 'Completed' if checklist_is_complete else 'Pending' }}</div>
                 <progress class="progress{% if not checklist_is_complete %} alert{% endif %}"
@@ -61,7 +61,7 @@
                         {%- if pending_slots %}<span class="pulse-dot" aria-hidden="true"></span>{% endif -%}
                         My service slots
                     </span>
-                    <img src="{{ url_for('static', filename='images/Icons/calendar-plus.svg') }}" class="stat-icon" alt="">
+                    <span class="stat-icon stat-icon--calendar" aria-hidden="true"></span>
                 </div>
                 <div class="stat-value">{{ upcoming | length }}<span class="stat-total"> upcoming</span></div>
                 <progress class="progress{% if pending_slots %} alert{% endif %}" value="{{ pending_slots | length }}" max="{{ upcoming | length or 1 }}"></progress>
@@ -83,7 +83,7 @@
                         {%- if unread_messages %}<span class="pulse-dot" aria-hidden="true"></span>{% endif -%}
                         Admin messages
                     </span>
-                    <img src="{{ url_for('static', filename='images/Icons/users.svg') }}" class="stat-icon" alt="">
+                    <span class="stat-icon stat-icon--users" aria-hidden="true"></span>
                 </div>
                 <div class="stat-value">{{ unread_messages }}<span class="stat-total"> unread</span></div>
                 <progress class="progress{% if unread_messages %} alert{% endif %}" value="{{ unread_messages }}" max="{{ [messages | length, unread_messages, 1] | max }}"></progress>

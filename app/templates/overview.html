@@ -153,7 +153,7 @@
             <a class="stat-card stat-card--link" href="{{ url_for('main.members') }}">
                 <div class="stat-head">
                     <span class="stat-label">Crew Check-In</span>
-                    <img src="{{ url_for('static', filename='images/Icons/users.svg') }}" class="stat-icon" alt="">
+                    <span class="stat-icon stat-icon--users" aria-hidden="true"></span>
                 </div>
                 <div class="stat-value">{{ checked_in }}<span class="stat-total">/{{ crew_total }}</span></div>
                 <progress class="progress" value="{{ checked_in }}" max="{{ crew_total or 1 }}"></progress>
@@ -175,7 +175,7 @@
                         {%- if pending_checklists %}<span class="pulse-dot" aria-hidden="true"></span>{% endif -%}
                         Pending Checklists
                     </span>
-                    <img src="{{ url_for('static', filename='images/Icons/scroll.svg') }}" class="stat-icon" alt="">
+                    <span class="stat-icon stat-icon--scroll" aria-hidden="true"></span>
                 </div>
                 <div class="stat-value">{{ pending_checklists | length }}<span class="stat-total">/{{ checklist_total }}</span></div>
                 <progress class="progress{% if pending_checklists %} alert{% endif %}" value="{{ pending_checklists | length }}" max="{{ checklist_total or 1 }}"></progress>
@@ -191,7 +191,7 @@
             <a class="stat-card stat-card--link" href="{{ url_for('main.inventory') }}">
                 <div class="stat-head">
                     <span class="stat-label">Inventory</span>
-                    <img src="{{ url_for('static', filename='images/Icons/shelving-unit.svg') }}" class="stat-icon" alt="">
+                    <span class="stat-icon stat-icon--inventory" aria-hidden="true"></span>
                 </div>
                 <div class="stat-value">{{ gear_out }}<span class="stat-total"> checked out</span></div>
                 <progress class="progress warn" value="{{ gear_issues }}" max="{{ gear_total or 1 }}"></progress>

@@ -132,6 +132,8 @@ body {
 }
 
 .stat-card {
+    --stat-accent: var(--primary);
+    --stat-accent-soft: var(--primary-soft);
     display: flex;
     flex-direction: column;
     min-width: 0;
@@ -161,26 +163,65 @@ body {
 }
 
 .stat-icon {
+    display: inline-grid;
     flex: 0 0 auto;
-    width: 20px;
-    height: 20px;
-    padding: 6px;
-    box-sizing: content-box;
-    border-radius: 8px;
-    background: var(--bg-inner);
-    filter: invert(1);
+    width: 32px;
+    height: 32px;
+    place-items: center;
+    box-sizing: border-box;
+    border: 1px solid var(--stat-accent);
+    border-radius: 6px;
+    background: var(--stat-accent-soft);
+}
+
+.stat-icon::before {
+    content: "";
+    width: 17px;
+    height: 17px;
+    background: var(--stat-accent);
+    -webkit-mask-image: var(--stat-icon-art);
+    -webkit-mask-position: center;
+    -webkit-mask-repeat: no-repeat;
+    -webkit-mask-size: contain;
+    mask-image: var(--stat-icon-art);
+    mask-position: center;
+    mask-repeat: no-repeat;
+    mask-size: contain;
+}
+
+.stat-icon--scroll {
+    --stat-icon-art: url("../images/Icons/scroll.svg");
+}
+
+.stat-icon--calendar {
+    --stat-icon-art: url("../images/Icons/calendar-plus.svg");
+}
+
+.stat-icon--users {
+    --stat-icon-art: url("../images/Icons/users.svg");
+}
+
+.stat-icon--inventory {
+    --stat-icon-art: url("../images/Icons/shelving-unit.svg");
 }
 
 .stat-value {
+    font-family: "Plus Jakarta Sans", sans-serif;
     font-size: 40px;
     font-weight: 700;
+    line-height: 1;
     margin-bottom: 12px;
 }
 
 .stat-total {
-    font-size: 16px;
-    font-weight: 400;
-    opacity: 0.6;
+    display: inline-block;
+    margin-left: 0.35em;
+    color: var(--ink-muted);
+    font-family: "Plus Jakarta Sans", sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: normal;
+    opacity: 1;
 }
 
 .stat-note {
@@ -5601,10 +5642,14 @@ body {
 }
 
 .stats-grid .stat-card:nth-child(2) {
+    --stat-accent: var(--tertiary);
+    --stat-accent-soft: var(--tertiary-soft);
     border-top-color: var(--tertiary);
 }
 
 .stats-grid .stat-card:nth-child(3) {
+    --stat-accent: var(--secondary);
+    --stat-accent-soft: var(--secondary-soft);
     border-top-color: var(--secondary);
 }
 
@@ -5631,10 +5676,13 @@ body {
 
 .stat-icon {
     border-radius: 4px;
-    background: var(--bg-sidebar);
 }
 
-.stat-value,
+.stat-value {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.035em;
+}
+
 .digest-number {
     font-variant-numeric: tabular-nums;
     letter-spacing: -0.06em;
