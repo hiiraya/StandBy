@@ -39,7 +39,7 @@ body {
 .sidebar .icons {
     width: 18px;
     height: 18px;
-    flex-shrink: 0;             
+    flex-shrink: 0;
     filter: invert(1);
 }
 
@@ -1815,49 +1815,24 @@ body {
 }
 
 /* ------------------------------------------------------------------ *
- * Calendar: scroll area and in-place updates
+ * Calendar: fitted month grid and in-place updates
  * ------------------------------------------------------------------ */
 
-/* The month scrolls inside its own box so the page never stretches. */
-.calendar-scroll {
-    max-height: 60vh;
-    overflow: auto;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: thin;
-    scrollbar-color: var(--line-strong) transparent;
+/* Every month stays visible as one compact grid; dates never live in a nested
+   scroll area. The detail editor below carries the full roster information. */
+.calendar-frame {
+    overflow: hidden;
     border-radius: 12px;
-    padding-right: 2px;
 }
 
-/* Wide screens stay comfortable; small ones scroll sideways instead of
-   squashing the seven columns into unreadable slivers. */
 .calendar-inner {
-    min-width: 620px;
+    width: 100%;
+    min-width: 0;
 }
 
-.calendar-scroll::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
-}
-
-.calendar-scroll::-webkit-scrollbar-track {
-    background: transparent;
-}
-
-.calendar-scroll::-webkit-scrollbar-thumb {
-    background: var(--line-strong);
-    border-radius: 999px;
-}
-
-.calendar-scroll::-webkit-scrollbar-thumb:hover {
-    background: var(--primary-soft);
-}
-
-/* Weekday labels stay put while the weeks scroll under them. */
 .calendar-grid--head {
-    position: sticky;
-    top: 0;
-    z-index: 2;
+    position: static;
+    z-index: 1;
     padding: 6px 0 4px;
     background: var(--bg-app);
 }
@@ -2000,6 +1975,15 @@ img.avatar {
 }
 
 
+.directory-kicker {
+    margin-bottom: 5px;
+    color: var(--primary);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
 .member-toolbar {
     display: flex;
     align-items: center;
@@ -2017,6 +2001,13 @@ img.avatar {
     flex: 1 1 240px;
 }
 
+.member-toolbar--directory {
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.018);
+}
+
 .member-count {
     font-size: 12px;
     font-weight: 600;
@@ -2025,81 +2016,289 @@ img.avatar {
 
 .member-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-    gap: 14px;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+    gap: 18px;
 }
 
 .member-card {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    padding: 16px;
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    background: var(--bg-card);
-    transition: border-color 0.2s, transform 0.15s;
+    position: relative;
+    display: grid;
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--line-strong);
+    border-radius: 18px;
+    background: linear-gradient(160deg, rgba(28, 30, 74, 0.98), rgba(10, 12, 25, 0.98));
+    box-shadow: 0 16px 32px rgba(0, 0, 0, 0.2);
+    transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
 }
 
-.member-card:hover {
-    border-color: var(--line-strong);
-    transform: translateY(-1px);
+.member-card::before {
+    content: "";
+    position: absolute;
+    z-index: 0;
+    top: -110px;
+    left: 50%;
+    width: 220px;
+    height: 220px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(0, 229, 255, 0.24), transparent 67%);
+    transform: translateX(-50%);
+    pointer-events: none;
+    transition: transform 0.35s ease, opacity 0.35s ease;
+}
+
+.member-card::after {
+    content: "";
+    position: absolute;
+    z-index: 0;
+    right: -32px;
+    bottom: -42px;
+    width: 128px;
+    height: 128px;
+    border: 1px solid rgba(255, 153, 0, 0.22);
+    border-radius: 50%;
+    pointer-events: none;
+}
+
+.member-card:hover,
+.member-card:focus-within {
+    border-color: rgba(0, 229, 255, 0.5);
+    box-shadow: 0 22px 42px rgba(0, 0, 0, 0.34), 0 0 0 1px rgba(0, 229, 255, 0.08);
+    transform: translateY(-5px);
+}
+
+.member-card:hover::before,
+.member-card:focus-within::before {
+    opacity: 0.88;
+    transform: translateX(-50%) scale(1.18);
 }
 
 .member-card[hidden] {
     display: none;
 }
 
-.member-body {
-    min-width: 0;
+.member-card-head,
+.member-card .member-body,
+.member-facts,
+.member-card-footer {
+    position: relative;
+    z-index: 1;
 }
 
-.member-name {
+.member-card-head {
+    display: grid;
+    place-items: center;
+    min-height: 142px;
+    padding: 25px 20px 11px;
+}
+
+.member-avatar--portrait {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 98px;
+    height: 98px;
+    padding: 4px;
+    border: 1px solid rgba(255, 255, 255, 0.48);
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--primary), var(--tertiary));
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.32);
+}
+
+.member-avatar--portrait .avatar {
+    width: 88px;
+    height: 88px;
+    border: 3px solid #13152c;
+    background: #171934;
+    font-size: 27px;
+}
+
+.member-card-orbit {
+    position: absolute;
+    top: 28px;
+    right: 28px;
+    width: 10px;
+    height: 10px;
+    border: 2px solid var(--primary);
+    border-radius: 50%;
+    box-shadow: 0 0 0 4px rgba(0, 229, 255, 0.13), 0 0 16px var(--primary-glow);
+}
+
+.member-card-badges {
+    position: absolute;
+    top: 15px;
+    left: 15px;
     display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 15px;
-    font-weight: 700;
-    color: var(--text-color);
+    flex-wrap: wrap;
+    gap: 5px;
 }
 
-.member-name .pill {
-    padding: 2px 8px;
+.member-card-badges .pill {
+    padding: 4px 8px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
     font-size: 9px;
 }
 
-.member-meta {
-    display: flex;
-    flex-wrap: wrap;
+.member-body {
+    padding: 3px 22px 18px;
+    text-align: center;
+}
+
+.member-card-eyebrow {
+    margin-bottom: 5px;
+    color: var(--primary);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.member-name {
+    overflow-wrap: anywhere;
+    color: #fff;
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    line-height: 1.15;
+}
+
+.member-location {
+    display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 6px;
-    margin: 6px 0;
+    margin-top: 8px;
+    color: rgba(233, 236, 245, 0.67);
+    font-size: 12px;
 }
 
-/* "COG Dasma-Main" used to break into three lines and shove the card around. */
-.member-meta .pill,
-.profile-pills .pill {
-    white-space: nowrap;
+.member-location-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--tertiary);
+    box-shadow: 0 0 12px rgba(255, 153, 0, 0.55);
 }
 
-.member-id {
+.member-facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin: 0 18px;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.member-facts > div {
+    min-width: 0;
+    padding: 12px 10px;
+}
+
+.member-facts > div + div {
+    border-left: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.member-facts dt {
+    margin-bottom: 4px;
+    color: rgba(233, 236, 245, 0.5);
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.member-facts dd {
+    overflow: hidden;
+    color: #fff;
     font-size: 12px;
     font-weight: 700;
-    color: var(--text-muted);
-    letter-spacing: 0.04em;
-}
-
-.member-email {
-    display: block;
-    font-size: 12px;
-    color: var(--text-muted);
-    text-decoration: none;
-    overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-.member-email:hover {
+.member-facts a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.member-facts a:hover,
+.member-facts a:focus-visible {
     color: var(--primary);
+    outline: none;
+}
+
+.member-fact-empty {
+    color: rgba(233, 236, 245, 0.45);
+    font-weight: 600;
+}
+
+.member-card-footer {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding: 15px 18px 18px;
+}
+
+.member-contact {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 36px;
+    padding: 8px 10px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 10px;
+    color: var(--text-muted);
+    background: rgba(255, 255, 255, 0.04);
+    font-size: 11px;
+    font-weight: 800;
+    text-decoration: none;
+    transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
+}
+
+.member-contact svg {
+    width: 15px;
+    height: 15px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.8;
+}
+
+.member-contact:hover,
+.member-contact:focus-visible {
+    border-color: rgba(0, 229, 255, 0.5);
+    color: var(--primary);
+    background: var(--primary-soft);
+    outline: none;
+}
+
+.member-contact--call:hover,
+.member-contact--call:focus-visible {
+    border-color: rgba(255, 153, 0, 0.5);
+    color: var(--tertiary);
+    background: var(--tertiary-soft);
+}
+
+.member-contact--disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+}
+
+.profile-pills .pill {
+    white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .member-card,
+    .member-card::before {
+        transition: none;
+    }
+
+    .member-card:hover,
+    .member-card:focus-within {
+        transform: none;
+    }
 }
 
 
@@ -2861,8 +3060,8 @@ body.gate {
 /* ------------------------------------------------------------------ *
  * Service slots and personal crew workspace
  * A ScheduleEvent is a named service run (Main slot, Mid slot, etc.).
- * The calendar keeps the information-density of the crew roster reference
- * while retaining the StandBy dark palette and accessible overflow scroll.
+ * The calendar keeps the information density of the crew roster reference
+ * while fitting every month directly into the StandBy dashboard card.
  * ------------------------------------------------------------------ */
 
 .sr-only {
@@ -2946,15 +3145,14 @@ body.gate {
     font-weight: 700;
 }
 
-.calendar--roster .calendar-scroll {
-    max-height: min(66vh, 720px);
+.calendar--roster .calendar-frame {
     padding: 0;
     border-radius: 0;
     background: rgba(255, 255, 255, 0.012);
 }
 
 .calendar--roster .calendar-inner {
-    min-width: 820px;
+    min-width: 0;
 }
 
 .calendar--roster .calendar-grid {
@@ -3728,10 +3926,6 @@ body.gate {
 }
 
 @media (max-width: 860px) {
-    .calendar--roster .calendar-inner {
-        min-width: 740px;
-    }
-
     .calendar--roster .cal-cell,
     .calendar--roster .cal-cell--blank {
         min-height: 145px;
@@ -3846,27 +4040,20 @@ body {
 
 .main,
 .calendar,
-.calendar-scroll,
+.calendar-frame,
 .member-schedule-summary {
     min-width: 0;
     max-width: 100%;
 }
 
-/* Intentionally wide: this is what makes the seven-day grid scroll rather
-   than compressing or widening the page on a phone. */
 .calendar-inner {
-    min-width: 620px;
+    min-width: 0;
 }
 
-.calendar-scroll,
 .table-wrap,
 .member-schedule-summary {
     -webkit-overflow-scrolling: touch;
     overscroll-behavior: contain;
-}
-
-.calendar-scroll {
-    touch-action: pan-x pan-y;
 }
 
 .mobile-nav-bar,
@@ -4112,13 +4299,6 @@ body {
         height: 40px;
     }
 
-    .calendar--roster .calendar-inner {
-        min-width: 720px;
-    }
-
-    .calendar--roster .calendar-scroll {
-        max-height: min(64vh, 640px);
-    }
 
     .slot-editor,
     .member-roster-card {
@@ -4279,9 +4459,6 @@ body {
         padding: 16px;
     }
 
-    .calendar--roster .calendar-inner {
-        min-width: 680px;
-    }
 
     .calendar--roster .cal-cell,
     .calendar--roster .cal-cell--blank {
@@ -4356,23 +4533,11 @@ body {
         transition: none;
     }
 }
-
 /* ------------------------------------------------------------------ *
  * Colourful month calendar
- * Weekend columns borrow the compact, colour-led calendar language from the
- * mobile reference while keeping the roster's scrollable seven-day grid.
  * Saturday is warm amber; Sunday is rose, so colour never has to carry the
  * only meaning — the weekday labels remain visible at every size.
  * ------------------------------------------------------------------ */
-
-.calendar-scroll-hint {
-    display: none;
-}
-
-.calendar--roster .calendar-scroll {
-    scroll-behavior: smooth;
-    scrollbar-color: rgba(0, 229, 255, 0.42) transparent;
-}
 
 .calendar--roster .cal-dow--saturday {
     color: var(--tertiary);
@@ -4489,121 +4654,389 @@ body {
     color: var(--secondary);
 }
 
+
+/* Overview command hero: turn the greeting into an actionable service briefing. */
+.welcome-card--command {
+    display: grid;
+    grid-template-columns: minmax(0, 1.45fr) minmax(230px, 0.9fr) minmax(210px, 0.7fr);
+    align-items: stretch;
+    gap: 22px;
+    min-height: 340px;
+    padding: 42px;
+}
+
+.welcome-card--command .welcome-text--command {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+}
+
+.welcome-card--command .welcome-name {
+    max-width: 590px;
+    font-size: clamp(37px, 3.2vw, 56px);
+    letter-spacing: -0.045em;
+    line-height: 0.98;
+}
+
+.welcome-card--command .welcome-sub {
+    max-width: 500px;
+    margin-top: 14px;
+    font-size: 14px;
+}
+
+.welcome-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+    margin-top: 24px;
+}
+
+.welcome-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 42px;
+    padding: 10px 13px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 10px;
+    color: var(--text-color);
+    background: rgba(4, 7, 14, 0.28);
+    font-size: 12px;
+    font-weight: 800;
+    text-decoration: none;
+    transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.welcome-action:hover,
+.welcome-action:focus-visible {
+    border-color: rgba(0, 229, 255, 0.62);
+    color: var(--primary);
+    background: rgba(0, 229, 255, 0.1);
+    outline: none;
+    transform: translateY(-1px);
+}
+
+.welcome-action--primary {
+    border-color: var(--primary);
+    color: var(--on-primary);
+    background: var(--primary);
+    box-shadow: 0 8px 22px rgba(0, 229, 255, 0.18);
+}
+
+.welcome-action--primary:hover,
+.welcome-action--primary:focus-visible {
+    border-color: #7df3ff;
+    color: var(--on-primary);
+    background: #7df3ff;
+}
+
+.welcome-card--command .verse--command {
+    display: flex;
+    align-self: center;
+    flex-direction: column;
+    justify-content: center;
+    max-width: none;
+    min-height: 158px;
+    padding: 22px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-left: 2px solid var(--primary);
+    border-radius: 14px;
+    background: rgba(5, 8, 17, 0.56);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+}
+
+.welcome-card--command .verse-text {
+    font-size: 17px;
+    line-height: 1.55;
+}
+
+.welcome-pulse {
+    display: flex;
+    align-self: stretch;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+    padding: 22px;
+    border: 1px solid rgba(0, 229, 255, 0.26);
+    border-radius: 16px;
+    background:
+        linear-gradient(145deg, rgba(0, 229, 255, 0.16), rgba(6, 8, 14, 0.62) 66%),
+        rgba(5, 8, 17, 0.64);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.welcome-pulse-label,
+.welcome-pulse-next span {
+    color: rgba(233, 236, 245, 0.66);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.welcome-pulse-value {
+    margin-top: 8px;
+    color: #fff;
+    font-size: 42px;
+    font-weight: 800;
+    letter-spacing: -0.06em;
+    line-height: 1;
+}
+
+.welcome-pulse-value span {
+    margin-left: 3px;
+    color: rgba(233, 236, 245, 0.52);
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+}
+
+.welcome-pulse-progress {
+    width: 100%;
+    height: 7px;
+    margin: 14px 0 10px;
+    overflow: hidden;
+    border: 0;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.18);
+}
+
+.welcome-pulse-progress::-webkit-progress-bar {
+    background: rgba(255, 255, 255, 0.18);
+}
+
+.welcome-pulse-progress::-webkit-progress-value {
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--primary), #9df7ff);
+}
+
+.welcome-pulse-progress::-moz-progress-bar {
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--primary), #9df7ff);
+}
+
+.welcome-pulse-note {
+    color: rgba(233, 236, 245, 0.76);
+    font-size: 11px;
+    line-height: 1.45;
+}
+
+.welcome-pulse-next {
+    display: grid;
+    gap: 4px;
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(255, 255, 255, 0.13);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.35;
+}
+
+@media (max-width: 1280px) {
+    .welcome-card--command {
+        grid-template-columns: minmax(0, 1.25fr) minmax(250px, 0.85fr);
+    }
+
+    .welcome-pulse {
+        grid-column: span 2;
+        min-height: 0;
+    }
+}
+
 @media (max-width: 720px) {
-    .calendar-scroll-hint {
-        display: flex;
-        align-items: center;
-        gap: 7px;
-        margin: 0;
-        padding: 9px 16px;
-        border-bottom: 1px solid var(--line);
-        color: var(--text-muted);
-        background: rgba(255, 255, 255, 0.025);
-        font-size: 11px;
-        line-height: 1.4;
+    .welcome-card--command {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 14px;
+        min-height: 0;
+        padding: 26px 20px;
     }
 
-    .calendar-scroll-hint span {
-        flex: 0 0 auto;
-        color: var(--primary);
-        font-size: 15px;
-        font-weight: 800;
+    .welcome-card--command .welcome-name {
+        font-size: clamp(34px, 10vw, 45px);
     }
 
-    .calendar--roster .calendar-scroll {
-        max-height: min(62vh, 570px);
-        scroll-snap-type: x proximity;
+    .welcome-card--command .verse--command {
+        min-height: 0;
+        padding: 18px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-left: 2px solid var(--primary);
+        border-radius: 12px;
+        background: rgba(5, 8, 17, 0.5);
     }
 
-    .calendar--roster .calendar-inner {
-        min-width: 658px;
+    .welcome-pulse {
+        grid-column: auto;
+        padding: 18px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .welcome-action {
+        transition: none;
+    }
+
+    .welcome-action:hover,
+    .welcome-action:focus-visible {
+        transform: none;
+    }
+}
+
+/* Keep the whole month in view. The date grid adapts to its own card width,
+   while the editor below remains the place for full roster detail. */
+.calendar--roster {
+    container-type: inline-size;
+}
+
+.calendar--roster .calendar-frame,
+.calendar--roster .calendar-inner {
+    width: 100%;
+    min-width: 0;
+    max-height: none;
+    overflow: hidden;
+}
+
+.calendar--roster .calendar-grid {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.calendar--roster .calendar-grid--head {
+    position: static;
+}
+
+.calendar--roster .cal-dow {
+    min-width: 0;
+    padding: 9px 4px;
+    font-size: 9px;
+    letter-spacing: 0.06em;
+}
+
+.calendar--roster .cal-cell,
+.calendar--roster .cal-cell--blank {
+    min-width: 0;
+    min-height: 120px;
+    padding: 7px;
+}
+
+@container (max-width: 1000px) {
+    .calendar--roster .cal-slot-person {
+        display: none;
+    }
+}
+
+@container (max-width: 760px) {
+    .calendar--roster .cal-cell,
+    .calendar--roster .cal-cell--blank {
+        min-height: 100px;
+        padding: 5px;
     }
 
     .calendar--roster .cal-dow {
-        padding: 9px 6px;
-        font-size: 9px;
-    }
-
-    .calendar--roster .cal-cell,
-    .calendar--roster .cal-cell--blank {
-        min-height: 126px;
-        padding: 7px;
-        scroll-snap-align: start;
-    }
-
-    .calendar--roster .cal-day {
-        min-width: 23px;
-        height: 23px;
-        font-size: 10px;
-    }
-
-    .calendar--roster .cal-slot {
-        gap: 1px;
-        padding: 5px 5px 5px 8px;
-        border-radius: 7px;
-    }
-
-    .calendar--roster .cal-slot::before {
-        inset: 4px auto 4px 0;
-    }
-
-    .calendar--roster .cal-slot-title {
-        font-size: 9px;
-    }
-
-    .calendar--roster .cal-slot-time {
+        padding: 8px 3px;
         font-size: 8px;
+        letter-spacing: 0.025em;
     }
 
+    .calendar--roster .cal-slot,
     .member-cal-slot {
         gap: 1px;
-        padding: 5px 5px 5px 8px;
-        border-radius: 7px;
+        padding: 5px 4px 5px 7px;
+        border-radius: 6px;
     }
 
+    .calendar--roster .cal-slot::before,
     .member-cal-slot::before {
         inset: 4px auto 4px 0;
     }
 
+    .calendar--roster .cal-slot-title,
     .member-cal-slot-title {
-        font-size: 9px;
+        font-size: 8px;
     }
 
+    .calendar--roster .cal-slot-time,
     .member-cal-slot-meta {
-        font-size: 8px;
+        font-size: 7px;
     }
 }
 
-@media (max-width: 520px) {
-    .calendar-scroll-hint {
-        padding: 8px 14px;
-        font-size: 10px;
-    }
-
-    .calendar--roster .calendar-inner {
-        min-width: 630px;
-    }
-
+@container (max-width: 560px) {
     .calendar--roster .cal-cell,
     .calendar--roster .cal-cell--blank {
-        min-height: 112px;
-        padding: 6px;
+        min-height: 82px;
+        padding: 4px;
+        gap: 3px;
     }
 
-    /* The day editor remains one tap away; compact month chips prioritise the
-       service slot and time so the grid stays scannable on a phone. */
+    .calendar--roster .cal-dow {
+        padding: 7px 1px;
+        font-size: 7px;
+        letter-spacing: 0;
+    }
+
+    .calendar--roster .cal-day {
+        min-width: 20px;
+        height: 20px;
+        padding: 0 4px;
+        border-radius: 6px;
+        font-size: 9px;
+    }
+
     .calendar--roster .cal-slot-service,
     .calendar--roster .cal-slot-person {
         display: none;
     }
 
-    .calendar--roster .cal-slot-draft {
+    .calendar--roster .cal-slot,
+    .member-cal-slot {
+        padding: 4px 3px 4px 6px;
+    }
+
+    .calendar--roster .cal-slot-title,
+    .member-cal-slot-title {
         font-size: 7px;
+    }
+
+    .calendar--roster .cal-slot-time,
+    .member-cal-slot-meta {
+        font-size: 6px;
     }
 }
 
-@media (prefers-reduced-motion: reduce) {
-    .calendar--roster .calendar-scroll {
-        scroll-behavior: auto;
+@container (max-width: 420px) {
+    .calendar--roster .cal-cell,
+    .calendar--roster .cal-cell--blank {
+        min-height: 66px;
+        padding: 3px;
+    }
+
+    .calendar--roster .cal-dow {
+        padding: 6px 0;
+        font-size: 6px;
+    }
+
+    .calendar--roster .cal-day {
+        min-width: 18px;
+        height: 18px;
+        font-size: 8px;
+    }
+
+    .calendar--roster .cal-slot,
+    .member-cal-slot {
+        min-height: 6px;
+        padding: 3px 3px 3px 6px;
+    }
+
+    .calendar--roster .cal-slot > *,
+    .member-cal-slot > * {
+        display: none;
+    }
+
+    .calendar--roster .cal-slot::before,
+    .member-cal-slot::before {
+        inset: 2px auto 2px 0;
+        width: 3px;
     }
 }

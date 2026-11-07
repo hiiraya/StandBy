@@ -20,9 +20,10 @@
     {% include 'partials/sidebar.html' %}
 
     <main class="main">
-        <header class="page-head page-head--row">
+        <header class="page-head page-head--row member-page-head">
             <div>
-                <h1>Members</h1>
+                <p class="directory-kicker">Lighting crew directory</p>
+                <h1>Meet the team</h1>
                 <p class="page-sub">
                     {{ people | length }} account{{ '' if people | length == 1 else 's' }}
                     &middot; {{ admin_count }} administrator{{ '' if admin_count == 1 else 's' }}
@@ -32,34 +33,79 @@
             <a class="btn-primary" href="{{ url_for('admin.create_user') }}">Add member</a>
         </header>
 
-        <div class="member-toolbar">
+        <div class="member-toolbar member-toolbar--directory">
             <label class="field-label" for="member-search">Find a member</label>
             <input id="member-search" class="wtfinput" type="search"
-                   placeholder="Name, member ID, email, or satellite" autocomplete="off"
+                   placeholder="Name, satellite, birthday, or contact" autocomplete="off"
                    data-member-search>
-            <p class="member-count" data-member-count></p>
+            <p class="member-count" data-member-count aria-live="polite"></p>
         </div>
 
-        <section class="member-grid" data-member-grid>
+        <section class="member-grid member-grid--directory" data-member-grid aria-label="Crew members">
             {% for person in people %}
-            <article class="member-card"
+            <article class="member-card member-card--profile"
                      data-member-card
-                     data-search="{{ (person.full_name ~ ' ' ~ person.member_id ~ ' ' ~ person.email ~ ' ' ~ person.location) | lower }}">
-                <div class="member-avatar">
-                    {{ avatar(person, 'xl') }}
-                </div>
-                <div class="member-body">
-                    <h2 class="member-name">
-                        {{ person.full_name }}
-                        {% if person.id == current_user.id %}<span class="pill pill--success">You</span>{% endif %}
-                    </h2>
-                    <p class="member-meta">
+                     data-search="{{ (person.full_name ~ ' ' ~ person.member_id ~ ' ' ~ person.email ~ ' ' ~ person.location ~ ' ' ~ (person.phone_number or '') ~ ' ' ~ (person.birthday.strftime('%B %d') if person.birthday else '')) | lower }}">
+                <header class="member-card-head">
+                    <span class="member-card-orbit" aria-hidden="true"></span>
+                    <div class="member-avatar member-avatar--portrait">
+                        {{ avatar(person, 'xxl') }}
+                    </div>
+                    <div class="member-card-badges">
                         <span class="pill pill--{{ 'warning' if person.is_admin else 'muted' }}">{{ person.role_label }}</span>
-                        <span class="pill pill--{{ person.location | lower | replace(' ', '-') }}">{{ person.location }}</span>
+                        {% if person.id == current_user.id %}<span class="pill pill--success">You</span>{% endif %}
+                    </div>
+                </header>
+
+                <div class="member-body">
+                    <p class="member-card-eyebrow">{{ person.member_id }}</p>
+                    <h2 class="member-name">{{ person.full_name }}</h2>
+                    <p class="member-location">
+                        <span class="member-location-dot" aria-hidden="true"></span>
+                        {{ person.location }} lighting team
                     </p>
-                    <p class="member-id">{{ person.member_id }}</p>
-                    <a class="member-email" href="mailto:{{ person.email }}">{{ person.email }}</a>
                 </div>
+
+                <dl class="member-facts">
+                    <div>
+                        <dt>Birthday</dt>
+                        <dd>
+                            {% if person.birthday %}
+                            <time datetime="{{ person.birthday.isoformat() }}">{{ person.birthday.strftime('%b %d') }}</time>
+                            {% else %}
+                            <span class="member-fact-empty">Not added</span>
+                            {% endif %}
+                        </dd>
+                    </div>
+                    <div>
+                        <dt>Contact</dt>
+                        <dd>
+                            {% if person.phone_number %}
+                            <a href="tel:{{ person.phone_number | replace(' ', '') | replace('-', '') | replace('(', '') | replace(')', '') }}">{{ person.phone_number }}</a>
+                            {% else %}
+                            <span class="member-fact-empty">Not added</span>
+                            {% endif %}
+                        </dd>
+                    </div>
+                </dl>
+
+                <footer class="member-card-footer">
+                    <a class="member-contact member-contact--email" href="mailto:{{ person.email }}" aria-label="Email {{ person.full_name }}">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5 12 13l9-6.5M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z"></path></svg>
+                        <span>Email</span>
+                    </a>
+                    {% if person.phone_number %}
+                    <a class="member-contact member-contact--call" href="tel:{{ person.phone_number | replace(' ', '') | replace('-', '') | replace('(', '') | replace(')', '') }}" aria-label="Call {{ person.full_name }}">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 3.5 5 4.7c-1 .5-1.5 1.6-1.2 2.7C5.5 14 10 18.5 16.6 20.2c1.1.3 2.2-.2 2.7-1.2l1.2-2.2-4-2.3-1.2 1.5c-2.1-1-4.2-3.1-5.3-5.3l1.5-1.2-2.3-4Z"></path></svg>
+                        <span>Call</span>
+                    </a>
+                    {% else %}
+                    <span class="member-contact member-contact--disabled" aria-label="No contact number added">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 3.5 5 4.7c-1 .5-1.5 1.6-1.2 2.7C5.5 14 10 18.5 16.6 20.2c1.1.3 2.2-.2 2.7-1.2l1.2-2.2-4-2.3-1.2 1.5c-2.1-1-4.2-3.1-5.3-5.3l1.5-1.2-2.3-4Z"></path></svg>
+                        <span>No number</span>
+                    </span>
+                    {% endif %}
+                </footer>
             </article>
             {% endfor %}
         </section>

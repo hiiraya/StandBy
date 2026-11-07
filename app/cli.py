@@ -1,5 +1,5 @@
 import shutil
-from datetime import timedelta
+from datetime import date, timedelta
 from pathlib import Path
 
 import click
@@ -43,20 +43,20 @@ from app.utils import to_pht, utcnow
 
 DEMO_PASSWORD = "standby123"
 
-# (member_id, firstname, lastname, is_admin)
+# (member_id, firstname, lastname, is_admin, birthday, contact number)
 DEMO_USERS = [
-    ("SB-001", "Maria", "Santos", True),
-    ("SB-002", "Noel", "Reyes", False),
-    ("SB-003", "Carlo", "Dizon", False),
-    ("SB-004", "Joy", "Villanueva", False),
-    ("SB-005", "Tim", "Bautista", False),
-    ("SB-006", "Aia", "Mendoza", False),
-    ("SB-007", "Renz", "Cruz", False),
-    ("SB-008", "Kim", "Navarro", False),
-    ("SB-009", "Paolo", "Garcia", False),
-    ("SB-010", "Bea", "Lim", False),
-    ("SB-011", "Ferdie", "Ocampo", False),
-    ("SB-012", "Liza", "Ramos", False),
+    ("SB-001", "Maria", "Santos", True, date(1990, 5, 14), "+63 917 555 0101"),
+    ("SB-002", "Noel", "Reyes", False, date(1994, 9, 2), "+63 917 555 0102"),
+    ("SB-003", "Carlo", "Dizon", False, date(1991, 1, 26), "+63 917 555 0103"),
+    ("SB-004", "Joy", "Villanueva", False, date(1996, 7, 8), "+63 917 555 0104"),
+    ("SB-005", "Tim", "Bautista", False, date(1989, 11, 19), "+63 917 555 0105"),
+    ("SB-006", "Aia", "Mendoza", False, date(1995, 3, 11), "+63 917 555 0106"),
+    ("SB-007", "Renz", "Cruz", False, date(1992, 12, 4), "+63 917 555 0107"),
+    ("SB-008", "Kim", "Navarro", False, date(1997, 6, 23), "+63 917 555 0108"),
+    ("SB-009", "Paolo", "Garcia", False, date(1988, 8, 30), "+63 917 555 0109"),
+    ("SB-010", "Bea", "Lim", False, date(1993, 4, 17), "+63 917 555 0110"),
+    ("SB-011", "Ferdie", "Ocampo", False, date(1990, 10, 9), "+63 917 555 0111"),
+    ("SB-012", "Liza", "Ramos", False, date(1998, 2, 28), "+63 917 555 0112"),
 ]
 
 DEMO_CHECKLIST = [
@@ -136,7 +136,8 @@ def _count(pk_column):
 
 def _create_users():
     users = {}
-    for index, (member_id, firstname, lastname, is_admin) in enumerate(DEMO_USERS):
+    for index, user_row in enumerate(DEMO_USERS):
+        member_id, firstname, lastname, is_admin, birthday, phone_number = user_row
         user = db.session.scalar(db.select(User).where(User.member_id == member_id))
         if user is None:
             user = User(
@@ -147,6 +148,8 @@ def _create_users():
                 password_hash=generate_password_hash(DEMO_PASSWORD),
                 is_admin=is_admin,
                 location=LOCATIONS[index % len(LOCATIONS)],
+                birthday=birthday,
+                phone_number=phone_number,
             )
             db.session.add(user)
         users[member_id] = user

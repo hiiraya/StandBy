@@ -13,6 +13,8 @@ class User(UserMixin, db.Model):
     is_admin = db.Column(db.Boolean, nullable=False, default=False)
     # Which satellite the member serves at.
     location = db.Column(db.String(40), nullable=False, default=LOCATIONS[0])
+    birthday = db.Column(db.Date, nullable=True)
+    phone_number = db.Column(db.String(30), nullable=True)
 
     # Profile picture, stored as a file name under instance/uploads/avatars/.
     avatar_filename = db.Column(db.String(255))

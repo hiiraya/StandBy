@@ -17,11 +17,7 @@
         </div>
     </header>
 
-    <p class="calendar-scroll-hint">
-        <span aria-hidden="true">↔</span> Swipe to browse all seven days, then tap a date to edit its roster.
-    </p>
-    <div class="calendar-scroll" role="region" tabindex="0"
-         aria-label="{{ month_name }} {{ year }} lighting roster calendar. Swipe or scroll horizontally to browse the full week.">
+    <div class="calendar-frame" aria-label="{{ month_name }} {{ year }} lighting roster calendar">
         <div class="calendar-inner">
             <div class="calendar-grid calendar-grid--head">
                 {% for label in ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] %}

@@ -331,6 +331,8 @@ def profile():
                 current_user.lastname = details_form.lastname.data.strip()
                 current_user.email = email
                 current_user.location = details_form.location.data
+                current_user.birthday = details_form.birthday.data
+                current_user.phone_number = (details_form.phone_number.data or "").strip() or None
                 db.session.commit()
                 flash("Your details were saved.", "success")
                 return redirect(url_for("main.profile"))
@@ -339,6 +341,8 @@ def profile():
         details_form.firstname.data = current_user.firstname
         details_form.lastname.data = current_user.lastname
         details_form.email.data = current_user.email
+        details_form.birthday.data = current_user.birthday
+        details_form.phone_number.data = current_user.phone_number
         details_form.location.data = current_user.location
 
     return render_template(

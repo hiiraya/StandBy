@@ -57,11 +57,7 @@
                 </div>
             </header>
 
-            <p class="calendar-scroll-hint">
-                <span aria-hidden="true">↔</span> Swipe to browse all seven days, then tap a date for your roster.
-            </p>
-            <div class="calendar-scroll" role="region" tabindex="0"
-                 aria-label="{{ month_name }} {{ year }} personal service calendar. Swipe or scroll horizontally to browse the full week.">
+            <div class="calendar-frame" aria-label="{{ month_name }} {{ year }} personal service calendar">
                 <div class="calendar-inner">
                     <div class="calendar-grid calendar-grid--head">
                         {% for label in ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] %}

@@ -40,11 +40,12 @@ flask --app run.py db upgrade
 For future model changes, generate and apply a migration with `flask --app run.py db migrate -m "Describe the change"` and `flask --app run.py db upgrade`. Keep the `migrations/` directory in version control.
 
 The latest revisions add `user.avatar_filename`, `user.must_change_password`,
-and `user.location` (`9f1c4d2ba7e3`, `3c7b9e10d5a2`), rename the old
-`COG Dasma-Main` venue to `COG Dasma` in every table (`d5e8a1f47c93`), add the
-`activity_log` table behind the overview's admin-activity panel (`e2a64b8f1c07`),
-and add `schedule_event.slot_name` (`bbd1e9d0a1c2`) so a date can hold separate
-Main, Mid, and other service rosters. Run `db upgrade` after pulling to get them.
+`user.location`, `user.birthday`, and `user.phone_number` (`9f1c4d2ba7e3`,
+`3c7b9e10d5a2`, `c5f203f7b671`), rename the old `COG Dasma-Main` venue to
+`COG Dasma` in every table (`d5e8a1f47c93`), add the `activity_log` table
+behind the overview's admin-activity panel (`e2a64b8f1c07`), and add
+`schedule_event.slot_name` (`bbd1e9d0a1c2`) so a date can hold separate Main,
+Mid, and other service rosters. Run `db upgrade` after pulling to get them.
 
 ## Demo data
 
@@ -61,12 +62,13 @@ demo accounts listed below; sign in with `SB-001` / `standby123`.
 
 ## Admin overview dashboard
 
-The administrator overview opens with a full-width welcome banner that greets the signed-in
-member by full name over the worship photo at
-`app/static/images/bgorng.jpeg` and shows a Bible verse. The verse text and
-reference live in the `VERSE` dictionary at the top of `app/routes/main.py`;
-swap the photo by replacing that file (or point `--welcome-photo` in
-`overview.html` somewhere else).
+The administrator overview opens with a full-width **Operations command center** that greets
+the signed-in member by full name over the worship photo at
+`app/static/images/bgorng.jpeg`, preserves the Genesis 1:3 verse, surfaces the
+live crew/checklist pulse, and gives direct links to the roster and crew
+directory. The verse text and reference live in the `VERSE` dictionary at the
+top of `app/routes/main.py`; swap the photo by replacing that file (or point
+`--welcome-photo` in `overview.html` somewhere else).
 
 Below that, every card is read from the database on each request, and each card
 links to the page behind it:
@@ -154,14 +156,15 @@ non-admins, login redirect for visitors), not just by hiding links.
 
 ## Members, profiles, and sign-in
 
-**Members page** (`/members`, admin only) lists every account in the database —
-picture or initials, name, member ID, satellite, email, and whether they are an
-administrator — with a search box (name, ID, email, or satellite) and an *Add
-member* button.
+**Members page** (`/members`, admin only) is a visual crew directory: each
+profile card has the member picture or initials, name, ID, role, satellite,
+birthday (month/day only), contact number, and direct email/call actions. The
+search box finds a name, ID, satellite, birthday, or contact number.
 
 **Adding a member.** `/admin/users/new` (or the button on the members page) asks
-for the member ID, name, email, and **satellite**, then creates the account with
-the shared default password **`member12345`** and `must_change_password` set.
+for the member ID, name, email, **satellite**, and optional birthday/contact
+number, then creates the account with the shared default password
+**`member12345`** and `must_change_password` set.
 The first sign-in goes straight to a **New password** dialog; the rest of the
 site stays shut until it is saved, and logging out is the only other option.
 
@@ -185,7 +188,7 @@ file; *Remove picture* falls back to initials. The picture shows in the sidebar,
 on your account page, and on the members page. Without JavaScript a `<noscript>` upload
 button covers the same ground.
 
-The same page edits name, email, and satellite.
+The same page edits name, email, satellite, birthday, and contact number.
 
 **Getting to your account.** There is no nav item for it: the sidebar footer
 (your picture and name) is the link, and it never shows an active/selected state,
@@ -231,8 +234,9 @@ slot as a compact roster (slot, time, service, and role initials); selecting its
 date opens a full role-by-role roster. Draft slots are marked *Draft* and stay
 invisible to members.
 
-**The calendar scrolls** inside its own box (weekday labels stay pinned), so a
-long month never stretches the page.
+**The calendar fits its card.** The full seven-day month stays visible without
+an inner scroll area; at narrow widths it becomes a compact, colour-led date grid
+and the editor below keeps every roster detail one tap away.
 
 **No reloads.** Clicking a day, adding/saving a service slot, swapping a role,
 publishing, and removing a slot all go through `app/static/js/schedule.js`,
@@ -344,12 +348,12 @@ keyboard focus wrapping, and reduced motion. The account card remains in that
 drawer, so it is still the way to open the profile.
 
 Dashboard content switches to single-column cards and stacked actions on phone
-widths. Data tables retain a horizontal scroll container, and both the admin and
-member month calendars keep their deliberately wide seven-day grid inside their
-own touch-scroll area; the page itself does not widen. Saturday is marked in
-amber and Sunday in rose, with compact coloured service-slot chips on the month
-view. `mobile-nav.js` owns the drawer while `loader.js` continues to replace
-only `<main>`, preserving soft navigation and in-place calendar updates.
+widths. Data tables retain a horizontal scroll container, while the admin and
+member month calendars compact their seven-day grids to fit their cards with no
+nested scroll area. Saturday is marked in amber and Sunday in rose, with compact
+coloured service-slot chips on the month view. `mobile-nav.js` owns the drawer
+while `loader.js` continues to replace only `<main>`, preserving soft navigation
+and in-place calendar updates.
 
 ## Checklist
 

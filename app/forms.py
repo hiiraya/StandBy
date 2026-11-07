@@ -61,6 +61,16 @@ class UserForm(FlaskForm):
         validators=[DataRequired(), Email(), Length(max=120)],
         render_kw={"placeholder": "Email"},
     )
+    birthday = DateField(
+        "Birthday",
+        validators=[Optional()],
+        render_kw={"class": INPUT_CLASS},
+    )
+    phone_number = StringField(
+        "Contact number",
+        validators=[Optional(), Length(max=30)],
+        render_kw={"placeholder": "+63 9XX XXX XXXX"},
+    )
     location = SelectField(
         "Satellite",
         choices=[(location, location) for location in LOCATIONS],
@@ -269,6 +279,16 @@ class ProfileForm(FlaskForm):
         "Email",
         validators=[DataRequired(), Email(), Length(max=120)],
         render_kw={"class": INPUT_CLASS},
+    )
+    birthday = DateField(
+        "Birthday",
+        validators=[Optional()],
+        render_kw={"class": INPUT_CLASS},
+    )
+    phone_number = StringField(
+        "Contact number",
+        validators=[Optional(), Length(max=30)],
+        render_kw={"class": INPUT_CLASS, "placeholder": "+63 9XX XXX XXXX"},
     )
     location = SelectField(
         "Satellite",

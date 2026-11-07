@@ -72,6 +72,8 @@ def create_user():
                 password_hash=generate_password_hash(DEFAULT_MEMBER_PASSWORD),
                 is_admin=form.is_admin.data,
                 location=form.location.data,
+                birthday=form.birthday.data,
+                phone_number=(form.phone_number.data or "").strip() or None,
                 must_change_password=True,
             )
             db.session.add(user)

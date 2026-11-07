@@ -33,7 +33,7 @@
             {% endfor %}
         {% endwith %}
     </div>
-    
+
     <div class="pulse-field" aria-hidden="true">
         <span class="pulse pulse--primary pulse--a"></span>
         <span class="pulse pulse--secondary pulse--b"></span>
@@ -46,17 +46,36 @@
     {% include 'partials/sidebar.html' %}
 
     <main class="main">
-        <article class="welcome-card welcome-card--photo"
+        <article class="welcome-card welcome-card--photo welcome-card--command"
                  style="--welcome-photo: url('{{ url_for('static', filename='images/bgorng.jpeg') }}');">
-            <div class="welcome-text">
-                <p class="welcome-label">Welcome back</p>
-                <h1 class="welcome-name">{{ current_user.full_name or current_user.member_id }}</h1>
+            <div class="welcome-text welcome-text--command">
+                <p class="welcome-label">Operations command center</p>
+                <h1 class="welcome-name">Welcome back, {{ current_user.full_name or current_user.member_id }}</h1>
                 <p class="welcome-sub">{{ today.strftime('%A, %b %d') }} &middot; {{ current_user.location }}</p>
+                <div class="welcome-actions" aria-label="Quick actions">
+                    <a class="welcome-action welcome-action--primary" href="{{ url_for('admin.schedule') }}">Review the roster <span aria-hidden="true">→</span></a>
+                    <a class="welcome-action" href="{{ url_for('main.members') }}">Open crew directory</a>
+                </div>
             </div>
-            <blockquote class="verse">
+
+            <blockquote class="verse verse--command">
                 <p class="verse-text">&ldquo;{{ verse.text }}&rdquo;</p>
                 <cite class="verse-ref">{{ verse.reference }}</cite>
             </blockquote>
+
+            <aside class="welcome-pulse" aria-label="Live crew readiness">
+                <p class="welcome-pulse-label">Live crew readiness</p>
+                <p class="welcome-pulse-value">{{ checked_in }}<span>/{{ crew_total }}</span></p>
+                <progress class="welcome-pulse-progress" value="{{ checked_in }}" max="{{ crew_total or 1 }}">{{ checked_in }} of {{ crew_total }} checked in</progress>
+                <p class="welcome-pulse-note">
+                    {{ checklist_total - (pending_checklists | length) }} of {{ checklist_total }} satellite checklists received
+                </p>
+                {% if upcoming_events %}
+                <p class="welcome-pulse-next"><span>Next up</span>{{ upcoming_events[0].schedule_label }}</p>
+                {% else %}
+                <p class="welcome-pulse-next"><span>Next up</span>Schedule a service</p>
+                {% endif %}
+            </aside>
         </article>
 
         <section class="stats-grid">

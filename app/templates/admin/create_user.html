@@ -56,6 +56,18 @@
                         {{ form.lastname(class="wtfinput") }}
                         {% for error in form.lastname.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
                     </div>
+                    <div class="field">
+                        {{ form.birthday.label(class="field-label") }}
+                        {{ form.birthday(class="wtfinput") }}
+                        <p class="field-hint">Optional &middot; shown without the birth year.</p>
+                        {% for error in form.birthday.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+                    </div>
+                    <div class="field">
+                        {{ form.phone_number.label(class="field-label") }}
+                        {{ form.phone_number(class="wtfinput") }}
+                        <p class="field-hint">Optional &middot; available to signed-in crew.</p>
+                        {% for error in form.phone_number.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+                    </div>
                     <div class="field field--full">
                         {{ form.location.label(class="field-label") }}
                         {{ form.location(class="wtfinput") }}

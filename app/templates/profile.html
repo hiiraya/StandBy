@@ -95,6 +95,18 @@
                             {{ details_form.email() }}
                             {% for error in details_form.email.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
                         </div>
+                        <div class="field">
+                            {{ details_form.birthday.label(class="field-label") }}
+                            {{ details_form.birthday() }}
+                            <p class="field-hint">Optional &middot; only the day and month appear to the crew.</p>
+                            {% for error in details_form.birthday.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+                        </div>
+                        <div class="field">
+                            {{ details_form.phone_number.label(class="field-label") }}
+                            {{ details_form.phone_number() }}
+                            <p class="field-hint">Optional &middot; crew can call you from the directory.</p>
+                            {% for error in details_form.phone_number.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+                        </div>
                         <div class="field field--full">
                             {{ details_form.location.label(class="field-label") }}
                             {{ details_form.location() }}
