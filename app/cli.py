@@ -5,7 +5,7 @@ from pathlib import Path
 import click
 from flask import current_app
 from flask.cli import with_appcontext
-from sqlalchemy import inspect as sa_inspect, or_
+from sqlalchemy import inspect as sa_inspect
 from werkzeug.security import generate_password_hash
 
 from app.extensions import db
@@ -16,6 +16,7 @@ from app.models import (
     ChecklistReport,
     Equipment,
     IncidentReport,
+    MemberIdSequence,
     Notification,
     ScheduleAssignment,
     ScheduleEvent,
@@ -41,26 +42,29 @@ from app.models.schedule import (
 from app.constants import (
     DEFAULT_MEMBER_PASSWORD,
     LOCATIONS,
-    validate_permanent_member_id,
+    MAX_GRADUATION_YEAR,
+    MIN_GRADUATION_YEAR,
 )
+from app.services import allocate_member_id
 from app.utils import to_pht, utcnow
 
 DEMO_PASSWORD = "standby123"
 
 # (member_id, firstname, lastname, is_admin, birthday, contact number)
+# All 2025 demo accounts share the same annual suffix sequence across roles.
 DEMO_USERS = [
     ("2025-2-00001", "Maria", "Santos", True, date(1990, 5, 14), "+63 917 555 0101"),
-    ("2025-1-00001", "Noel", "Reyes", False, date(1994, 9, 2), "+63 917 555 0102"),
-    ("2025-1-00002", "Carlo", "Dizon", False, date(1991, 1, 26), "+63 917 555 0103"),
-    ("2025-1-00003", "Joy", "Villanueva", False, date(1996, 7, 8), "+63 917 555 0104"),
-    ("2025-1-00004", "Tim", "Bautista", False, date(1989, 11, 19), "+63 917 555 0105"),
-    ("2025-1-00005", "Aia", "Mendoza", False, date(1995, 3, 11), "+63 917 555 0106"),
-    ("2025-1-00006", "Renz", "Cruz", False, date(1992, 12, 4), "+63 917 555 0107"),
-    ("2025-1-00007", "Kim", "Navarro", False, date(1997, 6, 23), "+63 917 555 0108"),
-    ("2025-1-00008", "Paolo", "Garcia", False, date(1988, 8, 30), "+63 917 555 0109"),
-    ("2025-1-00009", "Bea", "Lim", False, date(1993, 4, 17), "+63 917 555 0110"),
-    ("2025-1-00010", "Ferdie", "Ocampo", False, date(1990, 10, 9), "+63 917 555 0111"),
-    ("2025-1-00011", "Liza", "Ramos", False, date(1998, 2, 28), "+63 917 555 0112"),
+    ("2025-1-00002", "Noel", "Reyes", False, date(1994, 9, 2), "+63 917 555 0102"),
+    ("2025-1-00003", "Carlo", "Dizon", False, date(1991, 1, 26), "+63 917 555 0103"),
+    ("2025-1-00004", "Joy", "Villanueva", False, date(1996, 7, 8), "+63 917 555 0104"),
+    ("2025-1-00005", "Tim", "Bautista", False, date(1989, 11, 19), "+63 917 555 0105"),
+    ("2025-1-00006", "Aia", "Mendoza", False, date(1995, 3, 11), "+63 917 555 0106"),
+    ("2025-1-00007", "Renz", "Cruz", False, date(1992, 12, 4), "+63 917 555 0107"),
+    ("2025-1-00008", "Kim", "Navarro", False, date(1997, 6, 23), "+63 917 555 0108"),
+    ("2025-1-00009", "Paolo", "Garcia", False, date(1988, 8, 30), "+63 917 555 0109"),
+    ("2025-1-00010", "Bea", "Lim", False, date(1993, 4, 17), "+63 917 555 0110"),
+    ("2025-1-00011", "Ferdie", "Ocampo", False, date(1990, 10, 9), "+63 917 555 0111"),
+    ("2025-1-00012", "Liza", "Ramos", False, date(1998, 2, 28), "+63 917 555 0112"),
 ]
 
 DEMO_CHECKLIST = [
@@ -108,29 +112,29 @@ DEMO_EQUIPMENT = [
 # Two Sunday runs intentionally share a date so both the admin and member
 # calendars demonstrate that Main/Mid rosters are independent service slots.
 DEMO_EVENTS = [
-    (2, 8, "Sunday Service", "Main slot", "COG Dasma", "2025-1-00001", "2025-1-00002", "2025-1-00003", True),
-    (2, 10, "Sunday Service", "Mid slot", "COG Dasma", "2025-1-00005", "2025-1-00006", "2025-1-00007", True),
-    (4, 9, "Sunday Service", "Main slot", "COG Silang", "2025-1-00005", "2025-1-00006", "2025-1-00007", True),
-    (7, 14, "Midweek Rehearsal", "Main slot", "COG Dasma", "2025-1-00007", "2025-1-00008", None, True),
-    (9, 8, "Sunday Service", "Main slot", "COG Dasma", "2025-1-00002", "2025-1-00003", "2025-1-00004", False),
-    (9, 10, "Sunday Service", "Mid slot", "COG Dasma", "2025-1-00009", "2025-1-00010", "2025-1-00011", False),
-    (11, 9, "Sunday Service", "Main slot", "COG Silang", "2025-1-00006", "2025-1-00005", None, False),
-    (-7, 8, "Sunday Service", "Main slot", "COG Dasma", "2025-1-00009", "2025-1-00010", "2025-1-00011", True),
+    (2, 8, "Sunday Service", "Main slot", "COG Dasma", "2025-1-00002", "2025-1-00003", "2025-1-00004", True),
+    (2, 10, "Sunday Service", "Mid slot", "COG Dasma", "2025-1-00006", "2025-1-00007", "2025-1-00008", True),
+    (4, 9, "Sunday Service", "Main slot", "COG Silang", "2025-1-00006", "2025-1-00007", "2025-1-00008", True),
+    (7, 14, "Midweek Rehearsal", "Main slot", "COG Dasma", "2025-1-00008", "2025-1-00009", None, True),
+    (9, 8, "Sunday Service", "Main slot", "COG Dasma", "2025-1-00003", "2025-1-00004", "2025-1-00005", False),
+    (9, 10, "Sunday Service", "Mid slot", "COG Dasma", "2025-1-00010", "2025-1-00011", "2025-1-00012", False),
+    (11, 9, "Sunday Service", "Main slot", "COG Silang", "2025-1-00007", "2025-1-00006", None, False),
+    (-7, 8, "Sunday Service", "Main slot", "COG Dasma", "2025-1-00010", "2025-1-00011", "2025-1-00012", True),
 ]
 
 # (priority, title, location, description, reporter)
 DEMO_INCIDENTS = [
     (PRIORITY_CRITICAL, "Main dimmer rack tripped", "COG Dasma",
      "Par cans on channel 12-16 went dark mid-worship. Rack reset brought them back "
-     "but channel 14 keeps dropping.", "2025-1-00001"),
+     "but channel 14 keeps dropping.", "2025-1-00002"),
     (PRIORITY_HIGH, "Only one working gooseneck", "COG Silang",
      "The second pulpit light is dead. We borrowed one from storage but it is not "
-     "mounted properly.", "2025-1-00005"),
+     "mounted properly.", "2025-1-00006"),
     (PRIORITY_MEDIUM, "XLR cable intermittent", "COG Dasma",
      "Channel 3 on the snake cuts out when the cable is moved near the stage lip.",
-     "2025-1-00002"),
+     "2025-1-00003"),
     (PRIORITY_LOW, "Spare gel sheets running low", "COG Dasma",
-     "Down to two sheets of CTB. Still enough for this month.", "2025-1-00003"),
+     "Down to two sheets of CTB. Still enough for this month.", "2025-1-00004"),
 ]
 
 
@@ -289,7 +293,7 @@ def _create_activity(users, now):
         (14, "published", "Sunday First Service (3 crew asked to confirm)", "/admin/schedule"),
         (52, "swapped", "Light Assist on Sunday Service (COG Silang): Noel Reyes → Joy Villanueva", "/admin/schedule"),
         (140, "resolved", 'Incident "Only one working gooseneck" (High, COG Silang)', "/admin/incidents"),
-        (320, "added a member", "Mark Aquino (2025-1-00009) · COG Trece", "/members"),
+        (320, "added a member", "Mark Aquino (2025-1-00010) · COG Trece", "/members"),
         (1500, "removed", "Midweek Rehearsal on the 12th", "/admin/schedule"),
     )
     for minutes, action, detail, link in entries:
@@ -354,34 +358,30 @@ def seed_demo_command(force):
 
 
 def _create_account(
-    member_id, firstname, lastname, email, password, is_admin, must_change=True
+    graduation_year, firstname, lastname, email, password, is_admin, must_change=True
 ):
     """Insert one account, raising ClickException on bad or duplicate input.
 
     ``must_change`` is on by default: an admin typed this password, so the
     member should replace it the first time they sign in.
     """
-    member_id = member_id.strip()
     firstname = firstname.strip()
     lastname = lastname.strip()
     email = email.strip().lower()
 
-    if not all((member_id, firstname, lastname, email)):
-        raise click.ClickException("Member ID, names, and email are all required.")
-    try:
-        member_id = validate_permanent_member_id(member_id, is_admin=is_admin)
-    except ValueError as exc:
-        raise click.ClickException(str(exc)) from exc
+    if not all((firstname, lastname, email)):
+        raise click.ClickException("Names and email are all required.")
     if len(password) < 8:
         raise click.ClickException("Password must be at least 8 characters.")
 
-    existing = db.session.scalar(
-        db.select(User).where(or_(User.member_id == member_id, User.email == email))
-    )
+    existing = db.session.scalar(db.select(User).where(User.email == email))
     if existing:
-        raise click.ClickException(
-            f"'{member_id}' or '{email}' is already in use by another account."
-        )
+        raise click.ClickException(f"'{email}' is already in use by another account.")
+
+    try:
+        member_id = allocate_member_id(graduation_year, is_admin)
+    except ValueError as exc:
+        raise click.ClickException(str(exc)) from exc
 
     user = User(
         member_id=member_id,
@@ -404,8 +404,9 @@ def _create_account(
 
 @click.command("create-user")
 @click.option(
-    "--member-id",
-    help="Permanent ID YYYY-T-NNNNN, e.g. 2025-1-00001; use 2 for admins.",
+    "--graduation-year",
+    type=click.IntRange(MIN_GRADUATION_YEAR, MAX_GRADUATION_YEAR),
+    help="Graduation year used to issue the permanent member ID.",
 )
 @click.option("--first-name", help="First name.")
 @click.option("--last-name", help="Last name.")
@@ -422,20 +423,22 @@ def _create_account(
 )
 @with_appcontext
 def create_user_command(
-    member_id, first_name, last_name, email, password, admin, no_force_change
+    graduation_year, first_name, last_name, email, password, admin, no_force_change
 ):
-    """Create a single account.
+    """Create a single account and issue its next permanent member ID.
 
     Prompts for anything you leave out, so it works interactively or scripted:
 
         flask --app run.py create-user --admin
-        flask --app run.py create-user --member-id 2025-1-00001 --first-name Noel \
-            --last-name Reyes --email noel@example.com
 
-    Sign in with the member ID and the password you set; the member is then
-    asked to choose their own password, unless you pass --no-force-change.
+        flask --app run.py create-user --graduation-year 2025 --first-name Noel --last-name Reyes --email noel@example.com
+
+    The final ID is assigned automatically. Sign in with that ID and the
+    password you set; the member then chooses their own password unless you
+    pass --no-force-change.
     """
-    member_id = member_id or click.prompt("Member ID (YYYY-T-NNNNN)")
+    year_type = click.IntRange(MIN_GRADUATION_YEAR, MAX_GRADUATION_YEAR)
+    graduation_year = graduation_year or click.prompt("Graduation year", type=year_type)
     first_name = first_name or click.prompt("First name")
     last_name = last_name or click.prompt("Last name")
     email = email or click.prompt("Email")
@@ -448,7 +451,7 @@ def create_user_command(
         )
 
     _create_account(
-        member_id, first_name, last_name, email, password, admin,
+        graduation_year, first_name, last_name, email, password, admin,
         must_change=not no_force_change,
     )
 
@@ -456,14 +459,18 @@ def create_user_command(
 @click.command("create-admin")
 @with_appcontext
 def create_admin_command():
-    """Create an administrator account (shortcut for create-user --admin)."""
-    member_id = click.prompt("Member ID (YYYY-2-NNNNN)")
+    """Create an administrator account with an automatically issued ID."""
+    year_type = click.IntRange(MIN_GRADUATION_YEAR, MAX_GRADUATION_YEAR)
+    graduation_year = click.prompt("Graduation year", type=year_type)
     first_name = click.prompt("First name")
     last_name = click.prompt("Last name")
     email = click.prompt("Email")
     password = click.prompt("Password (at least 8 characters)", confirmation_prompt=True)
 
-    _create_account(member_id, first_name, last_name, email, password, True, must_change=False)
+    _create_account(
+        graduation_year, first_name, last_name, email, password, True,
+        must_change=False,
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -482,6 +489,7 @@ DELETE_ORDER = (
     ("schedule_event", ScheduleEvent),
     ("checklist_item", ChecklistItem),
     ("equipment", Equipment),
+    ("member_id_sequence", MemberIdSequence),
     ("user", User),
 )
 

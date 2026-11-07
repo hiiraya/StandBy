@@ -12,7 +12,6 @@ from flask import (
     url_for,
 )
 from flask_login import current_user
-from sqlalchemy import or_
 from werkzeug.security import generate_password_hash
 
 from app.auth import admin_required
@@ -39,6 +38,7 @@ from app.models.schedule import (
 )
 from app.utils import today_pht, utcnow
 from app.services import (
+    allocate_member_id,
     checklist_status as get_checklist_status,
     latest_report_by_location,
     recent_reports,
@@ -54,43 +54,48 @@ def create_user():
     """Create an account with a temporary password the member must replace."""
     form = UserForm()
     if form.validate_on_submit():
-        member_id = form.member_id.data.strip()
         email = form.email.data.strip().lower()
         existing_user = db.session.scalar(
-            db.select(User).where(
-                or_(User.member_id == member_id, User.email == email)
-            )
+            db.select(User).where(User.email == email)
         )
         if existing_user:
-            flash("That member ID or email is already in use.", "error")
+            flash("That email is already in use.", "error")
         else:
-            user = User(
-                member_id=member_id,
-                firstname=form.firstname.data.strip(),
-                lastname=form.lastname.data.strip(),
-                email=email,
-                password_hash=generate_password_hash(DEFAULT_MEMBER_PASSWORD),
-                is_admin=form.is_admin.data,
-                location=form.location.data,
-                birthday=form.birthday.data,
-                phone_number=(form.phone_number.data or "").strip() or None,
-                must_change_password=True,
-            )
-            db.session.add(user)
-            db.session.flush()
-            log_activity(
-                current_user,
-                "added a member",
-                f"{user.full_name} ({user.member_id}) · {user.location}",
-                url_for("main.members"),
-            )
-            db.session.commit()
-            flash(
-                f"{user.full_name} was added. They sign in with "
-                f"{DEFAULT_MEMBER_PASSWORD} and pick their own password straight away.",
-                "success",
-            )
-            return redirect(url_for("main.members"))
+            try:
+                member_id = allocate_member_id(
+                    form.graduation_year.data,
+                    bool(form.is_admin.data),
+                )
+            except ValueError as exc:
+                form.graduation_year.errors.append(str(exc))
+            else:
+                user = User(
+                    member_id=member_id,
+                    firstname=form.firstname.data.strip(),
+                    lastname=form.lastname.data.strip(),
+                    email=email,
+                    password_hash=generate_password_hash(DEFAULT_MEMBER_PASSWORD),
+                    is_admin=form.is_admin.data,
+                    location=form.location.data,
+                    birthday=form.birthday.data,
+                    phone_number=(form.phone_number.data or "").strip() or None,
+                    must_change_password=True,
+                )
+                db.session.add(user)
+                db.session.flush()
+                log_activity(
+                    current_user,
+                    "added a member",
+                    f"{user.full_name} ({user.member_id}) · {user.location}",
+                    url_for("main.members"),
+                )
+                db.session.commit()
+                flash(
+                    f"{user.full_name} was added as {user.member_id}. They sign in with "
+                    f"{DEFAULT_MEMBER_PASSWORD} and pick their own password straight away.",
+                    "success",
+                )
+                return redirect(url_for("main.members"))
 
     return render_template("admin/create_user.html", form=form)
 

@@ -511,26 +511,26 @@ flask --app run.py create-user --admin    # administrator
 flask --app run.py create-user            # member
 ```
 
-Each command prompts for member ID, first name, last name, email, and a password
-of at least 8 characters (typed twice, hidden). Member IDs are permanent and use
-`YYYY-T-NNNNN`: the batch year, `1` for a member or `2` for an administrator,
-and a five-digit identifier. For example, `2025-1-00001` is a member and
-`2025-2-00001` is an administrator. `00000` is reserved and cannot be issued.
-The type digit must match the access level selected for the new account. To skip
-the prompts — handy for scripts or a throwaway test pair — pass the values as
-flags:
+Each command prompts for graduation year, first name, last name, email, and a
+password of at least 8 characters (typed twice, hidden). StandBy issues the
+permanent ID automatically as `YYYY-T-NNNNN`: graduation year, `1` for a member
+or `2` for an administrator, and the next five-digit number for that year. For
+example, the first 2025 member is `2025-1-00001`; the next 2025 administrator
+is `2025-2-00002`. `00000` is reserved and cannot be issued; issued numbers
+are not recycled after an account is removed. To skip the prompts — handy for
+scripts or a throwaway test pair — pass the values as flags:
 
 ```powershell
 flask --app run.py create-user --admin `
-  --member-id 2025-2-00001 --first-name Joshua --last-name Cruz `
+  --graduation-year 2025 --first-name Joshua --last-name Cruz `
   --email joshua@example.com --password admin12345
 
 flask --app run.py create-user `
-  --member-id 2025-1-00001 --first-name Test --last-name Member `
+  --graduation-year 2025 --first-name Test --last-name Member `
   --email member@example.com --password member12345
 ```
 
-Invalid or role-mismatched permanent IDs, duplicate member IDs or emails, and passwords under 8 characters are rejected.
+Invalid graduation years, duplicate emails, exhausted ID sequences, and passwords under 8 characters are rejected.
 Accounts created this way are flagged like the admin page's: the member is asked
 to choose their own password on first sign-in, and the password prompt offers
 `member12345` as its default. Pass `--no-force-change` to keep the password

@@ -87,7 +87,7 @@
                     </div>
                 </dl>
 
-                <footer class="member-card-footer">
+                <footer class="member-card-footer {{ 'member-card-footer--removable' if person.id != current_user.id else '' }}">
                     <a class="member-contact member-contact--email" href="mailto:{{ person.email }}" aria-label="Email {{ person.full_name }}">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5 12 13l9-6.5M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1-2-2Z"></path></svg>
                         <span>Email</span>
@@ -102,6 +102,19 @@
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 3.5 5 4.7c-1 .5-1.5 1.6-1.2 2.7C5.5 14 10 18.5 16.6 20.2c1.1.3 2.2-.2 2.7-1.2l1.2-2.2-4-2.3-1.2 1.5c-2.1-1-4.2-3.1-5.3-5.3l1.5-1.2-2.3-4Z"></path></svg>
                         <span>No number</span>
                     </span>
+                    {% endif %}
+                    {% if person.id != current_user.id %}
+                    <form class="member-remove-form" method="post"
+                          action="{{ url_for('main.remove_member', user_id=person.id) }}"
+                          data-member-remove-form
+                          data-confirm="Remove {{ person.full_name }}? Their account, avatar, assignments, notifications, and attendance records will be deleted.">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button class="member-contact member-contact--remove" type="submit"
+                                data-loader-message="Removing member&hellip;" aria-label="Remove {{ person.full_name }}">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V4h6v2m-8 0 1 14h8l1-14M10 10v6m4-6v6"></path></svg>
+                            <span>Remove</span>
+                        </button>
+                    </form>
                     {% endif %}
                 </footer>
             </article>

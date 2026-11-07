@@ -23,8 +23,9 @@
             <div>
                 <h1>Add member</h1>
                 <p class="page-sub">
-                    The new member signs in with <strong>member12345</strong> and is
-                    asked to choose their own password before they can go any further.
+                    Enter the graduation year and access level. StandBy assigns the permanent
+                    ID automatically, then the new member signs in with <strong>member12345</strong>
+                    and chooses their own password.
                 </p>
             </div>
             <a class="btn-ghost" href="{{ url_for('main.members') }}">Back to members</a>
@@ -37,10 +38,10 @@
 
                 <div class="field-grid">
                     <div class="field">
-                        {{ form.member_id.label(class="field-label") }}
-                        {{ form.member_id(class="wtfinput") }}
-                        <p class="field-hint">Permanent ID: batch year &middot; 1 member / 2 admin &middot; five-digit identifier. Example: 2025-1-00001.</p>
-                        {% for error in form.member_id.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+                        {{ form.graduation_year.label(class="field-label") }}
+                        {{ form.graduation_year(class="wtfinput") }}
+                        <p class="field-hint">Used as the first part of the permanent ID, for example <strong>2025</strong>.</p>
+                        {% for error in form.graduation_year.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
                     </div>
                     <div class="field">
                         {{ form.email.label(class="field-label") }}
@@ -75,11 +76,12 @@
                         <p class="field-hint">The satellite they serve at.</p>
                         {% for error in form.location.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
                     </div>
-                    <div class="field field--full">
+                    <div class="field field--full account-allocation-note">
                         <label class="checkbox-row">
                             {{ form.is_admin() }}
                             <span>Give this account administrator access</span>
                         </label>
+                        <p class="field-hint">The ID is assigned on save: <strong>year-1-next number</strong> for members or <strong>year-2-next number</strong> for administrators. The five-digit number advances automatically for the graduation year and is never reused.</p>
                     </div>
                 </div>
 

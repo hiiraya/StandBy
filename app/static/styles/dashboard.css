@@ -2263,6 +2263,32 @@ img.avatar {
     background: var(--tertiary-soft);
 }
 
+.member-card-footer--removable {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.member-remove-form {
+    min-width: 0;
+    margin: 0;
+}
+
+.member-contact--remove {
+    width: 100%;
+    border-color: rgba(255, 51, 102, 0.46);
+    background: var(--secondary-soft);
+    color: var(--secondary);
+    font-family: inherit;
+    cursor: pointer;
+}
+
+.member-contact--remove:hover,
+.member-contact--remove:focus-visible {
+    border-color: var(--secondary);
+    background: rgba(255, 51, 102, 0.24);
+    color: var(--secondary);
+    outline: none;
+}
+
 .member-contact--disabled {
     cursor: not-allowed;
     opacity: 0.55;
@@ -2442,7 +2468,39 @@ img.avatar {
 }
 
 .create-user-card {
-    max-width: 720px;
+    width: 100%;
+    max-width: none;
+}
+
+.create-user-card .field-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 24px;
+}
+
+.account-allocation-note {
+    padding: 14px 16px;
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--primary);
+    border-radius: 5px;
+    background: var(--bg-inner);
+}
+
+.account-allocation-note .field-hint {
+    max-width: 780px;
+    margin: 0;
+    line-height: 1.5;
+}
+
+@media (min-width: 1100px) {
+    .create-user-card .field-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 640px) {
+    .create-user-card .field-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
 }
 
 @media (max-width: 900px) {

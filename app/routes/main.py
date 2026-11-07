@@ -35,6 +35,7 @@ from app.forms import (
 from app.models import (
     ActivityLog,
     Attendance,
+    ChecklistItem,
     ChecklistReport,
     Equipment,
     IncidentReport,
@@ -42,6 +43,7 @@ from app.models import (
     ScheduleAssignment,
     ScheduleEvent,
     User,
+    log_activity,
 )
 from app.models.incident import PRIORITY_MEDIUM
 from app.models.schedule import STATUS_CONFIRMED, STATUS_DECLINED
@@ -263,6 +265,85 @@ def members():
         admin_count=sum(1 for person in people if person.is_admin),
         crew_count=sum(1 for person in people if not person.is_admin),
     )
+
+
+@main_bp.route("/members/<int:user_id>/remove", methods=["POST"])
+@admin_required
+def remove_member(user_id):
+    """Remove one account while keeping shared operational history usable."""
+    member = db.session.get(User, user_id)
+    if member is None:
+        abort(404)
+
+    if member.id == current_user.id:
+        flash("You cannot remove the account you are currently using.", "error")
+        return redirect(url_for("main.members"))
+
+    if member.is_admin:
+        remaining_admins = _scalar(
+            db.select(db.func.count(User.id)).where(
+                User.is_admin.is_(True),
+                User.id != member.id,
+            )
+        )
+        if remaining_admins == 0:
+            flash("Keep at least one administrator account active.", "error")
+            return redirect(url_for("main.members"))
+
+    member_id = member.member_id
+    member_name = member.full_name
+    avatar_filename = member.avatar_filename
+
+    # Private account data is removed. Shared operational records stay intact,
+    # but their optional actor/reporter references become anonymous.
+    db.session.execute(
+        db.delete(ScheduleAssignment).where(ScheduleAssignment.user_id == member.id)
+    )
+    db.session.execute(db.delete(Attendance).where(Attendance.user_id == member.id))
+    db.session.execute(db.delete(Notification).where(Notification.user_id == member.id))
+    db.session.execute(
+        db.update(ActivityLog)
+        .where(ActivityLog.actor_id == member.id)
+        .values(actor_id=None)
+    )
+    db.session.execute(
+        db.update(ChecklistItem)
+        .where(ChecklistItem.completed_by_id == member.id)
+        .values(completed_by_id=None)
+    )
+    db.session.execute(
+        db.update(ChecklistReport)
+        .where(ChecklistReport.submitted_by_id == member.id)
+        .values(submitted_by_id=None)
+    )
+    db.session.execute(
+        db.update(IncidentReport)
+        .where(IncidentReport.reported_by_id == member.id)
+        .values(reported_by_id=None)
+    )
+    db.session.execute(
+        db.update(IncidentReport)
+        .where(IncidentReport.resolved_by_id == member.id)
+        .values(resolved_by_id=None)
+    )
+    db.session.execute(
+        db.update(ScheduleEvent)
+        .where(ScheduleEvent.created_by_id == member.id)
+        .values(created_by_id=None)
+    )
+
+    db.session.delete(member)
+    log_activity(
+        current_user,
+        "removed a member",
+        f"{member_name} ({member_id}) was removed from the directory.",
+        url_for("main.members"),
+    )
+    db.session.commit()
+
+    _remove_upload(AVATAR_UPLOAD_SUBDIR, avatar_filename)
+    flash(f"{member_name} ({member_id}) was removed.", "success")
+    return redirect(url_for("main.members"))
 
 
 @main_bp.route("/members/<int:user_id>/avatar")

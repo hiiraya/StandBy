@@ -19,6 +19,24 @@ MEMBER_ID_PATTERN = re.compile(
 )
 MEMBER_ID_EXAMPLE = "2025-1-00001"
 RESERVED_MEMBER_ID_SEQUENCE = "00000"
+MIN_GRADUATION_YEAR = 2000
+MAX_GRADUATION_YEAR = 2099
+MAX_MEMBER_ID_SEQUENCE = 99_999
+
+
+def validate_graduation_year(value):
+    """Return a graduation year that can be represented in a permanent ID."""
+    try:
+        year = int(value)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("Enter a four-digit graduation year.") from exc
+
+    if not MIN_GRADUATION_YEAR <= year <= MAX_GRADUATION_YEAR:
+        raise ValueError(
+            f"Graduation year must be between {MIN_GRADUATION_YEAR} and "
+            f"{MAX_GRADUATION_YEAR}."
+        )
+    return year
 
 
 def normalize_member_id(value):

@@ -43,4 +43,17 @@
         initMemberSearch();
     }
     document.addEventListener("standby:main-swapped", initMemberSearch);
+
+    // Destructive account removal remains a normal POST/no-JS flow, but JS
+    // adds a clear final confirmation before loader.js begins navigation.
+    document.addEventListener("submit", function (event) {
+        var form = event.target;
+        if (!form || !form.matches || !form.matches("[data-member-remove-form]")) {
+            return;
+        }
+        var message = form.getAttribute("data-confirm") || "Remove this member?";
+        if (!window.confirm(message)) {
+            event.preventDefault();
+        }
+    });
 }());
