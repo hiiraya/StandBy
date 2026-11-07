@@ -22,7 +22,11 @@
             <div class="calendar-grid calendar-grid--head">
                 {% for label in ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] %}
                 {% set weekend_class = 'cal-dow--saturday' if loop.index0 == 5 else ('cal-dow--sunday' if loop.index0 == 6 else '') %}
-                <div class="cal-dow {{ weekend_class }}">{{ label }}</div>
+                {% set short_label = 'Tu' if label == 'Tue' else ('Th' if label == 'Thu' else label[0]) %}
+                <div class="cal-dow {{ weekend_class }}">
+                    <span class="cal-dow-label">{{ label }}</span>
+                    <span class="cal-dow-short" aria-hidden="true">{{ short_label }}</span>
+                </div>
                 {% endfor %}
             </div>
 
