@@ -2179,6 +2179,17 @@ img.avatar {
     border-left: 1px solid var(--line);
 }
 
+.member-facts > .member-fact--email {
+    grid-column: 1 / -1;
+    padding-right: 0;
+    border-bottom: 1px solid var(--line);
+}
+
+.member-facts > .member-fact--email + div {
+    padding-left: 0;
+    border-left: 0;
+}
+
 .member-facts dt {
     margin-bottom: 4px;
     color: var(--text-muted);
@@ -2197,48 +2208,40 @@ img.avatar {
     white-space: nowrap;
 }
 
-.member-facts a {
-    color: inherit;
-    text-decoration: none;
-}
-
-.member-facts a:hover,
-.member-facts a:focus-visible {
-    color: var(--primary);
-    outline: none;
-}
-
 .member-fact-empty {
     color: var(--text-muted);
     font-weight: 600;
 }
 
 .member-card-footer {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-    padding: 16px 20px 20px;
     margin-top: auto;
+    padding: 12px 20px 20px;
 }
 
-.member-contact {
+.member-remove-form {
+    margin: 0;
+}
+
+.member-remove-control {
     display: inline-flex;
+    width: 100%;
+    min-height: 36px;
     align-items: center;
     justify-content: center;
     gap: 7px;
-    min-height: 36px;
     padding: 8px 10px;
-    border: 1px solid var(--line-strong);
-    border-radius: 10px;
-    color: var(--text-muted);
-    background: var(--bg-inner);
+    border: 1px solid rgba(255, 51, 102, 0.46);
+    border-radius: 6px;
+    background: var(--secondary-soft);
+    color: var(--secondary);
+    font-family: inherit;
     font-size: 11px;
     font-weight: 800;
-    text-decoration: none;
+    cursor: pointer;
     transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
 }
 
-.member-contact svg {
+.member-remove-control svg {
     width: 15px;
     height: 15px;
     fill: none;
@@ -2248,50 +2251,12 @@ img.avatar {
     stroke-width: 1.8;
 }
 
-.member-contact:hover,
-.member-contact:focus-visible {
-    border-color: rgba(0, 229, 255, 0.5);
-    color: var(--primary);
-    background: var(--primary-soft);
-    outline: none;
-}
-
-.member-contact--call:hover,
-.member-contact--call:focus-visible {
-    border-color: rgba(255, 153, 0, 0.5);
-    color: var(--tertiary);
-    background: var(--tertiary-soft);
-}
-
-.member-card-footer--removable {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.member-remove-form {
-    min-width: 0;
-    margin: 0;
-}
-
-.member-contact--remove {
-    width: 100%;
-    border-color: rgba(255, 51, 102, 0.46);
-    background: var(--secondary-soft);
-    color: var(--secondary);
-    font-family: inherit;
-    cursor: pointer;
-}
-
-.member-contact--remove:hover,
-.member-contact--remove:focus-visible {
+.member-remove-control:hover,
+.member-remove-control:focus-visible {
     border-color: var(--secondary);
     background: rgba(255, 51, 102, 0.24);
     color: var(--secondary);
     outline: none;
-}
-
-.member-contact--disabled {
-    cursor: not-allowed;
-    opacity: 0.55;
 }
 
 .profile-pills .pill {
@@ -6044,6 +6009,12 @@ html.js .mobile-nav-backdrop {
         linear-gradient(rgba(0, 229, 255, 0.055) 1px, transparent 1px);
     background-size: 24px 24px;
     box-shadow: 0 18px 46px rgba(0, 0, 0, 0.32);
+}
+
+/* The admin greeting now shares the directory's uninterrupted workspace
+   background; priority, readiness, and scripture stay as solid signal bays. */
+.welcome-card--command.welcome-card--member-surface {
+    background: transparent;
 }
 
 .welcome-card--command::before {
