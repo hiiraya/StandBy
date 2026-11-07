@@ -6011,10 +6011,30 @@ html.js .mobile-nav-backdrop {
     box-shadow: 0 18px 46px rgba(0, 0, 0, 0.32);
 }
 
-/* The admin greeting now shares the directory's uninterrupted workspace
-   background; priority, readiness, and scripture stay as solid signal bays. */
-.welcome-card--command.welcome-card--member-surface {
-    background: transparent;
+/* Match the worship-photo background used by the member welcome while the
+   admin's priority, readiness, and scripture panels remain fully legible. */
+.welcome-card--command.welcome-card--member-photo {
+    isolation: isolate;
+    background:
+        linear-gradient(105deg, rgba(6, 8, 14, 0.94) 0%, rgba(6, 8, 14, 0.82) 42%, rgba(6, 8, 14, 0.45) 100%),
+        var(--welcome-photo, none) center 42% / cover no-repeat;
+}
+
+.welcome-card--command.welcome-card--member-photo::before {
+    inset: 0;
+    width: auto;
+    height: auto;
+    background:
+        radial-gradient(circle at 92% 0%, rgba(0, 229, 255, 0.22), transparent 55%),
+        linear-gradient(180deg, transparent 60%, rgba(6, 8, 14, 0.55));
+}
+
+.welcome-card--command.welcome-card--member-photo .welcome-name {
+    text-shadow: 0 2px 18px rgba(0, 0, 0, 0.55);
+}
+
+.welcome-card--command.welcome-card--member-photo .welcome-sub {
+    color: rgba(255, 255, 255, 0.72);
 }
 
 .welcome-card--command::before {
