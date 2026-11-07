@@ -1587,6 +1587,44 @@ body {
     color: var(--primary);
 }
 
+.cal-export {
+    display: inline-flex;
+    min-height: 32px;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 7px 12px;
+    border: 1px solid rgba(0, 229, 255, 0.5);
+    border-radius: 8px;
+    background: var(--primary-soft);
+    color: var(--primary);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 800;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: border-color 0.2s, background 0.2s, color 0.2s, transform 0.2s;
+}
+
+.cal-export svg {
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 2;
+}
+
+.cal-export:hover,
+.cal-export:focus-visible {
+    border-color: var(--primary);
+    background: rgba(0, 229, 255, 0.2);
+    color: var(--primary);
+    outline: none;
+    transform: translateY(-1px);
+}
+
 .calendar-grid {
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -6712,7 +6750,8 @@ html.stage-gallery-ready .stage-scene-picker {
         grid-template-columns: 36px minmax(0, 1fr) 36px;
         grid-template-areas:
             "kicker kicker today"
-            "previous month next";
+            "previous month next"
+            "export export export";
         align-items: center;
         gap: 8px 10px;
         padding: 15px 16px 13px;
@@ -6772,6 +6811,17 @@ html.stage-gallery-ready .stage-scene-picker {
         border-radius: 3px;
         font-family: "Plus Jakarta Sans", sans-serif;
         font-size: 9px;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+    }
+
+    .calendar--mobile-map .cal-export {
+        min-height: 30px;
+        padding: 5px 10px;
+        grid-area: export;
+        justify-self: center;
+        border-radius: 3px;
+        font-size: 10px;
         letter-spacing: 0.04em;
         text-transform: uppercase;
     }

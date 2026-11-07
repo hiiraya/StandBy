@@ -65,10 +65,11 @@ demo accounts listed below; sign in with `2025-2-00001` / `standby123`.
 The administrator overview opens with a full-width **Operations command center** that greets
 the signed-in member by full name over the worship photo at
 `app/static/images/bgorng.jpeg`, preserves the Genesis 1:3 verse, surfaces the
-live crew/checklist pulse, and gives direct links to the roster and crew
-directory. The verse text and reference live in the `VERSE` dictionary at the
-top of `app/routes/main.py`; swap the photo by replacing that file (or point
-`--welcome-photo` in `overview.html` somewhere else).
+live crew/checklist pulse, and keeps the Genesis 1:3 verse in the same
+worship-photo treatment members see. The verse text and reference live in the
+`VERSE` dictionary at the top of `app/routes/main.py`; swap the photo by
+replacing that file (or point `--welcome-photo` in `overview.html` somewhere
+else).
 
 Below that, every card is read from the database on each request, and each card
 links to the page behind it:
@@ -160,12 +161,15 @@ non-admins, login redirect for visitors), not just by hiding links.
 **Members page** (`/members`, admin only) is a crew directory using the same
 restrained dark panel, cyan focus, and compact fact-row language as the rest of
 the workspace. Each card has the member picture or initials, name, ID, role,
-satellite, birthday (month/day only), contact number, and direct email/call
-actions. The search box finds a name, ID, satellite, birthday, or contact number.
+satellite, birthday (month/day only), email, and contact number as read-only
+facts. Administrators retain a protected remove-member control for other
+accounts. The search box finds a name, ID, satellite, birthday, or contact
+number.
 
 **Adding a member.** `/admin/users/new` (or the button on the members page) asks
-for the member ID, name, email, **satellite**, and optional birthday/contact
-number, then creates the account with the shared default password
+for graduation year, name, email, **satellite**, administrator access, and
+optional birthday/contact number. It issues the next permanent member ID
+automatically, then creates the account with the shared default password
 **`member12345`** and `must_change_password` set.
 The first sign-in goes straight to a **New password** dialog; the rest of the
 site stays shut until it is saved, and logging out is the only other option.
@@ -239,6 +243,13 @@ invisible to members.
 **The calendar fits its card.** The full seven-day month stays visible without
 an inner scroll area; at narrow widths it becomes a compact, colour-led date grid
 and the editor below keeps every roster detail one tap away.
+
+**Excel roster export.** The calendar header's **Export Excel** button downloads
+the visible month as an `.xlsx` schedule. It lays out every saved draft or
+published service slot by satellite, date, and slot using the green grouped
+header treatment from the ministry schedule board, then lists Service, Time,
+Light Director, Light Assist, and Observer. It deliberately does not invent
+preacher or worship-leader rows because StandBy only schedules lighting roles.
 
 **No reloads.** Clicking a day, adding/saving a service slot, swapping a role,
 publishing, and removing a slot all go through `app/static/js/schedule.js`,
@@ -453,10 +464,8 @@ only colour system; rose and amber retain their incident/weekend warning roles.
 
 The provided COG Lights photography is now intentionally part of the product:
 the sign-in shell frames a real worship-stage image and COG Lights mark, while
-the admin deck has a keyboard-accessible three-image workspace scene rail. It
-works as a single photo without JavaScript; when JavaScript is available, a
-chosen scene is retained for the browser session and is re-initialised after
-soft navigation.
+the same worship-photo treatment carries the member and administrator welcome
+cards behind their operational content.
 
 ## Design tokens
 

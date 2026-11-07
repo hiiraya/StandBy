@@ -9,9 +9,11 @@ from flask import (
     redirect,
     render_template,
     request,
+    send_file,
     url_for,
 )
 from flask_login import current_user
+from sqlalchemy.orm import selectinload
 from werkzeug.security import generate_password_hash
 
 from app.auth import admin_required
@@ -36,6 +38,7 @@ from app.models.schedule import (
     STATUS_DRAFT,
     STATUS_PENDING,
 )
+from app.schedule_export import build_schedule_workbook
 from app.utils import today_pht, utcnow
 from app.services import (
     allocate_member_id,
@@ -350,6 +353,45 @@ def schedule():
 
     context = _build_schedule_context(year, month, selected)
     return render_template("admin/schedule.html", **context)
+
+
+@admin_bp.route("/schedule/export.xlsx")
+@admin_required
+def export_schedule():
+    """Download the visible calendar month as a print-ready Excel roster."""
+    today = today_pht()
+    try:
+        year = int(request.args.get("year", today.year))
+        month = int(request.args.get("month", today.month))
+        if not 1 <= month <= 12 or not 2000 <= year <= 2100:
+            raise ValueError
+    except (TypeError, ValueError):
+        year, month = today.year, today.month
+
+    first, last = _month_bounds(year, month)
+    events = db.session.scalars(
+        db.select(ScheduleEvent)
+        .options(
+            selectinload(ScheduleEvent.assignments).selectinload(
+                ScheduleAssignment.user
+            )
+        )
+        .where(db.func.date(ScheduleEvent.starts_at) >= first)
+        .where(db.func.date(ScheduleEvent.starts_at) <= last)
+        .order_by(ScheduleEvent.starts_at, ScheduleEvent.event_id)
+    ).unique().all()
+
+    workbook = build_schedule_workbook(events, year, month)
+    filename = f"lights-team-{MONTH_NAMES[month - 1].lower()}-{year}-schedule.xlsx"
+    return send_file(
+        workbook,
+        as_attachment=True,
+        download_name=filename,
+        mimetype=(
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        ),
+        max_age=0,
+    )
 
 
 @admin_bp.route("/schedule/day/<iso_day>")

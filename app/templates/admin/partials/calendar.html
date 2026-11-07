@@ -13,6 +13,13 @@
         </div>
         <div class="calendar-tools">
             <span class="calendar-view" aria-label="Current calendar view">Month view</span>
+            <a class="cal-export"
+               href="{{ url_for('admin.export_schedule', year=year, month=month) }}"
+               download
+               aria-label="Export {{ month_name }} {{ year }} lighting schedule as an Excel file">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0 4-4m-4 4-4-4M5 17v3h14v-3"></path></svg>
+                <span>Export Excel</span>
+            </a>
             <a class="cal-today" href="{{ url_for('admin.schedule') }}">Today</a>
         </div>
     </header>
