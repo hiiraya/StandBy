@@ -26,7 +26,7 @@ from wtforms.validators import (
     ValidationError,
 )
 
-from app.constants import LOCATIONS
+from app.constants import LOCATIONS, validate_permanent_member_id
 from app.models.incident import PRIORITIES, PRIORITY_MEDIUM
 from app.models.schedule import ROLES
 from app.utils import today_pht
@@ -38,7 +38,10 @@ INPUT_CLASS = "wtfinput"
 class LoginForm(FlaskForm):
     member_id = StringField(
         validators=[DataRequired()],
-        render_kw={"placeholder": "Member ID"},
+        render_kw={
+            "placeholder": "2025-1-00001",
+            "autocomplete": "username",
+        },
     )
 
     password = PasswordField(
@@ -53,7 +56,12 @@ class UserForm(FlaskForm):
     member_id = StringField(
         "Member ID",
         validators=[DataRequired(), Length(max=20)],
-        render_kw={"placeholder": "Member ID"},
+        render_kw={
+            "placeholder": "2025-1-00001",
+            "pattern": r"20[0-9]{2}-[12]-[0-9]{5}",
+            "title": "Use YYYY-T-NNNNN, for example 2025-1-00001.",
+            "autocomplete": "off",
+        },
     )
     firstname = StringField(
         "First name",
@@ -88,6 +96,18 @@ class UserForm(FlaskForm):
     )
     is_admin = BooleanField("Administrator account")
     submit = SubmitField("Add member")
+
+    def validate_member_id(self, field):
+        """Require the permanent ID and align its type with a new account."""
+        if not field.data:
+            return
+        try:
+            field.data = validate_permanent_member_id(
+                field.data,
+                is_admin=bool(self.is_admin.data),
+            )
+        except ValueError as exc:
+            raise ValidationError(str(exc)) from exc
 
 
 class ChecklistForm(FlaskForm):

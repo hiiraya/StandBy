@@ -39,6 +39,7 @@
                     <div class="field">
                         {{ form.member_id.label(class="field-label") }}
                         {{ form.member_id(class="wtfinput") }}
+                        <p class="field-hint">Permanent ID: batch year &middot; 1 member / 2 admin &middot; five-digit identifier. Example: 2025-1-00001.</p>
                         {% for error in form.member_id.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
                     </div>
                     <div class="field">

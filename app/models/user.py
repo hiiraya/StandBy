@@ -1,6 +1,8 @@
 from flask_login import UserMixin
+from sqlalchemy import event
+from sqlalchemy.orm import validates
 
-from app.constants import LOCATIONS
+from app.constants import LOCATIONS, validate_permanent_member_id
 from app.extensions import db, login_manager
 
 class User(UserMixin, db.Model):
@@ -22,6 +24,11 @@ class User(UserMixin, db.Model):
     # sent to the password page before they can use the rest of the site.
     must_change_password = db.Column(db.Boolean, nullable=False, default=False)
 
+    @validates("member_id")
+    def validate_member_id(self, _key, value):
+        """Keep every stored member ID in the permanent canonical format."""
+        return validate_permanent_member_id(value)
+
     @property
     def full_name(self):
         return f"{self.firstname} {self.lastname}".strip()
@@ -39,6 +46,16 @@ class User(UserMixin, db.Model):
     @property
     def role_label(self):
         return "Administrator" if self.is_admin else "Crew"
+
+
+@event.listens_for(User, "before_insert")
+def validate_new_user_member_id(_mapper, _connection, target):
+    """New accounts must use the role segment issued for their account type."""
+    target.member_id = validate_permanent_member_id(
+        target.member_id,
+        is_admin=bool(target.is_admin),
+    )
+
 
 @login_manager.user_loader
 def load_user(user_id):

@@ -58,7 +58,7 @@ flask --app run.py seed-demo
 
 The command refuses to run against a database that already has data unless you
 pass `--force`, which only tops up tables that are still empty. It creates the
-demo accounts listed below; sign in with `SB-001` / `standby123`.
+demo accounts listed below; sign in with `2025-2-00001` / `standby123`.
 
 ## Admin overview dashboard
 
@@ -512,20 +512,25 @@ flask --app run.py create-user            # member
 ```
 
 Each command prompts for member ID, first name, last name, email, and a password
-of at least 8 characters (typed twice, hidden). To skip the prompts — handy for
-scripts or a throwaway test pair — pass the values as flags:
+of at least 8 characters (typed twice, hidden). Member IDs are permanent and use
+`YYYY-T-NNNNN`: the batch year, `1` for a member or `2` for an administrator,
+and a five-digit identifier. For example, `2025-1-00001` is a member and
+`2025-2-00001` is an administrator. `00000` is reserved and cannot be issued.
+The type digit must match the access level selected for the new account. To skip
+the prompts — handy for scripts or a throwaway test pair — pass the values as
+flags:
 
 ```powershell
 flask --app run.py create-user --admin `
-  --member-id SB-ADMIN --first-name Joshua --last-name Cruz `
+  --member-id 2025-2-00001 --first-name Joshua --last-name Cruz `
   --email joshua@example.com --password admin12345
 
 flask --app run.py create-user `
-  --member-id SB-MEMBER --first-name Test --last-name Member `
+  --member-id 2025-1-00001 --first-name Test --last-name Member `
   --email member@example.com --password member12345
 ```
 
-Duplicate member IDs or emails are rejected, as are passwords under 8 characters.
+Invalid or role-mismatched permanent IDs, duplicate member IDs or emails, and passwords under 8 characters are rejected.
 Accounts created this way are flagged like the admin page's: the member is asked
 to choose their own password on first sign-in, and the password prompt offers
 `member12345` as its default. Pass `--no-force-change` to keep the password

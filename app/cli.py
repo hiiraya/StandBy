@@ -38,25 +38,29 @@ from app.models.schedule import (
     STATUS_DRAFT,
     STATUS_PENDING,
 )
-from app.constants import DEFAULT_MEMBER_PASSWORD, LOCATIONS
+from app.constants import (
+    DEFAULT_MEMBER_PASSWORD,
+    LOCATIONS,
+    validate_permanent_member_id,
+)
 from app.utils import to_pht, utcnow
 
 DEMO_PASSWORD = "standby123"
 
 # (member_id, firstname, lastname, is_admin, birthday, contact number)
 DEMO_USERS = [
-    ("SB-001", "Maria", "Santos", True, date(1990, 5, 14), "+63 917 555 0101"),
-    ("SB-002", "Noel", "Reyes", False, date(1994, 9, 2), "+63 917 555 0102"),
-    ("SB-003", "Carlo", "Dizon", False, date(1991, 1, 26), "+63 917 555 0103"),
-    ("SB-004", "Joy", "Villanueva", False, date(1996, 7, 8), "+63 917 555 0104"),
-    ("SB-005", "Tim", "Bautista", False, date(1989, 11, 19), "+63 917 555 0105"),
-    ("SB-006", "Aia", "Mendoza", False, date(1995, 3, 11), "+63 917 555 0106"),
-    ("SB-007", "Renz", "Cruz", False, date(1992, 12, 4), "+63 917 555 0107"),
-    ("SB-008", "Kim", "Navarro", False, date(1997, 6, 23), "+63 917 555 0108"),
-    ("SB-009", "Paolo", "Garcia", False, date(1988, 8, 30), "+63 917 555 0109"),
-    ("SB-010", "Bea", "Lim", False, date(1993, 4, 17), "+63 917 555 0110"),
-    ("SB-011", "Ferdie", "Ocampo", False, date(1990, 10, 9), "+63 917 555 0111"),
-    ("SB-012", "Liza", "Ramos", False, date(1998, 2, 28), "+63 917 555 0112"),
+    ("2025-2-00001", "Maria", "Santos", True, date(1990, 5, 14), "+63 917 555 0101"),
+    ("2025-1-00001", "Noel", "Reyes", False, date(1994, 9, 2), "+63 917 555 0102"),
+    ("2025-1-00002", "Carlo", "Dizon", False, date(1991, 1, 26), "+63 917 555 0103"),
+    ("2025-1-00003", "Joy", "Villanueva", False, date(1996, 7, 8), "+63 917 555 0104"),
+    ("2025-1-00004", "Tim", "Bautista", False, date(1989, 11, 19), "+63 917 555 0105"),
+    ("2025-1-00005", "Aia", "Mendoza", False, date(1995, 3, 11), "+63 917 555 0106"),
+    ("2025-1-00006", "Renz", "Cruz", False, date(1992, 12, 4), "+63 917 555 0107"),
+    ("2025-1-00007", "Kim", "Navarro", False, date(1997, 6, 23), "+63 917 555 0108"),
+    ("2025-1-00008", "Paolo", "Garcia", False, date(1988, 8, 30), "+63 917 555 0109"),
+    ("2025-1-00009", "Bea", "Lim", False, date(1993, 4, 17), "+63 917 555 0110"),
+    ("2025-1-00010", "Ferdie", "Ocampo", False, date(1990, 10, 9), "+63 917 555 0111"),
+    ("2025-1-00011", "Liza", "Ramos", False, date(1998, 2, 28), "+63 917 555 0112"),
 ]
 
 DEMO_CHECKLIST = [
@@ -104,29 +108,29 @@ DEMO_EQUIPMENT = [
 # Two Sunday runs intentionally share a date so both the admin and member
 # calendars demonstrate that Main/Mid rosters are independent service slots.
 DEMO_EVENTS = [
-    (2, 8, "Sunday Service", "Main slot", "COG Dasma", "SB-002", "SB-003", "SB-004", True),
-    (2, 10, "Sunday Service", "Mid slot", "COG Dasma", "SB-006", "SB-007", "SB-008", True),
-    (4, 9, "Sunday Service", "Main slot", "COG Silang", "SB-006", "SB-007", "SB-008", True),
-    (7, 14, "Midweek Rehearsal", "Main slot", "COG Dasma", "SB-008", "SB-009", None, True),
-    (9, 8, "Sunday Service", "Main slot", "COG Dasma", "SB-003", "SB-004", "SB-005", False),
-    (9, 10, "Sunday Service", "Mid slot", "COG Dasma", "SB-010", "SB-011", "SB-012", False),
-    (11, 9, "Sunday Service", "Main slot", "COG Silang", "SB-007", "SB-006", None, False),
-    (-7, 8, "Sunday Service", "Main slot", "COG Dasma", "SB-010", "SB-011", "SB-012", True),
+    (2, 8, "Sunday Service", "Main slot", "COG Dasma", "2025-1-00001", "2025-1-00002", "2025-1-00003", True),
+    (2, 10, "Sunday Service", "Mid slot", "COG Dasma", "2025-1-00005", "2025-1-00006", "2025-1-00007", True),
+    (4, 9, "Sunday Service", "Main slot", "COG Silang", "2025-1-00005", "2025-1-00006", "2025-1-00007", True),
+    (7, 14, "Midweek Rehearsal", "Main slot", "COG Dasma", "2025-1-00007", "2025-1-00008", None, True),
+    (9, 8, "Sunday Service", "Main slot", "COG Dasma", "2025-1-00002", "2025-1-00003", "2025-1-00004", False),
+    (9, 10, "Sunday Service", "Mid slot", "COG Dasma", "2025-1-00009", "2025-1-00010", "2025-1-00011", False),
+    (11, 9, "Sunday Service", "Main slot", "COG Silang", "2025-1-00006", "2025-1-00005", None, False),
+    (-7, 8, "Sunday Service", "Main slot", "COG Dasma", "2025-1-00009", "2025-1-00010", "2025-1-00011", True),
 ]
 
 # (priority, title, location, description, reporter)
 DEMO_INCIDENTS = [
     (PRIORITY_CRITICAL, "Main dimmer rack tripped", "COG Dasma",
      "Par cans on channel 12-16 went dark mid-worship. Rack reset brought them back "
-     "but channel 14 keeps dropping.", "SB-002"),
+     "but channel 14 keeps dropping.", "2025-1-00001"),
     (PRIORITY_HIGH, "Only one working gooseneck", "COG Silang",
      "The second pulpit light is dead. We borrowed one from storage but it is not "
-     "mounted properly.", "SB-006"),
+     "mounted properly.", "2025-1-00005"),
     (PRIORITY_MEDIUM, "XLR cable intermittent", "COG Dasma",
      "Channel 3 on the snake cuts out when the cable is moved near the stage lip.",
-     "SB-003"),
+     "2025-1-00002"),
     (PRIORITY_LOW, "Spare gel sheets running low", "COG Dasma",
-     "Down to two sheets of CTB. Still enough for this month.", "SB-004"),
+     "Down to two sheets of CTB. Still enough for this month.", "2025-1-00003"),
 ]
 
 
@@ -177,7 +181,7 @@ def _create_attendance(users, now):
 
 def _create_checklist(users, now):
     """Twenty-four items, eighteen already signed off."""
-    admin = users["SB-001"]
+    admin = users["2025-2-00001"]
     for index, label in enumerate(DEMO_CHECKLIST):
         done = index < 18
         db.session.add(
@@ -208,7 +212,7 @@ def _create_events(users, now):
             starts_at=start,
             venue=venue,
             notes="",
-            created_by_id=users["SB-001"].id,
+            created_by_id=users["2025-2-00001"].id,
             created_at=now,
         )
         db.session.add(event)
@@ -280,12 +284,12 @@ def _create_incidents(users, now):
 
 def _create_activity(users, now):
     """A short history for the overview's admin-activity panel."""
-    admin = users["SB-001"]
+    admin = users["2025-2-00001"]
     entries = (
         (14, "published", "Sunday First Service (3 crew asked to confirm)", "/admin/schedule"),
         (52, "swapped", "Light Assist on Sunday Service (COG Silang): Noel Reyes → Joy Villanueva", "/admin/schedule"),
         (140, "resolved", 'Incident "Only one working gooseneck" (High, COG Silang)', "/admin/incidents"),
-        (320, "added a member", "Mark Aquino (SB-010) · COG Trece", "/members"),
+        (320, "added a member", "Mark Aquino (2025-1-00009) · COG Trece", "/members"),
         (1500, "removed", "Midweek Rehearsal on the 12th", "/admin/schedule"),
     )
     for minutes, action, detail, link in entries:
@@ -364,6 +368,10 @@ def _create_account(
 
     if not all((member_id, firstname, lastname, email)):
         raise click.ClickException("Member ID, names, and email are all required.")
+    try:
+        member_id = validate_permanent_member_id(member_id, is_admin=is_admin)
+    except ValueError as exc:
+        raise click.ClickException(str(exc)) from exc
     if len(password) < 8:
         raise click.ClickException("Password must be at least 8 characters.")
 
@@ -395,7 +403,10 @@ def _create_account(
 
 
 @click.command("create-user")
-@click.option("--member-id", help="Unique member ID, e.g. SB-001.")
+@click.option(
+    "--member-id",
+    help="Permanent ID YYYY-T-NNNNN, e.g. 2025-1-00001; use 2 for admins.",
+)
 @click.option("--first-name", help="First name.")
 @click.option("--last-name", help="Last name.")
 @click.option("--email", help="Email address.")
@@ -418,13 +429,13 @@ def create_user_command(
     Prompts for anything you leave out, so it works interactively or scripted:
 
         flask --app run.py create-user --admin
-        flask --app run.py create-user --member-id SB-002 --first-name Noel \
+        flask --app run.py create-user --member-id 2025-1-00001 --first-name Noel \
             --last-name Reyes --email noel@example.com
 
     Sign in with the member ID and the password you set; the member is then
     asked to choose their own password, unless you pass --no-force-change.
     """
-    member_id = member_id or click.prompt("Member ID")
+    member_id = member_id or click.prompt("Member ID (YYYY-T-NNNNN)")
     first_name = first_name or click.prompt("First name")
     last_name = last_name or click.prompt("Last name")
     email = email or click.prompt("Email")
@@ -446,7 +457,7 @@ def create_user_command(
 @with_appcontext
 def create_admin_command():
     """Create an administrator account (shortcut for create-user --admin)."""
-    member_id = click.prompt("Member ID")
+    member_id = click.prompt("Member ID (YYYY-2-NNNNN)")
     first_name = click.prompt("First name")
     last_name = click.prompt("Last name")
     email = click.prompt("Email")
