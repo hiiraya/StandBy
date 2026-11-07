@@ -6538,3 +6538,28 @@ html.stage-gallery-ready .stage-scene-picker {
         transform: none;
     }
 }
+
+/* Overview digest cards use a top signal band, keeping their colour hierarchy
+   clear without the vertical side rails. */
+.overview-columns > .overview-section.panel {
+    --overview-accent: var(--primary);
+    border-top: 3px solid var(--overview-accent);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.2);
+}
+
+.overview-columns > .overview-section.panel:nth-child(1) {
+    --overview-accent: var(--secondary);
+}
+
+.overview-columns > .overview-section.panel:nth-child(2) {
+    --overview-accent: var(--tertiary);
+}
+
+.overview-columns > .overview-section.panel:nth-child(3) {
+    --overview-accent: var(--primary);
+}
+
+.overview-columns > .overview-section.panel .panel-title::before {
+    background: var(--overview-accent);
+    box-shadow: 0 0 12px var(--overview-accent);
+}
