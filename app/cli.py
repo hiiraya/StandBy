@@ -1,5 +1,7 @@
+import re
 import shutil
-from datetime import date, timedelta
+from calendar import monthrange
+from datetime import date, datetime, time, timedelta
 from pathlib import Path
 
 import click
@@ -46,9 +48,30 @@ from app.constants import (
     MIN_GRADUATION_YEAR,
 )
 from app.services import allocate_member_id
-from app.utils import to_pht, utcnow
+from app.utils import today_pht, utcnow
 
 DEMO_PASSWORD = "standby123"
+
+
+class CalendarMonth(click.ParamType):
+    """Click type for a calendar month entered as ``YYYY-MM``."""
+
+    name = "YYYY-MM"
+
+    def convert(self, value, param, ctx):
+        if isinstance(value, date):
+            return value.replace(day=1)
+        raw_value = (value or "").strip()
+        if not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", raw_value):
+            self.fail("Use a month in YYYY-MM format, for example 2026-11.", param, ctx)
+        parsed = datetime.strptime(raw_value, "%Y-%m").date()
+        if not 2000 <= parsed.year <= 2100:
+            self.fail("Choose a calendar year from 2000 to 2100.", param, ctx)
+        return parsed.replace(day=1)
+
+
+CALENDAR_MONTH = CalendarMonth()
+
 
 # (member_id, firstname, lastname, is_admin, birthday, contact number)
 # All 2025 demo accounts share the same annual suffix sequence across roles.
@@ -108,18 +131,16 @@ DEMO_EQUIPMENT = [
     ("Fog Machine", 1, Equipment.MAINTENANCE),
 ]
 
-# (offset, hour, title, service slot, venue, LD, assist, observer, published)
-# Two Sunday runs intentionally share a date so both the admin and member
-# calendars demonstrate that Main/Mid rosters are independent service slots.
-DEMO_EVENTS = [
-    (2, 8, "Sunday Service", "Main slot", "COG Dasma", "2025-1-00002", "2025-1-00003", "2025-1-00004", True),
-    (2, 10, "Sunday Service", "Mid slot", "COG Dasma", "2025-1-00006", "2025-1-00007", "2025-1-00008", True),
-    (4, 9, "Sunday Service", "Main slot", "COG Silang", "2025-1-00006", "2025-1-00007", "2025-1-00008", True),
-    (7, 14, "Midweek Rehearsal", "Main slot", "COG Dasma", "2025-1-00008", "2025-1-00009", None, True),
-    (9, 8, "Sunday Service", "Main slot", "COG Dasma", "2025-1-00003", "2025-1-00004", "2025-1-00005", False),
-    (9, 10, "Sunday Service", "Mid slot", "COG Dasma", "2025-1-00010", "2025-1-00011", "2025-1-00012", False),
-    (11, 9, "Sunday Service", "Main slot", "COG Silang", "2025-1-00007", "2025-1-00006", None, False),
-    (-7, 8, "Sunday Service", "Main slot", "COG Dasma", "2025-1-00010", "2025-1-00011", "2025-1-00012", True),
+# (hour, title, service slot, venue, LD, assist, observer)
+# These runs are repeated on every Sunday in the month chosen for demo data.
+# Dasma deliberately has Main/Mid runs; the other satellites give the calendar
+# and Excel export a realistic four-location schedule board to work with.
+DEMO_SUNDAY_RUNS = [
+    (8, "Sunday Service", "Main slot", "COG Dasma", "2025-1-00002", "2025-1-00003", "2025-1-00004"),
+    (10, "Sunday Service", "Mid slot", "COG Dasma", "2025-1-00006", "2025-1-00007", "2025-1-00008"),
+    (8, "Sunday Service", "Main slot", "COG Silang", "2025-1-00009", "2025-1-00010", "2025-1-00011"),
+    (9, "Sunday Service", "Main slot", "COG Trece", "2025-1-00005", "2025-1-00006", "2025-1-00007"),
+    (10, "Sunday Service", "Sunday slot", "COG Jabez", "2025-1-00008", "2025-1-00009", "2025-1-00012"),
 ]
 
 # (priority, title, location, description, reporter)
@@ -140,6 +161,20 @@ DEMO_INCIDENTS = [
 
 def _count(pk_column):
     return db.session.scalar(db.select(db.func.count(pk_column))) or 0
+
+
+def _schedule_events_in_month(schedule_month):
+    """Count existing slots so debug data never duplicates a chosen month."""
+    if schedule_month.month == 12:
+        next_month = date(schedule_month.year + 1, 1, 1)
+    else:
+        next_month = date(schedule_month.year, schedule_month.month + 1, 1)
+    return db.session.scalar(
+        db.select(db.func.count(ScheduleEvent.event_id)).where(
+            ScheduleEvent.starts_at >= datetime.combine(schedule_month, time.min),
+            ScheduleEvent.starts_at < datetime.combine(next_month, time.min),
+        )
+    ) or 0
 
 
 def _create_users():
@@ -203,64 +238,70 @@ def _create_equipment():
         db.session.add(Equipment(name=name, quantity=quantity, status=status))
 
 
-def _create_events(users, now):
-    # Event days are local wall-clock times, so anchor them on PHT "today".
-    local_now = to_pht(now).replace(tzinfo=None)
-    for days, hour, title, slot_name, venue, ld, assist, observer, published in DEMO_EVENTS:
-        start = (local_now + timedelta(days=days)).replace(
-            hour=hour, minute=0, second=0, microsecond=0
-        )
-        event = ScheduleEvent(
-            title=title,
-            slot_name=slot_name,
-            starts_at=start,
-            venue=venue,
-            notes="",
-            created_by_id=users["2025-2-00001"].id,
-            created_at=now,
-        )
-        db.session.add(event)
-        db.session.flush()
+def _sundays_in_month(schedule_month):
+    """Return every Sunday in a requested demo calendar month."""
+    _, days_in_month = monthrange(schedule_month.year, schedule_month.month)
+    return [
+        date(schedule_month.year, schedule_month.month, day)
+        for day in range(1, days_in_month + 1)
+        if date(schedule_month.year, schedule_month.month, day).weekday() == 6
+    ]
 
-        rows = [
-            (ROLE_LD, users[ld]),
-            (ROLE_ASSIST, users[assist]),
-        ]
-        if observer:
-            rows.append((ROLE_OBSERVER, users[observer]))
 
-        # Draft days stay invisible to members until published.
-        if published:
-            event.published_at = now - timedelta(days=1)
+def _create_events(users, now, schedule_month):
+    """Seed a full lighting calendar into the administrator's chosen month."""
+    sundays = _sundays_in_month(schedule_month)
+    # Keep a useful mix of published and draft cards regardless of the month
+    # chosen for debugging: the last two Sundays remain work-in-progress.
+    published_weeks = max(1, len(sundays) - 2)
+    created = 0
 
-        status = STATUS_PENDING if published else STATUS_DRAFT
-        assignments = []
-        for role, member in rows:
-            assignment = ScheduleAssignment(
-                event_id=event.event_id,
-                user_id=member.id,
-                role=role,
-                status=status,
+    for week_index, service_day in enumerate(sundays):
+        published = week_index < published_weeks
+        for run_index, run in enumerate(DEMO_SUNDAY_RUNS):
+            hour, title, slot_name, venue, ld, assist, observer = run
+            start = datetime.combine(service_day, time(hour=hour))
+            event = ScheduleEvent(
+                title=title,
+                slot_name=slot_name,
+                starts_at=start,
+                venue=venue,
+                notes="",
+                created_by_id=users["2025-2-00001"].id,
+                created_at=now,
             )
-            assignments.append(assignment)
-            db.session.add(assignment)
+            db.session.add(event)
+            db.session.flush()
 
-        # A spread of answers so the demo shows every state.
-        if published:
-            if days < 0:
+            if published:
+                event.published_at = now - timedelta(days=1)
+
+            status = STATUS_PENDING if published else STATUS_DRAFT
+            assignments = []
+            for role, member_id in (
+                (ROLE_LD, ld),
+                (ROLE_ASSIST, assist),
+                (ROLE_OBSERVER, observer),
+            ):
+                assignment = ScheduleAssignment(
+                    event_id=event.event_id,
+                    user_id=users[member_id].id,
+                    role=role,
+                    status=status,
+                )
+                assignments.append(assignment)
+                db.session.add(assignment)
+
+            # Keep a small spread of answers for the My Schedule debug view.
+            if published and run_index == 0:
                 assignments[0].status = STATUS_CONFIRMED
                 assignments[1].status = STATUS_DECLINED
                 assignments[1].reason = "Was out of town; admin swapped me out."
                 assignments[0].responded_at = now - timedelta(days=8)
                 assignments[1].responded_at = now - timedelta(days=8)
-            elif days == 2:
+            elif published and run_index == 1:
                 assignments[0].status = STATUS_CONFIRMED
                 assignments[0].responded_at = now - timedelta(hours=6)
-            elif days == 4:
-                if len(assignments) > 1:
-                    assignments[1].status = STATUS_DECLINED
-                    assignments[1].reason = "Family commitment in the morning."
-                    assignments[1].responded_at = now - timedelta(hours=2)
 
             for assignment in assignments:
                 if assignment.status == STATUS_PENDING:
@@ -270,6 +311,9 @@ def _create_events(users, now):
                         f"{start:%b %d, %Y}. Please confirm.",
                         f"/my-schedule?date={start.date().isoformat()}",
                     )
+            created += 1
+
+    return created
 
 
 def _create_incidents(users, now):
@@ -312,10 +356,16 @@ def _create_activity(users, now):
 @click.option(
     "--force",
     is_flag=True,
-    help="Add any missing demo rows even if the database already has data.",
+    help="Add missing demo rows even if the database already has data.",
+)
+@click.option(
+    "--schedule-month",
+    type=CALENDAR_MONTH,
+    metavar="YYYY-MM",
+    help="Calendar month for demo service slots; omit to choose it interactively.",
 )
 @with_appcontext
-def seed_demo_command(force):
+def seed_demo_command(force, schedule_month):
     """Fill the database with sample crew, attendance, checklist, gear, schedule, and incidents."""
     has_users = _count(User.id)
     has_equipment = _count(Equipment.equipment_id)
@@ -324,6 +374,15 @@ def seed_demo_command(force):
         raise click.ClickException(
             "This database already has data. Re-run with --force to top up "
             "the missing demo tables, or use a fresh database."
+        )
+
+    if schedule_month is None:
+        default_month = today_pht().replace(day=1)
+        schedule_month = click.prompt(
+            "Calendar month for demo schedules (YYYY-MM)",
+            default=default_month.strftime("%Y-%m"),
+            show_default=True,
+            type=CALENDAR_MONTH,
         )
 
     now = utcnow()
@@ -338,8 +397,10 @@ def seed_demo_command(force):
     if _count(Equipment.equipment_id) == 0:
         _create_equipment()
 
-    if _count(ScheduleEvent.event_id) == 0:
-        _create_events(users, now)
+    schedule_count = _schedule_events_in_month(schedule_month)
+    created_schedule_count = 0
+    if schedule_count == 0:
+        created_schedule_count = _create_events(users, now, schedule_month)
 
     if _count(IncidentReport.report_id) == 0:
         _create_incidents(users, now)
@@ -349,6 +410,19 @@ def seed_demo_command(force):
 
     db.session.commit()
 
+    schedule_label = schedule_month.strftime("%B %Y")
+    if created_schedule_count:
+        click.echo(
+            f"Added {created_schedule_count} demo service slot(s) to {schedule_label}."
+        )
+    else:
+        click.echo(
+            f"Kept the existing {schedule_count} service slot(s) in {schedule_label}."
+        )
+    click.echo(
+        f"Open /admin/schedule?year={schedule_month.year}&month={schedule_month.month} "
+        "to review the calendar."
+    )
     click.echo(f"Demo data ready. Sign in with {DEMO_USERS[0][0]} / {DEMO_PASSWORD}")
 
 

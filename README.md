@@ -50,26 +50,37 @@ Mid, and other service rosters. Run `db upgrade` after pulling to get them.
 ## Demo data
 
 To fill a fresh database with sample crew accounts, crew check-in data, checklist
-items, equipment, and schedule cues (useful for working on the dashboard), run:
+items, equipment, and calendar schedules (useful for working on the dashboard),
+run:
 
 ```powershell
 flask --app run.py seed-demo
 ```
 
+The command asks which calendar month should receive the debug schedule; enter
+`YYYY-MM` (for example, `2026-11`). It adds a complete Sunday lighting board to
+that month across Dasma, Silang, Trece, and Jabez, including a mix of saved draft
+and published slots. For scripting, pass the month directly:
+
+```powershell
+flask --app run.py seed-demo --schedule-month 2026-11
+```
+
 The command refuses to run against a database that already has data unless you
-pass `--force`, which only tops up tables that are still empty. It creates the
-demo accounts listed below; sign in with `2025-2-00001` / `standby123`.
+pass `--force`, which only tops up missing demo rows. With `--force`, it never
+duplicates service slots in the chosen month; select another month to add another
+calendar board. It creates the demo accounts listed below; sign in with
+`2025-2-00001` / `standby123`.
 
 ## Admin overview dashboard
 
 The administrator overview opens with a full-width **Operations command center** that greets
 the signed-in member by full name over the worship photo at
-`app/static/images/bgorng.jpeg`, preserves the Genesis 1:3 verse, surfaces the
-live crew/checklist pulse, and keeps the Genesis 1:3 verse in the same
-worship-photo treatment members see. The verse text and reference live in the
-`VERSE` dictionary at the top of `app/routes/main.py`; swap the photo by
-replacing that file (or point `--welcome-photo` in `overview.html` somewhere
-else).
+`app/static/images/bgorng.jpeg`, preserves the Genesis 1:3 verse, and surfaces
+the live crew/checklist pulse in the same worship-photo treatment members see.
+The verse text and reference live in the `VERSE` dictionary at the top of
+`app/routes/main.py`; swap the photo by replacing that file (or point
+`--welcome-photo` in `overview.html` somewhere else).
 
 Below that, every card is read from the database on each request, and each card
 links to the page behind it:
