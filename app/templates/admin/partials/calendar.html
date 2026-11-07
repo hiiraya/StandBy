@@ -1,8 +1,8 @@
 {# Month calendar. Swapped in place by schedule.js — keep it self-contained. #}
-<section class="calendar calendar--roster panel" data-calendar data-year="{{ year }}" data-month="{{ month }}">
+<section class="calendar calendar--roster calendar--admin calendar--mobile-map panel" data-calendar data-year="{{ year }}" data-month="{{ month }}">
     <header class="calendar-bar calendar-bar--roster">
         <div class="calendar-heading">
-            <p class="calendar-kicker">Lighting roster</p>
+            <p class="calendar-kicker">Roster command map</p>
             <div class="calendar-heading-row">
                 <a class="cal-nav" href="{{ url_for('admin.schedule', year=prev_month[0], month=prev_month[1]) }}"
                    aria-label="Previous month">&larr;</a>
@@ -17,6 +17,13 @@
         </div>
     </header>
 
+    <p class="calendar-mobile-hint calendar-mobile-hint--admin">
+        <span>Tap a date to build or review its service runs below.</span>
+        <span class="calendar-mobile-key" aria-label="Cyan marks published runs. Amber marks draft work.">
+            <span><i class="calendar-mobile-key__dot calendar-mobile-key__dot--live" aria-hidden="true"></i>Live</span>
+            <span><i class="calendar-mobile-key__dot calendar-mobile-key__dot--draft" aria-hidden="true"></i>Draft</span>
+        </span>
+    </p>
     <div class="calendar-frame" aria-label="{{ month_name }} {{ year }} lighting roster calendar">
         <div class="calendar-inner">
             <div class="calendar-grid calendar-grid--head">
@@ -47,8 +54,13 @@
                                   {{ 'cal-cell--draft' if draft_slots }}"
                            href="{{ url_for('admin.schedule', year=year, month=month, date=cell_date) }}"
                            data-cal-day="{{ cell_date }}"
-                           aria-label="Open {{ cell_date }} schedule{% if day_events %}, {{ day_events | length }} service slot{{ '' if day_events | length == 1 else 's' }}{% endif %}">
+                           aria-label="Open {{ cell_date }} schedule{% if day_events %}, {{ day_events | length }} service slot{{ '' if day_events | length == 1 else 's' }}{% if draft_slots %}, {{ draft_slots | length }} draft slot{{ '' if draft_slots | length == 1 else 's' }}{% else %}, published{% endif %}{% endif %}">
                             <span class="cal-day">{{ day }}</span>
+                            {% if day_events %}
+                            <span class="admin-calendar-signal {{ 'admin-calendar-signal--draft' if draft_slots else 'admin-calendar-signal--published' }}" aria-hidden="true">
+                                <i></i><span>{{ day_events | length }}</span>
+                            </span>
+                            {% endif %}
                             {% for event in day_events %}
                             <span class="cal-slot {{ 'cal-slot--draft' if not event.is_published else 'cal-slot--published' }} {{ 'cal-slot--tone-' ~ (loop.index0 % 3) if event.is_published else '' }}">
                                 <span class="cal-slot-head">
