@@ -74,20 +74,20 @@ CALENDAR_MONTH = CalendarMonth()
 
 
 # (member_id, firstname, lastname, is_admin, birthday, contact number)
-# All 2025 demo accounts share the same annual suffix sequence across roles.
+# IDs use the assigned satellite code and its own yearly four-digit sequence.
 DEMO_USERS = [
-    ("2025-2-00001", "Maria", "Santos", True, date(1990, 5, 14), "+63 917 555 0101"),
-    ("2025-1-00002", "Noel", "Reyes", False, date(1994, 9, 2), "+63 917 555 0102"),
-    ("2025-1-00003", "Carlo", "Dizon", False, date(1991, 1, 26), "+63 917 555 0103"),
-    ("2025-1-00004", "Joy", "Villanueva", False, date(1996, 7, 8), "+63 917 555 0104"),
-    ("2025-1-00005", "Tim", "Bautista", False, date(1989, 11, 19), "+63 917 555 0105"),
-    ("2025-1-00006", "Aia", "Mendoza", False, date(1995, 3, 11), "+63 917 555 0106"),
-    ("2025-1-00007", "Renz", "Cruz", False, date(1992, 12, 4), "+63 917 555 0107"),
-    ("2025-1-00008", "Kim", "Navarro", False, date(1997, 6, 23), "+63 917 555 0108"),
-    ("2025-1-00009", "Paolo", "Garcia", False, date(1988, 8, 30), "+63 917 555 0109"),
-    ("2025-1-00010", "Bea", "Lim", False, date(1993, 4, 17), "+63 917 555 0110"),
-    ("2025-1-00011", "Ferdie", "Ocampo", False, date(1990, 10, 9), "+63 917 555 0111"),
-    ("2025-1-00012", "Liza", "Ramos", False, date(1998, 2, 28), "+63 917 555 0112"),
+    ("2025-1-0001", "Maria", "Santos", True, date(1990, 5, 14), "+63 917 555 0101"),
+    ("2025-2-0001", "Noel", "Reyes", False, date(1994, 9, 2), "+63 917 555 0102"),
+    ("2025-3-0001", "Carlo", "Dizon", False, date(1991, 1, 26), "+63 917 555 0103"),
+    ("2025-4-0001", "Joy", "Villanueva", False, date(1996, 7, 8), "+63 917 555 0104"),
+    ("2025-1-0002", "Tim", "Bautista", False, date(1989, 11, 19), "+63 917 555 0105"),
+    ("2025-2-0002", "Aia", "Mendoza", False, date(1995, 3, 11), "+63 917 555 0106"),
+    ("2025-3-0002", "Renz", "Cruz", False, date(1992, 12, 4), "+63 917 555 0107"),
+    ("2025-4-0002", "Kim", "Navarro", False, date(1997, 6, 23), "+63 917 555 0108"),
+    ("2025-1-0003", "Paolo", "Garcia", False, date(1988, 8, 30), "+63 917 555 0109"),
+    ("2025-2-0003", "Bea", "Lim", False, date(1993, 4, 17), "+63 917 555 0110"),
+    ("2025-3-0003", "Ferdie", "Ocampo", False, date(1990, 10, 9), "+63 917 555 0111"),
+    ("2025-4-0003", "Liza", "Ramos", False, date(1998, 2, 28), "+63 917 555 0112"),
 ]
 
 DEMO_CHECKLIST = [
@@ -136,26 +136,26 @@ DEMO_EQUIPMENT = [
 # Dasma deliberately has Main/Mid runs; the other satellites give the calendar
 # and Excel export a realistic four-location schedule board to work with.
 DEMO_SUNDAY_RUNS = [
-    (8, "Sunday Service", "Main slot", "COG Dasma", "2025-1-00002", "2025-1-00003", "2025-1-00004"),
-    (10, "Sunday Service", "Mid slot", "COG Dasma", "2025-1-00006", "2025-1-00007", "2025-1-00008"),
-    (8, "Sunday Service", "Main slot", "COG Silang", "2025-1-00009", "2025-1-00010", "2025-1-00011"),
-    (9, "Sunday Service", "Main slot", "COG Trece", "2025-1-00005", "2025-1-00006", "2025-1-00007"),
-    (10, "Sunday Service", "Sunday slot", "COG Jabez", "2025-1-00008", "2025-1-00009", "2025-1-00012"),
+    (8, "Sunday Service", "Main slot", "COG Dasma", "2025-2-0001", "2025-3-0001", "2025-4-0001"),
+    (10, "Sunday Service", "Mid slot", "COG Dasma", "2025-2-0002", "2025-3-0002", "2025-4-0002"),
+    (8, "Sunday Service", "Main slot", "COG Silang", "2025-1-0003", "2025-2-0003", "2025-3-0003"),
+    (9, "Sunday Service", "Main slot", "COG Trece", "2025-1-0002", "2025-2-0002", "2025-3-0002"),
+    (10, "Sunday Service", "Sunday slot", "COG Jabez", "2025-4-0002", "2025-1-0003", "2025-4-0003"),
 ]
 
 # (priority, title, location, description, reporter)
 DEMO_INCIDENTS = [
     (PRIORITY_CRITICAL, "Main dimmer rack tripped", "COG Dasma",
      "Par cans on channel 12-16 went dark mid-worship. Rack reset brought them back "
-     "but channel 14 keeps dropping.", "2025-1-00002"),
+     "but channel 14 keeps dropping.", "2025-2-0001"),
     (PRIORITY_HIGH, "Only one working gooseneck", "COG Silang",
      "The second pulpit light is dead. We borrowed one from storage but it is not "
-     "mounted properly.", "2025-1-00006"),
+     "mounted properly.", "2025-2-0002"),
     (PRIORITY_MEDIUM, "XLR cable intermittent", "COG Dasma",
      "Channel 3 on the snake cuts out when the cable is moved near the stage lip.",
-     "2025-1-00003"),
+     "2025-3-0001"),
     (PRIORITY_LOW, "Spare gel sheets running low", "COG Dasma",
-     "Down to two sheets of CTB. Still enough for this month.", "2025-1-00004"),
+     "Down to two sheets of CTB. Still enough for this month.", "2025-4-0001"),
 ]
 
 
@@ -220,7 +220,7 @@ def _create_attendance(users, now):
 
 def _create_checklist(users, now):
     """Twenty-four items, eighteen already signed off."""
-    admin = users["2025-2-00001"]
+    admin = users["2025-1-0001"]
     for index, label in enumerate(DEMO_CHECKLIST):
         done = index < 18
         db.session.add(
@@ -267,7 +267,7 @@ def _create_events(users, now, schedule_month):
                 starts_at=start,
                 venue=venue,
                 notes="",
-                created_by_id=users["2025-2-00001"].id,
+                created_by_id=users["2025-1-0001"].id,
                 created_at=now,
             )
             db.session.add(event)
@@ -332,12 +332,12 @@ def _create_incidents(users, now):
 
 def _create_activity(users, now):
     """A short history for the overview's admin-activity panel."""
-    admin = users["2025-2-00001"]
+    admin = users["2025-1-0001"]
     entries = (
         (14, "published", "Sunday First Service (3 crew asked to confirm)", "/admin/schedule"),
         (52, "swapped", "Light Assist on Sunday Service (COG Silang): Noel Reyes → Joy Villanueva", "/admin/schedule"),
         (140, "resolved", 'Incident "Only one working gooseneck" (High, COG Silang)', "/admin/incidents"),
-        (320, "added a member", "Mark Aquino (2025-1-00010) · COG Trece", "/members"),
+        (320, "added a member", "Mark Aquino (2025-4-0004) · COG Trece", "/members"),
         (1500, "removed", "Midweek Rehearsal on the 12th", "/admin/schedule"),
     )
     for minutes, action, detail, link in entries:
@@ -462,15 +462,17 @@ def _account_password(password):
 
 
 def _create_account(
-    graduation_year, firstname, lastname, email, password, is_admin, must_change=True
+    graduation_year, firstname, lastname, email, password, location, is_admin,
+    must_change=True,
 ):
     """Insert one account, raising ClickException on bad or duplicate input."""
     firstname = firstname.strip()
     lastname = lastname.strip()
     email = email.strip().lower()
+    location = location.strip()
 
-    if not all((firstname, lastname, email)):
-        raise click.ClickException("Names and email are all required.")
+    if not all((firstname, lastname, email, location)):
+        raise click.ClickException("Names, email, and satellite are all required.")
     if len(password) < 8:
         raise click.ClickException("Password must be at least 8 characters.")
 
@@ -479,7 +481,7 @@ def _create_account(
         raise click.ClickException(f"'{email}' is already in use by another account.")
 
     try:
-        member_id = allocate_member_id(graduation_year, is_admin)
+        member_id = allocate_member_id(graduation_year, location)
     except ValueError as exc:
         raise click.ClickException(str(exc)) from exc
 
@@ -490,6 +492,7 @@ def _create_account(
         email=email,
         password_hash=generate_password_hash(password),
         is_admin=is_admin,
+        location=location,
         must_change_password=must_change,
     )
     db.session.add(user)
@@ -500,6 +503,7 @@ def _create_account(
     click.echo(f"{role} account created")
     click.echo(f"  Member ID: {user.member_id}")
     click.echo(f"  Name:      {user.full_name}")
+    click.echo(f"  Satellite: {user.location}")
     click.echo(f"  Password:  {password}")
     if must_change:
         click.echo("They will be asked to set their own password on first sign-in.")
@@ -516,6 +520,11 @@ def _create_account(
 @click.option("--last-name", help="Last name.")
 @click.option("--email", help="Email address.")
 @click.option(
+    "--location",
+    type=click.Choice(LOCATIONS, case_sensitive=False),
+    help="Satellite used for the middle member-ID code.",
+)
+@click.option(
     "--password",
     help=(
         "Password (8+ characters). Omit it to choose one interactively; pass an "
@@ -530,7 +539,8 @@ def _create_account(
 )
 @with_appcontext
 def create_user_command(
-    graduation_year, first_name, last_name, email, password, admin, no_force_change
+    graduation_year, first_name, last_name, email, location, password, admin,
+    no_force_change,
 ):
     """Create a single account and issue its next permanent member ID.
 
@@ -538,21 +548,29 @@ def create_user_command(
 
         flask --app run.py create-user --admin
 
-        flask --app run.py create-user --graduation-year 2025 --first-name Noel --last-name Reyes --email noel@example.com
+        flask --app run.py create-user --graduation-year 2025 --first-name Noel --last-name Reyes --email noel@example.com --location "COG Silang"
 
-    The final ID is assigned automatically. Press Enter at the password prompt
-    to use the temporary default, or type a custom password and confirm it. The
-    member then chooses their own password unless you pass --no-force-change.
+    The final ID is assigned from the graduation year, satellite, and that
+    satellite's next sequence. Press Enter at the password prompt to use the
+    temporary default, or type a custom password and confirm it. The member
+    then chooses their own password unless you pass --no-force-change.
     """
     year_type = click.IntRange(MIN_GRADUATION_YEAR, MAX_GRADUATION_YEAR)
+    location_type = click.Choice(LOCATIONS, case_sensitive=False)
     graduation_year = graduation_year or click.prompt("Graduation year", type=year_type)
     first_name = first_name or click.prompt("First name")
     last_name = last_name or click.prompt("Last name")
     email = email or click.prompt("Email")
+    location = location or click.prompt(
+        "Satellite",
+        type=location_type,
+        default=LOCATIONS[0],
+        show_default=True,
+    )
     password, _ = _account_password(password)
 
     _create_account(
-        graduation_year, first_name, last_name, email, password, admin,
+        graduation_year, first_name, last_name, email, password, location, admin,
         must_change=not no_force_change,
     )
 
@@ -566,10 +584,16 @@ def create_admin_command():
     first_name = click.prompt("First name")
     last_name = click.prompt("Last name")
     email = click.prompt("Email")
+    location = click.prompt(
+        "Satellite",
+        type=click.Choice(LOCATIONS, case_sensitive=False),
+        default=LOCATIONS[0],
+        show_default=True,
+    )
     password, used_default_password = _prompt_account_password()
 
     _create_account(
-        graduation_year, first_name, last_name, email, password, True,
+        graduation_year, first_name, last_name, email, password, location, True,
         # A deliberate custom bootstrap password keeps the legacy behaviour;
         # the shared default is temporary and must be changed after sign-in.
         must_change=used_default_password,

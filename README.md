@@ -43,9 +43,19 @@ The latest revisions add `user.avatar_filename`, `user.must_change_password`,
 `user.location`, `user.birthday`, and `user.phone_number` (`9f1c4d2ba7e3`,
 `3c7b9e10d5a2`, `c5f203f7b671`), rename the old `COG Dasma-Main` venue to
 `COG Dasma` in every table (`d5e8a1f47c93`), add the `activity_log` table
-behind the overview's admin-activity panel (`e2a64b8f1c07`), and add
+behind the overview's admin-activity panel (`e2a64b8f1c07`), add
 `schedule_event.slot_name` (`bbd1e9d0a1c2`) so a date can hold separate Main,
-Mid, and other service rosters. Run `db upgrade` after pulling to get them.
+Mid, and other service rosters, and convert permanent member IDs to the
+satellite-scoped format (`f4b9c72d1e35`). Run `db upgrade` after pulling to get
+them.
+
+The satellite-ID migration updates existing accounts using their current
+satellite: IDs are now `YYYY-S-NNNN`, where `S` is Dasma `1`, Silang `2`, Jabez
+`3`, or Trece `4`. For example, a COG Dasma account in the 2025 batch receives
+`2025-1-0001`. The code reflects the satellite at the time the ID is issued;
+changing a profile's current satellite does not change its permanent ID. Existing
+users can keep signing in with their saved profile email as an alternative to
+their newly issued Member ID.
 
 ## Demo data
 
@@ -70,7 +80,7 @@ The command refuses to run against a database that already has data unless you
 pass `--force`, which only tops up missing demo rows. With `--force`, it never
 duplicates service slots in the chosen month; select another month to add another
 calendar board. It creates the demo accounts listed below; sign in with
-`2025-2-00001` / `standby123`.
+`2025-1-0001` / `standby123`.
 
 ## Admin overview dashboard
 
@@ -179,7 +189,8 @@ number.
 
 **Adding a member.** `/admin/users/new` (or the button on the members page) asks
 for graduation year, name, email, **satellite**, administrator access, and
-optional birthday/contact number. It issues the next permanent member ID
+optional birthday/contact number. It issues the next permanent member ID from
+the graduation year, satellite code, and that satellite's own sequence,
 automatically, then creates the account with the shared default password
 **`member12345`** and `must_change_password` set.
 The first sign-in goes straight to a **New password** dialog; the rest of the
@@ -532,26 +543,30 @@ flask --app run.py create-user --admin    # administrator
 flask --app run.py create-user            # member
 ```
 
-Each command prompts for graduation year, first name, last name, email, and a
-password. Press **Enter** at the password prompt to use the temporary
-`member12345` password without a repeat prompt; type a custom password (at least
-8 characters) and StandBy asks you to confirm it. After an account is created,
-the CLI prints a clear credential receipt with its member ID, name, and password.
-StandBy issues the permanent ID automatically as `YYYY-T-NNNNN`: graduation
-year, `1` for a member or `2` for an administrator, and the next five-digit
-number for that year. For example, the first 2025 member is `2025-1-00001`; the
-next 2025 administrator is `2025-2-00002`. `00000` is reserved and cannot be
-issued; issued numbers are not recycled after an account is removed. To skip the
-prompts — handy for scripts or a throwaway test pair — pass the values as flags:
+Each command prompts for graduation year, first name, last name, email,
+**satellite**, and a password. Press **Enter** at the password prompt to use the
+temporary `member12345` password without a repeat prompt; type a custom password
+(at least 8 characters) and StandBy asks you to confirm it. After an account is
+created, the CLI prints a clear credential receipt with its member ID, name,
+satellite, and password.
+
+StandBy issues permanent IDs as `YYYY-S-NNNN`: graduation year, satellite code,
+and that satellite's next four-digit number for the year. The codes are Dasma
+`1`, Silang `2`, Jabez `3`, and Trece `4`. Each graduation year and satellite
+has its own sequence shared by members and administrators; for example, the
+first 2025 Dasma account is `2025-1-0001`, while the first 2025 Silang account
+is `2025-2-0001`. `0000` is reserved and cannot be issued; issued numbers are
+not recycled after an account is removed. To skip the prompts — handy for scripts
+or a throwaway test pair — pass the values as flags:
 
 ```powershell
 flask --app run.py create-user --admin `
   --graduation-year 2025 --first-name Joshua --last-name Cruz `
-  --email joshua@example.com --password admin12345
+  --email joshua@example.com --location "COG Dasma" --password admin12345
 
 flask --app run.py create-user `
   --graduation-year 2025 --first-name Test --last-name Member `
-  --email member@example.com --password member12345
+  --email member@example.com --location "COG Silang" --password member12345
 ```
 
 Invalid graduation years, duplicate emails, exhausted ID sequences, and passwords under 8 characters are rejected.

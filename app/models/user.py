@@ -50,10 +50,13 @@ class User(UserMixin, db.Model):
 
 @event.listens_for(User, "before_insert")
 def validate_new_user_member_id(_mapper, _connection, target):
-    """New accounts must use the role segment issued for their account type."""
+    """New accounts must use the satellite code issued for their location."""
+    # Apply the model default before validating so direct ORM creation has the
+    # same COG Dasma default as web and CLI creation.
+    target.location = target.location or LOCATIONS[0]
     target.member_id = validate_permanent_member_id(
         target.member_id,
-        is_admin=bool(target.is_admin),
+        location=target.location,
     )
 
 

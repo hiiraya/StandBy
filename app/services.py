@@ -3,6 +3,7 @@
 from app.constants import (
     MAX_MEMBER_ID_SEQUENCE,
     MEMBER_ID_PATTERN,
+    satellite_code_for_location,
     validate_graduation_year,
     validate_permanent_member_id,
 )
@@ -11,38 +12,49 @@ from app.models import ChecklistReport, MemberIdSequence, User
 from app.utils import today_pht
 
 
-def _highest_allocated_sequence(graduation_year):
-    """Read legacy or seed IDs when a counter is first needed for a year."""
+def _highest_allocated_sequence(graduation_year, satellite_code):
+    """Read existing IDs when a new year/satellite counter is first needed."""
     highest = 0
     member_ids = db.session.scalars(
-        db.select(User.member_id).where(User.member_id.like(f"{graduation_year}-%"))
+        db.select(User.member_id).where(
+            User.member_id.like(f"{graduation_year}-{satellite_code}-%")
+        )
     )
     for member_id in member_ids:
         match = MEMBER_ID_PATTERN.fullmatch(member_id or "")
-        if match and int(match.group("batch")) == graduation_year:
+        if (
+            match
+            and int(match.group("batch")) == graduation_year
+            and match.group("satellite") == satellite_code
+        ):
             highest = max(highest, int(match.group("sequence")))
     return highest
 
 
-def allocate_member_id(graduation_year, is_admin):
-    """Reserve the next permanent ID for a new account.
+def allocate_member_id(graduation_year, location):
+    """Reserve the next permanent ID for a graduation-year/satellite pair.
 
-    The number is monotonic across all accounts in one graduation year; the
-    type digit still records whether this particular account is a member (1)
-    or administrator (2). A persistent counter makes allocation stable after
-    restarts and starts above any pre-existing permanent IDs.
+    Every satellite has its own four-digit sequence for each graduation year;
+    member and administrator permissions never affect the issued identity. A
+    persistent counter makes allocation stable after restarts and starts above
+    any pre-existing IDs at the same satellite.
     """
     graduation_year = validate_graduation_year(graduation_year)
+    satellite_code = satellite_code_for_location(location)
     sequence = db.session.execute(
         db.select(MemberIdSequence)
-        .where(MemberIdSequence.graduation_year == graduation_year)
+        .where(
+            MemberIdSequence.graduation_year == graduation_year,
+            MemberIdSequence.satellite_code == satellite_code,
+        )
         .with_for_update()
     ).scalar_one_or_none()
 
     if sequence is None:
         sequence = MemberIdSequence(
             graduation_year=graduation_year,
-            last_sequence=_highest_allocated_sequence(graduation_year),
+            satellite_code=satellite_code,
+            last_sequence=_highest_allocated_sequence(graduation_year, satellite_code),
         )
         db.session.add(sequence)
         db.session.flush()
@@ -50,13 +62,13 @@ def allocate_member_id(graduation_year, is_admin):
     next_sequence = sequence.last_sequence + 1
     if next_sequence > MAX_MEMBER_ID_SEQUENCE:
         raise ValueError(
-            f"The {graduation_year} batch has reached its {MAX_MEMBER_ID_SEQUENCE:,} account limit."
+            f"{location} has reached its {MAX_MEMBER_ID_SEQUENCE:,} account limit "
+            f"for the {graduation_year} graduation year."
         )
 
     sequence.last_sequence = next_sequence
-    account_type = "2" if is_admin else "1"
-    member_id = f"{graduation_year}-{account_type}-{next_sequence:05d}"
-    return validate_permanent_member_id(member_id, is_admin=is_admin)
+    member_id = f"{graduation_year}-{satellite_code}-{next_sequence:04d}"
+    return validate_permanent_member_id(member_id, location=location)
 
 
 def checklist_status(day=None):
