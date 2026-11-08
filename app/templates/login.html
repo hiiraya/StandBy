@@ -56,8 +56,9 @@
                 <p class="login-sub">Sign in to coordinate the crew, service run, and lighting systems from one clear board.</p>
                 <div class="input-bx">
                     {{ form.hidden_tag() }}
-                    <label for="{{ form.member_id.id }}">Member ID</label>
+                    <label for="{{ form.member_id.id }}">Member ID or email</label>
                     {{ form.member_id(class="wtfinput") }}
+                    <p class="login-field-note">Use the email saved on your member profile.</p>
                 </div>
                 <div class="input-bx">
                     <label for="{{ form.password.id }}">Password</label>

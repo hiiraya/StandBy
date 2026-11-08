@@ -12,7 +12,7 @@
     var TOAST_LIFETIME_MS = 3100;
     var TOAST_STAGGER_MS = 150;
     var SKIP_PAGE_LOADER_KEY = "standby:skip-page-loader";
-    var DEFAULT_FAILURE = "The member ID or password is incorrect.";
+    var DEFAULT_FAILURE = "The member ID, email, or password is incorrect.";
 
     function animateToasts(container) {
         if (!container) {
