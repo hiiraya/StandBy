@@ -42,11 +42,16 @@ INPUT_CLASS = "wtfinput"
 
 
 class LoginForm(FlaskForm):
+    # Kept as ``member_id`` for the existing login post contract, but the
+    # value can be either the permanent ID or the email on the member profile.
     member_id = StringField(
-        validators=[DataRequired()],
+        "Member ID or email",
+        validators=[DataRequired(), Length(max=120)],
         render_kw={
-            "placeholder": "Member ID",
+            "placeholder": "2025-1-00001",
             "autocomplete": "username",
+            "autocapitalize": "none",
+            "spellcheck": "false",
         },
     )
 

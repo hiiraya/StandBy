@@ -355,12 +355,13 @@ history entry update to match. If the session has expired the response has no
 `<main>`, and the script falls back to a normal navigation instead of swapping in
 a broken page.
 
-**The login form posts through `fetch`** (`forms[data-ajax]`). A rejected
-sign-in returns 200 with a flash message rather than a redirect, so the script
-swaps the error toast in place: the page does not reload, the overlay never
-appears, and the typed values stay in the fields. Only an accepted sign-in (a
-redirect response) shows the overlay and navigates; it flags the next page so the
-overlay does not flash twice.
+**The login form posts through `fetch`** (`forms[data-ajax]`). Members can sign
+in with either their permanent member ID or the email saved on their profile. A
+rejected sign-in returns 200 with a flash message rather than a redirect, so the
+script swaps the error toast in place: the page does not reload, the overlay
+never appears, and the typed values stay in the fields. Only an accepted sign-in
+(a redirect response) shows the overlay and navigates; it flags the next page so
+the overlay does not flash twice.
 
 Add `data-loader-message="..."` to any link or form to customise the overlay
 label. A 15-second safety timeout hides the overlay if a navigation never
