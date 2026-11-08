@@ -45,7 +45,7 @@ class LoginForm(FlaskForm):
     member_id = StringField(
         validators=[DataRequired()],
         render_kw={
-            "placeholder": "2025-1-00001",
+            "placeholder": "Member ID",
             "autocomplete": "username",
         },
     )
