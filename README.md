@@ -533,13 +533,16 @@ flask --app run.py create-user            # member
 ```
 
 Each command prompts for graduation year, first name, last name, email, and a
-password of at least 8 characters (typed twice, hidden). StandBy issues the
-permanent ID automatically as `YYYY-T-NNNNN`: graduation year, `1` for a member
-or `2` for an administrator, and the next five-digit number for that year. For
-example, the first 2025 member is `2025-1-00001`; the next 2025 administrator
-is `2025-2-00002`. `00000` is reserved and cannot be issued; issued numbers
-are not recycled after an account is removed. To skip the prompts — handy for
-scripts or a throwaway test pair — pass the values as flags:
+password. Press **Enter** at the password prompt to use the temporary
+`member12345` password without a repeat prompt; type a custom password (at least
+8 characters) and StandBy asks you to confirm it. After an account is created,
+the CLI prints a clear credential receipt with its member ID, name, and password.
+StandBy issues the permanent ID automatically as `YYYY-T-NNNNN`: graduation
+year, `1` for a member or `2` for an administrator, and the next five-digit
+number for that year. For example, the first 2025 member is `2025-1-00001`; the
+next 2025 administrator is `2025-2-00002`. `00000` is reserved and cannot be
+issued; issued numbers are not recycled after an account is removed. To skip the
+prompts — handy for scripts or a throwaway test pair — pass the values as flags:
 
 ```powershell
 flask --app run.py create-user --admin `
@@ -552,11 +555,11 @@ flask --app run.py create-user `
 ```
 
 Invalid graduation years, duplicate emails, exhausted ID sequences, and passwords under 8 characters are rejected.
-Accounts created this way are flagged like the admin page's: the member is asked
-to choose their own password on first sign-in, and the password prompt offers
-`member12345` as its default. Pass `--no-force-change` to keep the password
-exactly as given (`create-admin` already does this, since you typed your own
-password).
+Accounts created with `create-user` are flagged like the admin page's: the member
+is asked to choose their own password on first sign-in. Pass `--no-force-change`
+to keep the password exactly as given. `create-admin` preserves a custom password
+as the bootstrap password; pressing Enter to use `member12345` marks that default
+as temporary and requires a change on first sign-in.
 
 Sign in at `/` with the member ID and password. Admins land on the ops overview;
 members land on My Overview, with My Schedule one click away in the Personal nav.
