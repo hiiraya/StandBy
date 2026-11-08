@@ -431,14 +431,40 @@ def seed_demo_command(force, schedule_month):
 # ---------------------------------------------------------------------------
 
 
+def _prompt_account_password():
+    """Use the shared temporary password on Enter; confirm only custom input."""
+    prompt = (
+        "Password (at least 8 characters; press Enter for "
+        f"{DEFAULT_MEMBER_PASSWORD})"
+    )
+
+    while True:
+        password = click.prompt(prompt, default="", show_default=False)
+        if password == "":
+            return DEFAULT_MEMBER_PASSWORD, True
+
+        if len(password) < 8:
+            click.echo("Password must be at least 8 characters. Try again.", err=True)
+            continue
+
+        confirmation = click.prompt("Repeat for confirmation")
+        if password == confirmation:
+            return password, False
+
+        click.echo("Passwords do not match. Try again.", err=True)
+
+
+def _account_password(password):
+    """Resolve an option value or an interactive password/default choice."""
+    if password is None:
+        return _prompt_account_password()
+    return (password or DEFAULT_MEMBER_PASSWORD), not bool(password)
+
+
 def _create_account(
     graduation_year, firstname, lastname, email, password, is_admin, must_change=True
 ):
-    """Insert one account, raising ClickException on bad or duplicate input.
-
-    ``must_change`` is on by default: an admin typed this password, so the
-    member should replace it the first time they sign in.
-    """
+    """Insert one account, raising ClickException on bad or duplicate input."""
     firstname = firstname.strip()
     lastname = lastname.strip()
     email = email.strip().lower()
@@ -470,7 +496,11 @@ def _create_account(
     db.session.commit()
 
     role = "Administrator" if is_admin else "Member"
-    click.echo(f"{role} account created: {member_id} ({firstname} {lastname})")
+    click.echo()
+    click.echo(f"{role} account created")
+    click.echo(f"  Member ID: {user.member_id}")
+    click.echo(f"  Name:      {user.full_name}")
+    click.echo(f"  Password:  {password}")
     if must_change:
         click.echo("They will be asked to set their own password on first sign-in.")
     return user
@@ -487,7 +517,10 @@ def _create_account(
 @click.option("--email", help="Email address.")
 @click.option(
     "--password",
-    help="Password (8+ characters). Omit to be prompted without echoing.",
+    help=(
+        "Password (8+ characters). Omit it to choose one interactively; pass an "
+        f"empty value to use {DEFAULT_MEMBER_PASSWORD}."
+    ),
 )
 @click.option("--admin", is_flag=True, help="Make this account an administrator.")
 @click.option(
@@ -507,22 +540,16 @@ def create_user_command(
 
         flask --app run.py create-user --graduation-year 2025 --first-name Noel --last-name Reyes --email noel@example.com
 
-    The final ID is assigned automatically. Sign in with that ID and the
-    password you set; the member then chooses their own password unless you
-    pass --no-force-change.
+    The final ID is assigned automatically. Press Enter at the password prompt
+    to use the temporary default, or type a custom password and confirm it. The
+    member then chooses their own password unless you pass --no-force-change.
     """
     year_type = click.IntRange(MIN_GRADUATION_YEAR, MAX_GRADUATION_YEAR)
     graduation_year = graduation_year or click.prompt("Graduation year", type=year_type)
     first_name = first_name or click.prompt("First name")
     last_name = last_name or click.prompt("Last name")
     email = email or click.prompt("Email")
-    if password is None:
-        password = click.prompt(
-            "Password (at least 8 characters)",
-            default=DEFAULT_MEMBER_PASSWORD,
-            show_default=True,
-            confirmation_prompt=True,
-        )
+    password, _ = _account_password(password)
 
     _create_account(
         graduation_year, first_name, last_name, email, password, admin,
@@ -539,11 +566,13 @@ def create_admin_command():
     first_name = click.prompt("First name")
     last_name = click.prompt("Last name")
     email = click.prompt("Email")
-    password = click.prompt("Password (at least 8 characters)", confirmation_prompt=True)
+    password, used_default_password = _prompt_account_password()
 
     _create_account(
         graduation_year, first_name, last_name, email, password, True,
-        must_change=False,
+        # A deliberate custom bootstrap password keeps the legacy behaviour;
+        # the shared default is temporary and must be changed after sign-in.
+        must_change=used_default_password,
     )
 
 
