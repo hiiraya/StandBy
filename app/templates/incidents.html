@@ -7,13 +7,6 @@
 <body>
 {% include 'partials/flash.html' %}
 
-    <div class="pulse-field" aria-hidden="true">
-        <span class="pulse pulse--primary pulse--a"></span>
-        <span class="pulse pulse--secondary pulse--b"></span>
-        <span class="pulse pulse--tertiary pulse--c"></span>
-        <span class="pulse pulse--primary pulse--d"></span>
-        <span class="pulse pulse--secondary pulse--e"></span>
-    </div>
 
     <div class="layout">
     {% include 'partials/sidebar.html' %}
@@ -65,7 +58,6 @@
                             {{ option(class="incident-choice-input") }}
                             <span class="incident-choice-content">
                                 <strong>{{ option.label.text }}</strong>
-                                <small>Report at this satellite</small>
                             </span>
                         </label>
                         {% endfor %}
@@ -84,9 +76,7 @@
                     <div class="photo-capture" data-photo-capture>
                         {{ form.photo(class="wtfinput file-input", **{'data-photo-input': 'incident'}) }}
                         <div class="photo-capture-actions">
-                            <button class="btn-ghost btn-ghost--small" type="button" data-open-camera>
-                                <span aria-hidden="true">⌾</span> Use camera
-                            </button>
+                                <button class="btn-ghost btn-ghost--small" type="button" data-open-camera>Use camera</button>
                             <span class="file-hint" data-file-name>Optional PNG or JPG, up to 5 MB. Camera photos are attached here.</span>
                         </div>
                         <div class="photo-preview" data-photo-preview hidden>

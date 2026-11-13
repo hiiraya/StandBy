@@ -8,13 +8,6 @@
 {% from 'partials/avatar.html' import avatar %}
 {% include 'partials/flash.html' %}
 
-    <div class="pulse-field" aria-hidden="true">
-        <span class="pulse pulse--primary pulse--a"></span>
-        <span class="pulse pulse--secondary pulse--b"></span>
-        <span class="pulse pulse--tertiary pulse--c"></span>
-        <span class="pulse pulse--primary pulse--d"></span>
-        <span class="pulse pulse--secondary pulse--e"></span>
-    </div>
 
     <div class="layout">
     {% include 'partials/sidebar.html' %}
@@ -22,8 +15,7 @@
     <main class="main">
         <header class="page-head page-head--row member-page-head">
             <div>
-                <p class="directory-kicker">Lighting crew directory</p>
-                <h1>Meet the team</h1>
+                <h1>Members</h1>
                 <p class="page-sub">
                     {{ people | length }} account{{ '' if people | length == 1 else 's' }}
                     &middot; {{ admin_count }} administrator{{ '' if admin_count == 1 else 's' }}
@@ -60,7 +52,6 @@
                     </div>
                     <div class="member-card-badges">
                         <span class="pill pill--{{ 'warning' if person.is_admin else 'muted' }}">{{ person.role_label }}</span>
-                        {% if person.id == current_user.id %}<span class="pill pill--success">You</span>{% endif %}
                     </div>
                 </header>
 

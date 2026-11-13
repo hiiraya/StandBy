@@ -1,46 +1,12 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="{{ url_for('static', filename='styles/palette.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='styles/loader.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='styles/dashboard.css') }}">
-    <title>StandBy. - Dashboard</title>
+{% set page_title = "Operations" %}
+{% include 'partials/head.html' %}
 </head>
 <body>
-    <div class="page-loader" data-loader role="status" aria-live="polite" aria-label="Loading">
-        <div class="page-loader__inner">
-            <img class="page-loader__logo" src="{{ url_for('static', filename='images/logo.png') }}" alt="StandBy.">
-            <div class="page-loader__track" aria-hidden="true"><span class="page-loader__bar"></span></div>
-            <p class="page-loader__label" data-loader-label>Loading workspace</p>
-        </div>
-    </div>
-    <script>
-        // Hide the overlay before first paint when a fetch-based flow already showed it.
-        try {
-            if (sessionStorage.getItem("standby:skip-page-loader") === "1") {
-                sessionStorage.removeItem("standby:skip-page-loader");
-                document.currentScript.previousElementSibling.classList.add("page-loader--instant", "is-hidden");
-            }
-        } catch (error) { /* storage unavailable */ }
-    </script>
+{% include 'partials/flash.html' %}
 
-    <div class="toast-container" aria-live="polite" aria-atomic="true">
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% for category, message in messages %}
-                <p class="toast {{ category }}" role="alert">{{ message }}</p>
-            {% endfor %}
-        {% endwith %}
-    </div>
-
-    <div class="pulse-field" aria-hidden="true">
-        <span class="pulse pulse--primary pulse--a"></span>
-        <span class="pulse pulse--secondary pulse--b"></span>
-        <span class="pulse pulse--tertiary pulse--c"></span>
-        <span class="pulse pulse--primary pulse--d"></span>
-        <span class="pulse pulse--secondary pulse--e"></span>
-    </div>
 
     <div class="layout">
     {% include 'partials/sidebar.html' %}
@@ -49,13 +15,12 @@
         <article class="welcome-card welcome-card--command welcome-card--member-photo"
                  style="--welcome-photo: url('{{ url_for('static', filename='images/bgorng.jpeg') }}');">
             <div class="welcome-text welcome-text--command">
-                <p class="welcome-label"><span class="ops-live-dot" aria-hidden="true"></span> Lighting operations / live</p>
-                <h1 class="welcome-name">Welcome back, {{ current_user.full_name or current_user.member_id }}</h1>
+                <h1 class="welcome-name">Today's lighting operations</h1>
                 <p class="welcome-sub">{{ today.strftime('%A, %b %d') }} &middot; {{ current_user.location }}</p>
             </div>
 
-            <aside class="ops-priority" aria-label="Priority action">
-                <p class="ops-priority-label">Priority signal</p>
+            <aside class="ops-priority" aria-label="Next action">
+                <p class="ops-priority-label">Next action</p>
                 {% if pending_checklists %}
                     <p class="ops-priority-value ops-priority-value--warning"><span aria-hidden="true">!</span>{{ pending_checklists | length }} pending</p>
                     <p class="ops-priority-copy">{{ pending_checklists | map(attribute='location') | join(', ') }} still need{{ 's' if pending_checklists | length == 1 else '' }} a checklist.</p>
@@ -75,8 +40,8 @@
                 {% endif %}
             </aside>
 
-            <aside class="welcome-pulse" aria-label="Live crew readiness">
-                <p class="welcome-pulse-label">Live crew readiness</p>
+            <aside class="welcome-pulse" aria-label="Crew check-in">
+                <p class="welcome-pulse-label">Crew check-in</p>
                 <p class="welcome-pulse-value">{{ checked_in }}<span>/{{ crew_total }}</span></p>
                 <progress class="welcome-pulse-progress" value="{{ checked_in }}" max="{{ crew_total or 1 }}">{{ checked_in }} of {{ crew_total }} checked in</progress>
                 <p class="welcome-pulse-note">
@@ -99,7 +64,7 @@
 
             <a class="stat-card stat-card--link" href="{{ url_for('main.members') }}">
                 <div class="stat-head">
-                    <span class="stat-label">Crew Check-In</span>
+                    <span class="stat-label">Crew check-in</span>
                     <span class="stat-icon stat-icon--users" aria-hidden="true"></span>
                 </div>
                 <div class="stat-value">{{ checked_in }}<span class="stat-total">/{{ crew_total }}</span></div>
@@ -231,8 +196,7 @@
 
             <section class="overview-section panel">
                 <header class="panel-head">
-                    <h2 class="panel-title">Admin activity</h2>
-                    <span class="panel-hint">Latest changes</span>
+                    <h2 class="panel-title">Recent activity</h2>
                 </header>
 
                 {% if activity_feed %}

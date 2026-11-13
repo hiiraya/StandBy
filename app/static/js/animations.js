@@ -1,80 +1,53 @@
 /*
- * Page-level motion, driven by anime.js.
+ * Purposeful interface feedback.
  *
- * Cards, panels and lists ease in with a stagger; the same helper is reused
- * after a soft navigation (loader.js swaps <main>) and after the schedule
- * calendar swaps its fragments, so the motion never feels like it stopped.
- *
- * If anime.js is missing, or the visitor prefers reduced motion, nothing here
- * runs and the page is simply static — no element is ever left hidden.
+ * StandBy only animates when information actually changes: a soft-navigated
+ * page, an in-place schedule update, or an opened dialog. Initial page content
+ * is stable on arrival, so people can read it without waiting through a staged
+ * entrance. Every effect is skipped when reduced motion is requested.
  */
 (function () {
     "use strict";
 
     var anime = window.anime;
+    var motionQuery = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)");
 
-    var reduceMotion =
-        window.matchMedia &&
-        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    function reducedMotion() {
+        return Boolean(motionQuery && motionQuery.matches);
+    }
 
-    if (!anime || reduceMotion) {
+    if (!anime || reducedMotion()) {
         document.documentElement.classList.add("no-page-motion");
         return;
     }
 
     document.documentElement.classList.add("js-animations");
 
-    var ENTRANCE = [
-        ".welcome-card",
-        ".stat-card",
-        ".panel",
-        ".member-card",
-        ".sched-card",
-        ".slot-editor",
-        ".member-roster-card",
-        ".overview-section",
-    ].join(", ");
-
-    var DISTANCE = 16;
-
     function enter(nodes, options) {
         var settings = options || {};
-        var targets = Array.prototype.slice
-            .call(nodes || [])
-            .filter(function (node) {
-                return node.nodeType === 1 && !node.hasAttribute("data-animated");
-            });
+        var targets = Array.prototype.slice.call(nodes || []).filter(function (node) {
+            return node && node.nodeType === 1;
+        });
 
-        if (!targets.length) {
+        if (!targets.length || reducedMotion()) {
             return;
         }
-
-        targets.forEach(function (node) {
-            node.setAttribute("data-animated", "1");
-        });
 
         anime.remove(targets);
         anime({
             targets: targets,
-            opacity: [0, 1],
-            translateY: [DISTANCE, 0],
-            duration: settings.duration || 520,
-            delay: anime.stagger(settings.stagger || 55),
+            opacity: [0.72, 1],
+            translateY: [settings.distance || 6, 0],
+            duration: settings.duration || 220,
+            delay: settings.delay || 0,
             easing: "easeOutCubic",
         });
     }
 
     function enterMain(main) {
-        if (!main) {
-            return;
+        if (main) {
+            enter([main], { duration: 220, distance: 6 });
         }
-        enter(main.querySelectorAll(".welcome-card"), { stagger: 0, duration: 620 });
-        enter(main.querySelectorAll(ENTRANCE));
-    }
-
-    var main = document.querySelector("main.main");
-    if (main) {
-        enterMain(main);
     }
 
     document.addEventListener("standby:main-swapped", function (event) {
@@ -90,36 +63,16 @@
         anime({
             targets: card,
             opacity: [0, 1],
-            scale: [0.96, 1],
-            translateY: [12, 0],
-            duration: 320,
+            scale: [0.985, 1],
+            translateY: [8, 0],
+            duration: 180,
             easing: "easeOutCubic",
         });
     });
 
     document.addEventListener("standby:fragments-swapped", function (event) {
-        var editor = (event.detail && event.detail.editor) || document.querySelector("[data-schedule-editor]");
-        var calendar = (event.detail && event.detail.calendar) || document.querySelector("[data-schedule-calendar]");
-        if (calendar) {
-            anime.remove(calendar);
-            anime({
-                targets: calendar,
-                opacity: [0.55, 1],
-                duration: 260,
-                easing: "easeOutQuad",
-            });
-        }
-        if (editor) {
-            editor.removeAttribute("data-animated");
-            anime.remove(editor);
-            anime({
-                targets: editor,
-                opacity: [0, 1],
-                translateY: [10, 0],
-                duration: 320,
-                easing: "easeOutCubic",
-            });
-        }
+        var detail = event.detail || {};
+        enter([detail.calendar, detail.editor], { duration: 180, distance: 4 });
     });
 
     window.standbyAnimate = {

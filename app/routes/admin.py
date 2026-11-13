@@ -67,7 +67,7 @@ def create_user():
             try:
                 member_id = allocate_member_id(
                     form.graduation_year.data,
-                    bool(form.is_admin.data),
+                    form.location.data,
                 )
             except ValueError as exc:
                 form.graduation_year.errors.append(str(exc))

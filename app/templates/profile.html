@@ -8,13 +8,6 @@
 {% from 'partials/avatar.html' import avatar %}
 {% include 'partials/flash.html' %}
 
-    <div class="pulse-field" aria-hidden="true">
-        <span class="pulse pulse--primary pulse--a"></span>
-        <span class="pulse pulse--secondary pulse--b"></span>
-        <span class="pulse pulse--tertiary pulse--c"></span>
-        <span class="pulse pulse--primary pulse--d"></span>
-        <span class="pulse pulse--secondary pulse--e"></span>
-    </div>
 
     <div class="layout">
     {% include 'partials/sidebar.html' %}
@@ -110,7 +103,7 @@
                         <div class="field field--full">
                             {{ details_form.location.label(class="field-label") }}
                             {{ details_form.location() }}
-                            <p class="field-hint">The satellite you serve at.</p>
+                            <p class="field-hint">The satellite you serve at. Your issued Member ID stays permanent.</p>
                             {% for error in details_form.location.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
                         </div>
                     </div>

@@ -1,46 +1,12 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="{{ url_for('static', filename='styles/palette.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='styles/loader.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='styles/dashboard.css') }}">
-    <title>StandBy. - Checklist</title>
+{% set page_title = "Checklist" %}
+{% include 'partials/head.html' %}
 </head>
 <body>
-    <div class="page-loader" data-loader role="status" aria-live="polite" aria-label="Loading">
-        <div class="page-loader__inner">
-            <img class="page-loader__logo" src="{{ url_for('static', filename='images/logo.png') }}" alt="StandBy.">
-            <div class="page-loader__track" aria-hidden="true"><span class="page-loader__bar"></span></div>
-            <p class="page-loader__label" data-loader-label>Loading workspace</p>
-        </div>
-    </div>
-    <script>
-        // Hide the overlay before first paint when a fetch-based flow already showed it.
-        try {
-            if (sessionStorage.getItem("standby:skip-page-loader") === "1") {
-                sessionStorage.removeItem("standby:skip-page-loader");
-                document.currentScript.previousElementSibling.classList.add("page-loader--instant", "is-hidden");
-            }
-        } catch (error) { /* storage unavailable */ }
-    </script>
+{% include 'partials/flash.html' %}
 
-    <div class="toast-container" aria-live="polite" aria-atomic="true">
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% for category, message in messages %}
-                <p class="toast {{ category }}" role="alert">{{ message }}</p>
-            {% endfor %}
-        {% endwith %}
-    </div>
-
-    <div class="pulse-field" aria-hidden="true">
-        <span class="pulse pulse--primary pulse--a"></span>
-        <span class="pulse pulse--secondary pulse--b"></span>
-        <span class="pulse pulse--tertiary pulse--c"></span>
-        <span class="pulse pulse--primary pulse--d"></span>
-        <span class="pulse pulse--secondary pulse--e"></span>
-    </div>
 
     <div class="layout">
     {% include 'partials/sidebar.html' %}
@@ -116,9 +82,7 @@
                         <div class="photo-capture" data-photo-capture>
                             {{ form.photo(class="wtfinput file-input", **{'data-photo-input': 'checklist'}) }}
                             <div class="photo-capture-actions">
-                                <button class="btn-ghost btn-ghost--small" type="button" data-open-camera>
-                                    <span aria-hidden="true">⌾</span> Use camera
-                                </button>
+                                <button class="btn-ghost btn-ghost--small" type="button" data-open-camera>Use camera</button>
                                 <span class="file-hint" data-file-name>PNG or JPG, up to 5 MB. Camera photos are attached here.</span>
                             </div>
                             <div class="photo-preview" data-photo-preview hidden>

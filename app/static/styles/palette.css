@@ -38,6 +38,18 @@
     --primary-glow: rgba(0, 229, 255, 0.35);
     --secondary-soft: rgba(255, 51, 102, 0.16);
     --tertiary-soft: rgba(255, 153, 0, 0.16);
+
+    /* System scale: surfaces use the largest radius, controls sit one step
+       inside them, and compact status elements stay deliberately small. */
+    --radius-xs: 4px;
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --radius-pill: 999px;
+    --content-max: 1440px;
+    --focus-ring: 0 0 0 3px var(--primary-soft);
+    --shadow-surface: 0 8px 24px rgba(0, 0, 0, 0.18);
+    --ease-ui: 160ms ease;
 }
 
 /* ------------------------------------------------------------------ *

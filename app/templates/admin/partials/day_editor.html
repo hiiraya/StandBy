@@ -7,7 +7,6 @@
 <article class="slot-editor {{ 'slot-editor--new' if is_new else '' }}"{% if event %} data-slot-id="{{ event.event_id }}"{% endif %}>
     <header class="slot-editor-head">
         <div>
-            <p class="slot-editor-kicker">{{ 'Add another service slot' if is_new else 'Service slot' }}</p>
             <h3 class="slot-editor-title">
                 {% if is_new %}
                     New roster
@@ -118,7 +117,7 @@
                         {{ assignment.status }}
                     </span>
                     {% if assignment.is_declined and assignment.reason %}
-                    <em class="slot-roster-reason">“{{ assignment.reason }}”</em>
+                    <span class="slot-roster-reason">“{{ assignment.reason }}”</span>
                     {% endif %}
                     {% else %}
                     <span class="muted">Unassigned</span>
@@ -149,7 +148,6 @@
 <section class="panel day-editor" data-day-editor data-day="{{ selected.isoformat() }}">
     <header class="day-editor-head">
         <div>
-            <p class="calendar-kicker">Set up the lighting roster</p>
             <h2>{{ selected.strftime('%A, %b %d, %Y') }}</h2>
             <p class="page-sub">
                 {{ selected_events | length }} saved service slot{{ '' if selected_events | length == 1 else 's' }}.

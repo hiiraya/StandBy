@@ -7,13 +7,6 @@
 <body>
 {% include 'partials/flash.html' %}
 
-    <div class="pulse-field" aria-hidden="true">
-        <span class="pulse pulse--primary pulse--a"></span>
-        <span class="pulse pulse--secondary pulse--b"></span>
-        <span class="pulse pulse--tertiary pulse--c"></span>
-        <span class="pulse pulse--primary pulse--d"></span>
-        <span class="pulse pulse--secondary pulse--e"></span>
-    </div>
 
     <div class="layout">
     {% include 'partials/sidebar.html' %}
@@ -22,8 +15,7 @@
         <article class="welcome-card welcome-card--photo welcome-card--member"
                  style="--welcome-photo: url('{{ url_for('static', filename='images/bgorng.jpeg') }}');">
             <div class="welcome-text">
-                <p class="welcome-label">Welcome back</p>
-                <h1 class="welcome-name">{{ current_user.full_name or current_user.member_id }}</h1>
+                <h1 class="welcome-name">Welcome, {{ current_user.full_name or current_user.member_id }}</h1>
                 <p class="welcome-sub">{{ today.strftime('%A, %b %d') }} &middot; {{ current_user.location }}</p>
             </div>
             <blockquote class="verse">

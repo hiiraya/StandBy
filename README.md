@@ -43,9 +43,19 @@ The latest revisions add `user.avatar_filename`, `user.must_change_password`,
 `user.location`, `user.birthday`, and `user.phone_number` (`9f1c4d2ba7e3`,
 `3c7b9e10d5a2`, `c5f203f7b671`), rename the old `COG Dasma-Main` venue to
 `COG Dasma` in every table (`d5e8a1f47c93`), add the `activity_log` table
-behind the overview's admin-activity panel (`e2a64b8f1c07`), and add
+behind the overview's admin-activity panel (`e2a64b8f1c07`), add
 `schedule_event.slot_name` (`bbd1e9d0a1c2`) so a date can hold separate Main,
-Mid, and other service rosters. Run `db upgrade` after pulling to get them.
+Mid, and other service rosters, and convert permanent member IDs to the
+satellite-scoped format (`f4b9c72d1e35`). Run `db upgrade` after pulling to get
+them.
+
+The satellite-ID migration updates existing accounts using their current
+satellite: IDs are now `YYYY-S-NNNN`, where `S` is Dasma `1`, Silang `2`, Jabez
+`3`, or Trece `4`. For example, a COG Dasma account in the 2025 batch receives
+`2025-1-0001`. The code reflects the satellite at the time the ID is issued;
+changing a profile's current satellite does not change its permanent ID. Existing
+users can keep signing in with their saved profile email as an alternative to
+their newly issued Member ID.
 
 ## Demo data
 
@@ -70,6 +80,7 @@ The command refuses to run against a database that already has data unless you
 pass `--force`, which only tops up missing demo rows. With `--force`, it never
 duplicates service slots in the chosen month; select another month to add another
 calendar board. It creates the demo accounts listed below; sign in with
+<<<<<<< HEAD
 `2025-2-00001` / `standby123`.
 
 ## Admin overview dashboard
@@ -81,6 +92,19 @@ the live crew/checklist pulse in the same worship-photo treatment members see.
 The verse text and reference live in the `VERSE` dictionary at the top of
 `app/routes/main.py`; swap the photo by replacing that file (or point
 `--welcome-photo` in `overview.html` somewhere else).
+=======
+`2025-1-0001` / `standby123`.
+
+## Admin overview dashboard
+
+The administrator overview opens with a task-led **Today's lighting operations**
+surface over the worship photo at `app/static/images/bgorng.jpeg`. It puts the
+next action, crew check-in, and checklist readiness beside the current date and
+location, then keeps the supporting verse visually secondary. The verse text and
+reference live in the `VERSE` dictionary at the top of `app/routes/main.py`;
+swap the photo by replacing that file (or point `--welcome-photo` in
+`overview.html` somewhere else).
+>>>>>>> 79c07b13a72a4b3e5c0b02c2b24c74dbcb397461
 
 Below that, every card is read from the database on each request, and each card
 links to the page behind it:
@@ -109,9 +133,9 @@ Timestamps are stored as naive UTC and rendered through the `ph_time` /
 
 ## Member overview dashboard
 
-Crew land on **My Overview** (`/my-overview`) after a normal sign-in. It uses the
-same full-name worship-photo welcome card and Genesis 1:3 verse as the admin
-view, but only exposes information belonging to that crew member:
+Crew land on **My Overview** (`/my-overview`) after a normal sign-in. Its focused
+welcome surface identifies the signed-in member, date, and satellite while only
+exposing information belonging to that crew member:
 
 - **Today's checklist** is explicitly *Completed* or *Pending* for the member's
   own satellite. A matching `checklist_report` for the current PHT date marks it
@@ -179,7 +203,8 @@ number.
 
 **Adding a member.** `/admin/users/new` (or the button on the members page) asks
 for graduation year, name, email, **satellite**, administrator access, and
-optional birthday/contact number. It issues the next permanent member ID
+optional birthday/contact number. It issues the next permanent member ID from
+the graduation year, satellite code, and that satellite's own sequence,
 automatically, then creates the account with the shared default password
 **`member12345`** and `must_change_password` set.
 The first sign-in goes straight to a **New password** dialog; the rest of the
@@ -419,65 +444,55 @@ straight from `/static`. Validation runs on both sides:
 caps the photo itself. Both live in `config.py`. Location values live in
 `LOCATIONS` in `app/forms.py` and `ChecklistReport.VENUES` in the model.
 
-## Motion
+## Interface feedback and motion
 
-All motion runs on [anime.js](https://animejs.com) v3.2.2, vendored at
-`app/static/vendor/anime.min.js` (MIT; see `anime.LICENSE.md` beside it). It is
-committed rather than pulled from a CDN so the dashboard works offline and in
-the in-app preview.
+StandBy keeps motion tied to an outcome rather than decoration:
 
-Every dashboard page renders a `.pulse-field` of five blurred circles in the
-palette colours (primary, secondary, tertiary). `app/static/js/background.js`
-gives each circle its own route of waypoints — up to ~220px sideways and ~150px
-vertically, over 13–19s — and walks it forwards then backwards, so the glows
-travel around the page instead of pulsing in place. On wide screens the field
-also leans a few pixels with the pointer. It is `pointer-events: none` and sits
-at `z-index: 0` behind a `z-index: 1` `.layout`, so it can never block a click or
-a link.
+- the shared loader gives hard navigations a labelled progress state;
+- soft navigation displays a labelled in-main loader while it fetches the next
+  page;
+- schedule saves, publishes, swaps, and day changes set an `aria-busy` state and
+  use the existing toast feedback; and
+- `app/static/js/animations.js` gives only newly swapped content and password
+  dialogs a short transition. Initial page content does not stagger or animate
+  into view.
 
-`app/static/js/animations.js` handles the rest: cards, panels, and lists ease in
-with `anime.stagger`, and the same entrance is replayed after a soft navigation
-(the `standby:main-swapped` event from `loader.js`), after the calendar swaps
-fragments, and when the change-password dialog opens.
+There is no ambient pulse-field background. Cyan is reserved for the primary
+action and focus; amber and red communicate warning/error states only. All
+transitions and JavaScript motion are disabled when
+`prefers-reduced-motion: reduce` is set.
 
-Both scripts leave the CSS fallback in charge — and animate nothing — when
-anime.js is missing or `prefers-reduced-motion: reduce` is set, so no element is
-ever left hidden.
+The shared load order lives in `app/templates/partials/scripts.html`: anime.js,
+`animations.js`, `toast.js`, globally delegated `schedule.js`, globally
+delegated `checklist.js` (shared photo/camera capture), `members.js` (directory
+search), `mobile-nav.js`, `stage-scene.js`, any remaining page scripts
+(`page_scripts`), and `loader.js` last. The delegated/global scripts are loaded
+up front because soft navigation swaps content into `<main>` without executing
+fetched document script tags.
 
-Two smaller details reuse the same idea:
+## Workspace UI system
 
-- the Pending Checklists card shows a live `.pulse-dot` next to its label and
-  tints its value amber (`--tertiary`) while locations are outstanding, turning
-  primary (`--primary`) once everything is submitted
-- each pending location on the admin status page gets the same dot in its pill
+Every signed-in page and the sign-in flow load
+`app/static/styles/refinement.css` after their existing feature styles. It is
+the final shared system layer for consistent page spacing, surface hierarchy,
+controls, tables, responsive layouts, focus treatment, loading feedback, and
+reduced-motion behavior.
 
-Under `prefers-reduced-motion: reduce` the circles drop to a static
-low-opacity glow, the dots stop, and no entrance animation is attached.
+The interface follows a small set of rules:
 
-Load order for every dashboard page lives in
-`app/templates/partials/scripts.html`: anime.js, `background.js`,
-`animations.js`, `toast.js`, globally delegated `schedule.js`, globally delegated
-`checklist.js` (shared photo/camera capture), `members.js` (directory search),
-`mobile-nav.js`, any remaining page scripts (`page_scripts`), and `loader.js`
-last. The delegated/global scripts are loaded up front because a soft drawer
-navigation swaps content into `<main>` without executing fetched document script
-tags, but their handlers are already ready.
+- each page starts with one specific title and a short supporting sentence;
+- panels use a 16px outer radius, nested areas use 12px, controls use 8px, and
+  status pills are the only fully rounded elements;
+- the primary cyan accent identifies active navigation, focus, and the main
+  call to action, while amber/red are reserved for actual state;
+- tabs, metric cards, forms, and tables use meaningful labels and tabular
+  numerals where values are compared; and
+- decorative serial codes, redundant kickers, ambient glows, fake counters,
+  and italic-only labels are intentionally omitted.
 
-## Signal Deck visual system
-
-The dashboard and sign-in now use **Signal Deck**, an opaque lighting-console
-language rather than frosted glass: solid equipment-bay surfaces, crisp rails,
-monospaced operational labels, and a subtle cyan/amber grid over the existing
-neutral canvas. The app bar exposes a live Lighting Ops signal, and the admin
-welcome deck promotes the single most urgent real action — pending checklists,
-open incidents, the next roster, or creating a service — instead of a generic
-hero. The original primary, secondary, tertiary, and neutral palette remains the
-only colour system; rose and amber retain their incident/weekend warning roles.
-
-The provided COG Lights photography is now intentionally part of the product:
-the sign-in shell frames a real worship-stage image and COG Lights mark, while
-the same worship-photo treatment carries the member and administrator welcome
-cards behind their operational content.
+Photography remains only where it supports orientation and identity: the sign-in
+stage and welcome surfaces retain their worship-stage imagery behind legible
+operational content.
 
 ## Design tokens
 
@@ -498,7 +513,8 @@ literal hex values when adding styles.
 
 Accent tints are derived from the established primary, secondary, and tertiary
 colours for status only; primary surfaces are opaque rather than glass. Typography
-uses Plus Jakarta Sans with a system monospace treatment for operational labels.
+uses Plus Jakarta Sans throughout; figures use tabular numerals when comparison
+matters, without decorative monospace labels.
 
 ## Starting over with clean data
 
@@ -532,6 +548,7 @@ flask --app run.py create-user --admin    # administrator
 flask --app run.py create-user            # member
 ```
 
+<<<<<<< HEAD
 Each command prompts for graduation year, first name, last name, email, and a
 password. Press **Enter** at the password prompt to use the temporary
 `member12345` password without a repeat prompt; type a custom password (at least
@@ -543,15 +560,32 @@ number for that year. For example, the first 2025 member is `2025-1-00001`; the
 next 2025 administrator is `2025-2-00002`. `00000` is reserved and cannot be
 issued; issued numbers are not recycled after an account is removed. To skip the
 prompts — handy for scripts or a throwaway test pair — pass the values as flags:
+=======
+Each command prompts for graduation year, first name, last name, email,
+**satellite**, and a password. Press **Enter** at the password prompt to use the
+temporary `member12345` password without a repeat prompt; type a custom password
+(at least 8 characters) and StandBy asks you to confirm it. After an account is
+created, the CLI prints a clear credential receipt with its member ID, name,
+satellite, and password.
+
+StandBy issues permanent IDs as `YYYY-S-NNNN`: graduation year, satellite code,
+and that satellite's next four-digit number for the year. The codes are Dasma
+`1`, Silang `2`, Jabez `3`, and Trece `4`. Each graduation year and satellite
+has its own sequence shared by members and administrators; for example, the
+first 2025 Dasma account is `2025-1-0001`, while the first 2025 Silang account
+is `2025-2-0001`. `0000` is reserved and cannot be issued; issued numbers are
+not recycled after an account is removed. To skip the prompts — handy for scripts
+or a throwaway test pair — pass the values as flags:
+>>>>>>> 79c07b13a72a4b3e5c0b02c2b24c74dbcb397461
 
 ```powershell
 flask --app run.py create-user --admin `
   --graduation-year 2025 --first-name Joshua --last-name Cruz `
-  --email joshua@example.com --password admin12345
+  --email joshua@example.com --location "COG Dasma" --password admin12345
 
 flask --app run.py create-user `
   --graduation-year 2025 --first-name Test --last-name Member `
-  --email member@example.com --password member12345
+  --email member@example.com --location "COG Silang" --password member12345
 ```
 
 Invalid graduation years, duplicate emails, exhausted ID sequences, and passwords under 8 characters are rejected.

@@ -48,7 +48,7 @@ class LoginForm(FlaskForm):
         "Member ID or email",
         validators=[DataRequired(), Length(max=120)],
         render_kw={
-            "placeholder": "2025-1-00001",
+            "placeholder": "2025-1-0001 or name@example.com",
             "autocomplete": "username",
             "autocapitalize": "none",
             "spellcheck": "false",
