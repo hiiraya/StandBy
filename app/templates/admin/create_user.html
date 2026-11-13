@@ -7,13 +7,6 @@
 <body>
 {% include 'partials/flash.html' %}
 
-    <div class="pulse-field" aria-hidden="true">
-        <span class="pulse pulse--primary pulse--a"></span>
-        <span class="pulse pulse--secondary pulse--b"></span>
-        <span class="pulse pulse--tertiary pulse--c"></span>
-        <span class="pulse pulse--primary pulse--d"></span>
-        <span class="pulse pulse--secondary pulse--e"></span>
-    </div>
 
     <div class="layout">
     {% include 'partials/sidebar.html' %}
@@ -23,9 +16,8 @@
             <div>
                 <h1>Add member</h1>
                 <p class="page-sub">
-                    Enter the graduation year and access level. StandBy assigns the permanent
-                    ID automatically, then the new member signs in with <strong>member12345</strong>
-                    and chooses their own password.
+                    Add their details and home satellite. StandBy assigns the permanent ID automatically;
+                    the member signs in with <strong>member12345</strong> and sets a personal password.
                 </p>
             </div>
             <a class="btn-ghost" href="{{ url_for('main.members') }}">Back to members</a>
@@ -81,7 +73,7 @@
                             {{ form.is_admin() }}
                             <span>Give this account administrator access</span>
                         </label>
-                        <p class="field-hint">The ID is assigned on save as <strong>year-satellite-next number</strong>. Satellite codes are Dasma&nbsp;1, Silang&nbsp;2, Jabez&nbsp;3, and Trece&nbsp;4; each graduation-year and satellite has its own four-digit sequence.</p>
+                        <p class="field-hint">The ID is assigned on save as <strong>YYYY-S-NNNN</strong>. Satellite codes are Dasma&nbsp;1, Silang&nbsp;2, Jabez&nbsp;3, and Trece&nbsp;4; each year and satellite has its own four-digit sequence.</p>
                     </div>
                 </div>
 

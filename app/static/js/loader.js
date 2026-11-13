@@ -23,7 +23,7 @@
     var MIN_VISIBLE_MS = 700;
     var MIN_MAIN_VISIBLE_MS = 320;
     var STUCK_TIMEOUT_MS = 15000;
-    var DEFAULT_LABEL = "Loading workspace";
+    var DEFAULT_LABEL = "Loading";
     var SKIP_PAGE_LOADER_KEY = "standby:skip-page-loader";
 
     var loader = document.querySelector("[data-loader]");
@@ -100,7 +100,7 @@
             spinner = document.createElement("div");
             spinner.className = "main-loader";
             spinner.setAttribute("aria-hidden", "true");
-            spinner.innerHTML = '<span class="main-loader__spinner"></span>';
+            spinner.innerHTML = '<span class="main-loader__content" role="status" aria-live="polite"><span class="main-loader__spinner" aria-hidden="true"></span><span class="main-loader__label">Loading page</span></span>';
             main.appendChild(spinner);
         }
         return spinner;

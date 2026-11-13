@@ -2,7 +2,6 @@
 <section class="calendar calendar--roster calendar--admin calendar--mobile-map panel" data-calendar data-year="{{ year }}" data-month="{{ month }}">
     <header class="calendar-bar calendar-bar--roster">
         <div class="calendar-heading">
-            <p class="calendar-kicker">Roster command map</p>
             <div class="calendar-heading-row">
                 <a class="cal-nav" href="{{ url_for('admin.schedule', year=prev_month[0], month=prev_month[1]) }}"
                    aria-label="Previous month">&larr;</a>
@@ -12,7 +11,6 @@
             </div>
         </div>
         <div class="calendar-tools">
-            <span class="calendar-view" aria-label="Current calendar view">Month view</span>
             <a class="cal-export"
                href="{{ url_for('admin.export_schedule', year=year, month=month) }}"
                download
@@ -26,10 +24,10 @@
 
     <p class="calendar-mobile-hint calendar-mobile-hint--admin">
         <span>Tap a date to build or review its service runs below.</span>
-        <span class="calendar-mobile-key" aria-label="Cyan marks published runs. Amber marks draft work.">
-            <span><i class="calendar-mobile-key__dot calendar-mobile-key__dot--live" aria-hidden="true"></i>Live</span>
-            <span><i class="calendar-mobile-key__dot calendar-mobile-key__dot--draft" aria-hidden="true"></i>Draft</span>
-        </span>
+            <span class="calendar-mobile-key" aria-label="Cyan marks published runs. Amber marks draft work.">
+                <span><i class="calendar-mobile-key__dot calendar-mobile-key__dot--live" aria-hidden="true"></i>Published</span>
+                <span><i class="calendar-mobile-key__dot calendar-mobile-key__dot--draft" aria-hidden="true"></i>Draft</span>
+            </span>
     </p>
     <div class="calendar-frame" aria-label="{{ month_name }} {{ year }} lighting roster calendar">
         <div class="calendar-inner">

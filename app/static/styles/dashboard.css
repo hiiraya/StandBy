@@ -303,7 +303,6 @@ body {
     max-width: 440px;
     padding-left: 24px;
     border-left: 1px solid var(--line-strong);
-    font-style: italic;
 }
 
 .verse-text {
@@ -840,103 +839,12 @@ body {
 }
 
 
-/* ------------------------------------------------------------------ *
- * Ambient pulse field
- * Soft palette-coloured circles drifting behind the content so the
- * dashboard never feels static. Purely decorative, never interactive.
- * ------------------------------------------------------------------ */
-
-.pulse-field {
-    position: fixed;
-    inset: 0;
-    z-index: 0;
-    overflow: hidden;
-    pointer-events: none;
-}
-
 .layout {
     position: relative;
     z-index: 1;
 }
 
-.pulse {
-    position: absolute;
-    border-radius: 50%;
-    filter: blur(70px);
-    opacity: 0.12;
-    animation: pulse-breathe 14s ease-in-out infinite;
-    will-change: transform, opacity;
-}
-
-.pulse--primary {
-    background: var(--primary);
-}
-
-.pulse--secondary {
-    background: var(--secondary);
-}
-
-.pulse--tertiary {
-    background: var(--tertiary);
-}
-
-.pulse--a {
-    width: 340px;
-    height: 340px;
-    top: -90px;
-    left: 8%;
-    animation-duration: 16s;
-}
-
-.pulse--b {
-    width: 260px;
-    height: 260px;
-    top: 34%;
-    right: 6%;
-    animation-duration: 12s;
-    animation-delay: -3s;
-}
-
-.pulse--c {
-    width: 300px;
-    height: 300px;
-    bottom: -110px;
-    left: 28%;
-    animation-duration: 18s;
-    animation-delay: -6s;
-}
-
-.pulse--d {
-    width: 200px;
-    height: 200px;
-    top: 12%;
-    right: 30%;
-    animation-duration: 10s;
-    animation-delay: -2s;
-}
-
-.pulse--e {
-    width: 240px;
-    height: 240px;
-    bottom: 8%;
-    right: 18%;
-    animation-duration: 15s;
-    animation-delay: -8s;
-}
-
-@keyframes pulse-breathe {
-    0%,
-    100% {
-        transform: scale(0.85);
-        opacity: 0.08;
-    }
-    50% {
-        transform: scale(1.15);
-        opacity: 0.22;
-    }
-}
-
-/* Small live dot for status pills and the pending card label */
+/* Compact status marker for pending work. */
 .pulse-dot {
     display: inline-block;
     width: 7px;
@@ -944,35 +852,7 @@ body {
     margin-right: 7px;
     border-radius: 50%;
     background: currentColor;
-    box-shadow: 0 0 0 0 currentColor;
-    animation: pulse-dot 2s ease-out infinite;
     vertical-align: middle;
-}
-
-@keyframes pulse-dot {
-    0% {
-        box-shadow: 0 0 0 0 currentColor;
-        opacity: 1;
-    }
-    70% {
-        box-shadow: 0 0 0 7px transparent;
-        opacity: 0.75;
-    }
-    100% {
-        box-shadow: 0 0 0 0 transparent;
-        opacity: 1;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .pulse,
-    .pulse-dot {
-        animation: none;
-    }
-
-    .pulse {
-        opacity: 0.1;
-    }
 }
 
 /* ------------------------------------------------------------------ *
@@ -1817,7 +1697,6 @@ body {
 .swap-reason {
     font-size: 11px;
     color: var(--text-muted);
-    font-style: italic;
 }
 
 @media (max-width: 860px) {
@@ -2788,24 +2667,6 @@ body.gate {
     color: var(--text-muted);
 }
 
-
-/* ------------------------------------------------------------------ *
- * Background motion
- * anime.js moves the glows around the viewport (background.js). The CSS
- * animation below is the fallback for when JS or anime.js is unavailable,
- * and is switched off as soon as the script takes over.
- * ------------------------------------------------------------------ */
-
-.js-background .pulse {
-    animation: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .pulse {
-        animation: none;
-        opacity: 0.12;
-    }
-}
 
 /* ------------------------------------------------------------------ *
  * Overview: welcome card over the worship photo

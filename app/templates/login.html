@@ -3,37 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0b0d14">
     <link rel="stylesheet" href="{{ url_for('static', filename='styles/palette.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='styles/loader.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='styles/login.css') }}">
-    <title>StandBy. - Login</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles/refinement.css') }}">
+    <title>StandBy. - Sign in</title>
 </head>
 <body>
-    <div class="page-loader" data-loader role="status" aria-live="polite" aria-label="Loading">
-        <div class="page-loader__inner">
-            <img class="page-loader__logo" src="{{ url_for('static', filename='images/logo.png') }}" alt="StandBy.">
-            <div class="page-loader__track" aria-hidden="true"><span class="page-loader__bar"></span></div>
-            <p class="page-loader__label" data-loader-label>Loading workspace</p>
-        </div>
-    </div>
-    <script>
-        // Hide the overlay before first paint when a fetch-based flow already showed it.
-        try {
-            if (sessionStorage.getItem("standby:skip-page-loader") === "1") {
-                sessionStorage.removeItem("standby:skip-page-loader");
-                document.currentScript.previousElementSibling.classList.add("page-loader--instant", "is-hidden");
-            }
-        } catch (error) { /* storage unavailable */ }
-    </script>
-    <div class="page-vignette"></div>
-
-    <div class="toast-container" aria-live="polite" aria-atomic="true">
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% for category, message in messages %}
-                <p class="toast {{ category }}" role="alert">{{ message }}</p>
-            {% endfor %}
-        {% endwith %}
-    </div>
+{% include 'partials/flash.html' %}
 
     <div class="login-shell">
         <aside class="login-visual" aria-labelledby="login-visual-title">
@@ -42,18 +20,15 @@
                  fetchpriority="high" decoding="async">
             <div class="login-visual-content">
                 <img class="login-visual-mark" src="{{ url_for('static', filename='images/cogligts.png') }}" alt="COG Lights">
-                <p class="login-visual-kicker">Lighting ministry / on cue</p>
-                <h2 id="login-visual-title">Every service starts with a clear signal.</h2>
-                <p>Plan the people, protect the gear, and keep the room ready for every moment that matters.</p>
+                <h2 id="login-visual-title">Lighting teams stay ready together.</h2>
+                <p>Plan the crew, protect the gear, and keep every service ready.</p>
             </div>
-            <span class="login-visual-index" aria-hidden="true">01 / STAGE</span>
         </aside>
 
         <div class="wrapper">
             <form method="post" data-ajax data-loader-message="Signing you in&hellip;">
-                <p class="login-kicker"><span aria-hidden="true"></span>Lighting operations</p>
-                <h1>StandBy.<br>on cue.</h1>
-                <p class="login-sub">Sign in to coordinate the crew, service run, and lighting systems from one clear board.</p>
+                <h1>Sign in to StandBy</h1>
+                <p class="login-sub">Coordinate the crew, service run, and lighting systems from one place.</p>
                 <div class="input-bx">
                     {{ form.hidden_tag() }}
                     <label for="{{ form.member_id.id }}">Member ID or email</label>
