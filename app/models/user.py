@@ -1,6 +1,8 @@
 from flask_login import UserMixin
+from sqlalchemy import event
+from sqlalchemy.orm import validates
 
-from app.constants import LOCATIONS
+from app.constants import LOCATIONS, validate_permanent_member_id
 from app.extensions import db, login_manager
 
 class User(UserMixin, db.Model):
@@ -13,12 +15,19 @@ class User(UserMixin, db.Model):
     is_admin = db.Column(db.Boolean, nullable=False, default=False)
     # Which satellite the member serves at.
     location = db.Column(db.String(40), nullable=False, default=LOCATIONS[0])
+    birthday = db.Column(db.Date, nullable=True)
+    phone_number = db.Column(db.String(30), nullable=True)
 
     # Profile picture, stored as a file name under instance/uploads/avatars/.
     avatar_filename = db.Column(db.String(255))
     # True for accounts an admin set up with a temporary password: the member is
     # sent to the password page before they can use the rest of the site.
     must_change_password = db.Column(db.Boolean, nullable=False, default=False)
+
+    @validates("member_id")
+    def validate_member_id(self, _key, value):
+        """Keep every stored member ID in the permanent canonical format."""
+        return validate_permanent_member_id(value)
 
     @property
     def full_name(self):
@@ -37,6 +46,19 @@ class User(UserMixin, db.Model):
     @property
     def role_label(self):
         return "Administrator" if self.is_admin else "Crew"
+
+
+@event.listens_for(User, "before_insert")
+def validate_new_user_member_id(_mapper, _connection, target):
+    """New accounts must use the satellite code issued for their location."""
+    # Apply the model default before validating so direct ORM creation has the
+    # same COG Dasma default as web and CLI creation.
+    target.location = target.location or LOCATIONS[0]
+    target.member_id = validate_permanent_member_id(
+        target.member_id,
+        location=target.location,
+    )
+
 
 @login_manager.user_loader
 def load_user(user_id):

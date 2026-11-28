@@ -7,13 +7,6 @@
 <body>
 {% include 'partials/flash.html' %}
 
-    <div class="pulse-field" aria-hidden="true">
-        <span class="pulse pulse--primary pulse--a"></span>
-        <span class="pulse pulse--secondary pulse--b"></span>
-        <span class="pulse pulse--tertiary pulse--c"></span>
-        <span class="pulse pulse--primary pulse--d"></span>
-        <span class="pulse pulse--secondary pulse--e"></span>
-    </div>
 
     <div class="layout">
     {% include 'partials/sidebar.html' %}
@@ -37,7 +30,7 @@
             {% endfor %}
             <a class="filter-tab filter-tab--toggle {{ 'is-active' if show_resolved }}"
                href="{{ url_for('admin.incidents', priority=active_priority or None, resolved=None if show_resolved else 1) }}">
-                {{ 'Hiding resolved' if not show_resolved else 'Showing resolved' }}
+                {{ 'Show resolved' if not show_resolved else 'Hide resolved' }}
             </a>
         </nav>
 

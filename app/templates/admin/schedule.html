@@ -7,38 +7,54 @@
 <body>
 {% include 'partials/flash.html' %}
 
-    <div class="pulse-field" aria-hidden="true">
-        <span class="pulse pulse--primary pulse--a"></span>
-        <span class="pulse pulse--secondary pulse--b"></span>
-        <span class="pulse pulse--tertiary pulse--c"></span>
-        <span class="pulse pulse--primary pulse--d"></span>
-        <span class="pulse pulse--secondary pulse--e"></span>
-    </div>
 
     <div class="layout">
     {% include 'partials/sidebar.html' %}
 
-    <main class="main" data-schedule-root
+    <main class="main main--schedule" data-schedule-root
           data-day-url="{{ url_for('admin.schedule_day', iso_day='__DATE__') }}">
-        <header class="page-head page-head--row">
+        <header class="page-head page-head--row schedule-page-head">
             <div>
-                <h1>Schedule</h1>
-                <p class="page-sub">
-                    Click a day to create Main, Mid, or other service slots, each with a
-                    Light Director, Light Assist, and Observer. Saving, swapping, and publishing happen in place — no page reloads.
+                <p class="schedule-page-eyebrow">Production planning</p>
+                <h1>Calendar</h1>
+                <p class="page-sub">Plan service runs, assign the lighting crew, and publish each roster without leaving the calendar.</p>
+                <p class="schedule-selected-date" data-schedule-selected-date aria-live="polite">
+                    <span>Planning for</span>
+                    <strong data-schedule-selected-date-value>{{ new_slot_day.strftime('%a, %b %d, %Y') }}</strong>
                 </p>
             </div>
-            <div data-schedule-actions>
-                {% include 'admin/partials/publish_all.html' %}
+            <div class="schedule-page-actions">
+                <a class="btn-primary schedule-add-slot" data-open-schedule-slot
+                   href="{{ url_for('admin.schedule', year=year, month=month, date=(selected or today).isoformat()) }}"
+                   aria-haspopup="dialog" aria-controls="schedule-slot-dialog"
+                   aria-label="Add service slot for {{ new_slot_day.strftime('%A, %b %d, %Y') }}">
+                    <span class="schedule-add-slot-icon" aria-hidden="true">+</span>
+                    <span class="schedule-add-slot-label">Add service slot</span>
+                </a>
+                <div data-schedule-actions>
+                    {% include 'admin/partials/publish_all.html' %}
+                </div>
             </div>
         </header>
 
-        <div data-schedule-calendar>
-            {% include 'admin/partials/calendar.html' %}
+        <div class="schedule-workbench">
+            <aside class="schedule-context" data-schedule-sidebar aria-label="Calendar controls">
+                {% include 'admin/partials/schedule_sidebar.html' %}
+            </aside>
+
+            <div class="schedule-workbench-main">
+                <div data-schedule-calendar>
+                    {% include 'admin/partials/calendar.html' %}
+                </div>
+
+                <div data-schedule-editor>
+                    {% include 'admin/partials/day_editor.html' %}
+                </div>
+            </div>
         </div>
 
-        <div data-schedule-editor>
-            {% include 'admin/partials/day_editor.html' %}
+        <div data-schedule-slot-modal>
+            {% include 'admin/partials/slot_modal.html' %}
         </div>
     </main>
     </div>

@@ -7,13 +7,6 @@
 <body>
 {% include 'partials/flash.html' %}
 
-    <div class="pulse-field" aria-hidden="true">
-        <span class="pulse pulse--primary pulse--a"></span>
-        <span class="pulse pulse--secondary pulse--b"></span>
-        <span class="pulse pulse--tertiary pulse--c"></span>
-        <span class="pulse pulse--primary pulse--d"></span>
-        <span class="pulse pulse--secondary pulse--e"></span>
-    </div>
 
     <div class="layout">
     {% include 'partials/sidebar.html' %}
@@ -21,31 +14,56 @@
     <main class="main">
         <header class="page-head">
             <h1>Report an Incident</h1>
-            <p class="page-sub">Log a fault, safety issue, or anything that needs the admins' attention.</p>
+            <p class="page-sub">A direct line to the team for faults, safety issues, and anything that needs attention.</p>
         </header>
 
-        <form class="panel" method="post" enctype="multipart/form-data"
+        <form class="panel incident-compose" method="post" enctype="multipart/form-data"
               data-loader-message="Sending your report&hellip;">
             {{ form.hidden_tag() }}
 
             <div class="field-grid">
-                <div class="field field--wide">
+                <div class="field field--full">
                     {{ form.title.label(class="field-label") }}
                     {{ form.title() }}
                     {% for error in form.title.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
                 </div>
 
-                <div class="field">
-                    {{ form.priority.label(class="field-label") }}
-                    {{ form.priority() }}
+                {% set priority_help = {
+                    'Low': 'Small issue; no service impact yet.',
+                    'Medium': 'Needs attention before the next service.',
+                    'High': 'Affects today\'s setup or service.',
+                    'Critical': 'Safety or service-stopping issue.'
+                } %}
+                <fieldset class="incident-choice-field field--full">
+                    <legend class="field-label">{{ form.priority.label.text }}</legend>
+                    <div class="incident-choice-grid incident-choice-grid--priority">
+                        {% for option in form.priority %}
+                        <label class="incident-choice incident-choice--{{ option.label.text | lower }}">
+                            {{ option(class="incident-choice-input") }}
+                            <span class="incident-choice-content">
+                                <strong>{{ option.label.text }}</strong>
+                                <small>{{ priority_help[option.label.text] }}</small>
+                            </span>
+                        </label>
+                        {% endfor %}
+                    </div>
                     {% for error in form.priority.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
-                </div>
+                </fieldset>
 
-                <div class="field">
-                    {{ form.location.label(class="field-label") }}
-                    {{ form.location() }}
+                <fieldset class="incident-choice-field field--full">
+                    <legend class="field-label">{{ form.location.label.text }}</legend>
+                    <div class="incident-choice-grid incident-choice-grid--location">
+                        {% for option in form.location %}
+                        <label class="incident-choice incident-location-choice">
+                            {{ option(class="incident-choice-input") }}
+                            <span class="incident-choice-content">
+                                <strong>{{ option.label.text }}</strong>
+                            </span>
+                        </label>
+                        {% endfor %}
+                    </div>
                     {% for error in form.location.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
-                </div>
+                </fieldset>
 
                 <div class="field field--full">
                     {{ form.description.label(class="field-label") }}
@@ -55,9 +73,35 @@
 
                 <div class="field field--full">
                     {{ form.photo.label(class="field-label") }}
-                    <div class="file-field">
-                        {{ form.photo(class="wtfinput file-input") }}
-                        <span class="file-hint" data-file-name>Optional PNG or JPG, up to 5 MB</span>
+                    <div class="photo-capture" data-photo-capture>
+                        {{ form.photo(class="wtfinput photo-file-input", **{'data-photo-input': 'incident'}) }}
+                        <label class="photo-upload-trigger" for="{{ form.photo.id }}" data-photo-trigger>
+                            <span class="photo-upload-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5"></path>
+                                    <path d="M5 15.5v3A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5v-3"></path>
+                                </svg>
+                            </span>
+                            <span class="photo-upload-copy">
+                                <strong>Attach incident photo</strong>
+                                <small>Optional PNG or JPG &middot; up to 5 MB</small>
+                            </span>
+                            <span class="photo-upload-browse">Browse</span>
+                        </label>
+                        <div class="photo-capture-actions">
+                            <button class="btn-ghost btn-ghost--small photo-camera-button" type="button" data-open-camera>
+                                <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M4 7h3l1.5-2h7L17 7h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"></path>
+                                    <circle cx="12" cy="13" r="3.5"></circle>
+                                </svg>
+                                Use camera
+                            </button>
+                            <span class="file-hint" data-file-name aria-live="polite">Add a photo when it will help the team identify the issue.</span>
+                        </div>
+                        <div class="photo-preview" data-photo-preview hidden>
+                            <img data-photo-preview-image alt="Selected incident photo preview">
+                            <span data-photo-preview-name></span>
+                        </div>
                     </div>
                     {% for error in form.photo.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
                 </div>
@@ -101,7 +145,6 @@
     </main>
     </div>
 
-    {% set page_scripts = ['js/checklist.js'] %}
     {% include 'partials/scripts.html' %}
 </body>
 </html>

@@ -9,10 +9,11 @@ from flask import (
     redirect,
     render_template,
     request,
+    send_file,
     url_for,
 )
 from flask_login import current_user
-from sqlalchemy import or_
+from sqlalchemy.orm import selectinload
 from werkzeug.security import generate_password_hash
 
 from app.auth import admin_required
@@ -37,8 +38,10 @@ from app.models.schedule import (
     STATUS_DRAFT,
     STATUS_PENDING,
 )
+from app.schedule_export import build_schedule_workbook
 from app.utils import today_pht, utcnow
 from app.services import (
+    allocate_member_id,
     checklist_status as get_checklist_status,
     latest_report_by_location,
     recent_reports,
@@ -54,41 +57,48 @@ def create_user():
     """Create an account with a temporary password the member must replace."""
     form = UserForm()
     if form.validate_on_submit():
-        member_id = form.member_id.data.strip()
         email = form.email.data.strip().lower()
         existing_user = db.session.scalar(
-            db.select(User).where(
-                or_(User.member_id == member_id, User.email == email)
-            )
+            db.select(User).where(User.email == email)
         )
         if existing_user:
-            flash("That member ID or email is already in use.", "error")
+            flash("That email is already in use.", "error")
         else:
-            user = User(
-                member_id=member_id,
-                firstname=form.firstname.data.strip(),
-                lastname=form.lastname.data.strip(),
-                email=email,
-                password_hash=generate_password_hash(DEFAULT_MEMBER_PASSWORD),
-                is_admin=form.is_admin.data,
-                location=form.location.data,
-                must_change_password=True,
-            )
-            db.session.add(user)
-            db.session.flush()
-            log_activity(
-                current_user,
-                "added a member",
-                f"{user.full_name} ({user.member_id}) · {user.location}",
-                url_for("main.members"),
-            )
-            db.session.commit()
-            flash(
-                f"{user.full_name} was added. They sign in with "
-                f"{DEFAULT_MEMBER_PASSWORD} and pick their own password straight away.",
-                "success",
-            )
-            return redirect(url_for("main.members"))
+            try:
+                member_id = allocate_member_id(
+                    form.graduation_year.data,
+                    form.location.data,
+                )
+            except ValueError as exc:
+                form.graduation_year.errors.append(str(exc))
+            else:
+                user = User(
+                    member_id=member_id,
+                    firstname=form.firstname.data.strip(),
+                    lastname=form.lastname.data.strip(),
+                    email=email,
+                    password_hash=generate_password_hash(DEFAULT_MEMBER_PASSWORD),
+                    is_admin=form.is_admin.data,
+                    location=form.location.data,
+                    birthday=form.birthday.data,
+                    phone_number=(form.phone_number.data or "").strip() or None,
+                    must_change_password=True,
+                )
+                db.session.add(user)
+                db.session.flush()
+                log_activity(
+                    current_user,
+                    "added a member",
+                    f"{user.full_name} ({user.member_id}) · {user.location}",
+                    url_for("main.members"),
+                )
+                db.session.commit()
+                flash(
+                    f"{user.full_name} was added as {user.member_id}. They sign in with "
+                    f"{DEFAULT_MEMBER_PASSWORD} and pick their own password straight away.",
+                    "success",
+                )
+                return redirect(url_for("main.members"))
 
     return render_template("admin/create_user.html", form=form)
 
@@ -232,7 +242,6 @@ def _build_schedule_context(year, month, selected, submitted=None, submitted_eve
 
     selected_events = []
     slot_forms = []
-    new_slot_form = None
     if selected is not None:
         # Selecting an adjacent month's day must still show the correct slots.
         selected_events = db.session.scalars(
@@ -243,11 +252,15 @@ def _build_schedule_context(year, month, selected, submitted=None, submitted_eve
         for event in selected_events:
             active_submitted = submitted if submitted_event_id == event.event_id else None
             slot_forms.append((event, _slot_form(users, selected, event, active_submitted)))
-        new_slot_form = _slot_form(
-            users,
-            selected,
-            submitted=submitted if submitted_event_id is None else None,
-        )
+
+    # The floating add-slot window is always ready. It defaults to the selected
+    # day and otherwise uses today, matching the old no-JavaScript link target.
+    new_slot_day = selected or today
+    new_slot_form = _slot_form(
+        users,
+        new_slot_day,
+        submitted=submitted if submitted_event_id is None else None,
+    )
 
     drafts = db.session.scalar(
         db.select(db.func.count(ScheduleEvent.event_id))
@@ -255,6 +268,9 @@ def _build_schedule_context(year, month, selected, submitted=None, submitted_eve
         .where(db.func.date(ScheduleEvent.starts_at) <= last)
         .where(ScheduleEvent.published_at.is_(None))
     )
+    draft_count = drafts or 0
+    service_count = len(events)
+    published_count = sum(1 for event in events if event.is_published)
 
     return {
         "year": year,
@@ -266,21 +282,26 @@ def _build_schedule_context(year, month, selected, submitted=None, submitted_eve
         "selected": selected,
         "selected_events": selected_events,
         "slot_forms": slot_forms,
+        "new_slot_day": new_slot_day,
         "new_slot_form": new_slot_form,
         "users": users,
         "roles": (ROLE_LD, ROLE_ASSIST, ROLE_OBSERVER),
         "role_abbr": ROLE_ABBR,
         "prev_month": _shift_month(year, month, -1),
         "next_month": _shift_month(year, month, 1),
-        "draft_count": drafts or 0,
+        "service_count": service_count,
+        "published_count": published_count,
+        "draft_count": draft_count,
         "now": utcnow(),
     }
 
 
 def _fragments(context):
     return {
+        "sidebar_html": render_template("admin/partials/schedule_sidebar.html", **context),
         "calendar_html": render_template("admin/partials/calendar.html", **context),
         "editor_html": render_template("admin/partials/day_editor.html", **context),
+        "slot_modal_html": render_template("admin/partials/slot_modal.html", **context),
         "actions_html": render_template("admin/partials/publish_all.html", **context),
         "selected": context["selected"].isoformat() if context["selected"] else None,
     }
@@ -343,6 +364,45 @@ def schedule():
 
     context = _build_schedule_context(year, month, selected)
     return render_template("admin/schedule.html", **context)
+
+
+@admin_bp.route("/schedule/export.xlsx")
+@admin_required
+def export_schedule():
+    """Download the visible calendar month as a print-ready Excel roster."""
+    today = today_pht()
+    try:
+        year = int(request.args.get("year", today.year))
+        month = int(request.args.get("month", today.month))
+        if not 1 <= month <= 12 or not 2000 <= year <= 2100:
+            raise ValueError
+    except (TypeError, ValueError):
+        year, month = today.year, today.month
+
+    first, last = _month_bounds(year, month)
+    events = db.session.scalars(
+        db.select(ScheduleEvent)
+        .options(
+            selectinload(ScheduleEvent.assignments).selectinload(
+                ScheduleAssignment.user
+            )
+        )
+        .where(db.func.date(ScheduleEvent.starts_at) >= first)
+        .where(db.func.date(ScheduleEvent.starts_at) <= last)
+        .order_by(ScheduleEvent.starts_at, ScheduleEvent.event_id)
+    ).unique().all()
+
+    workbook = build_schedule_workbook(events, year, month)
+    filename = f"lights-team-{MONTH_NAMES[month - 1].lower()}-{year}-schedule.xlsx"
+    return send_file(
+        workbook,
+        as_attachment=True,
+        download_name=filename,
+        mimetype=(
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        ),
+        max_age=0,
+    )
 
 
 @admin_bp.route("/schedule/day/<iso_day>")
