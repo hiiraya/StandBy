@@ -24,7 +24,6 @@ def create_app(config_class=Config):
         ChecklistReport,
         Equipment,
         IncidentReport,
-        MemberIdSequence,
         ScheduleAssignment,
         ScheduleEvent,
         User,

@@ -35,7 +35,6 @@ from app.forms import (
 from app.models import (
     ActivityLog,
     Attendance,
-    ChecklistItem,
     ChecklistReport,
     Equipment,
     IncidentReport,
@@ -43,9 +42,7 @@ from app.models import (
     ScheduleAssignment,
     ScheduleEvent,
     User,
-    log_activity,
 )
-from app.models.incident import PRIORITY_MEDIUM
 from app.models.schedule import STATUS_CONFIRMED, STATUS_DECLINED
 from app.services import checklist_status
 from app.utils import now_pht, utcnow
@@ -99,37 +96,20 @@ def index():
 @main_bp.route("/overview")
 @admin_required
 def overview():
-    now = now_pht()
     crew_total = _scalar(db.select(db.func.count(User.id)))
     checked_in = _scalar(
         db.select(db.func.count(db.distinct(Attendance.user_id))).where(
             Attendance.checked_out_at.is_(None)
         )
     )
-    # An active session is normally unique per person. De-duplicate defensively
-    # while retaining the full on-board roster for the operations context panel.
-    active_crew = []
-    active_ids = set()
-    active_records = db.session.scalars(
-        db.select(Attendance)
-        .where(Attendance.checked_out_at.is_(None))
-        .order_by(Attendance.checked_in_at.asc())
-    ).all()
-    for record in active_records:
-        if record.user is not None and record.user_id not in active_ids:
-            active_crew.append(record.user)
-            active_ids.add(record.user_id)
 
-    checklist = checklist_status(now.date())
+    checklist = checklist_status()
     gear_out, gear_total, gear_issues = _gear_totals()
-    greeting = "morning" if now.hour < 12 else "afternoon" if now.hour < 18 else "evening"
 
     return render_template(
         "overview.html",
         checked_in=checked_in,
         crew_total=crew_total,
-        active_crew=active_crew,
-        greeting=greeting,
         pending_checklists=checklist["pending"],
         checklist_total=checklist["total"],
         checklist_rows=checklist["rows"],
@@ -137,7 +117,7 @@ def overview():
         gear_total=gear_total,
         gear_issues=gear_issues,
         verse=VERSE,
-        **overview_digest(now),
+        **overview_digest(),
     )
 
 
@@ -175,8 +155,6 @@ def member_overview():
         .limit(5)
     ).all()
     pending_slots = [assignment for assignment in upcoming if assignment.is_pending]
-    confirmed_slots = [assignment for assignment in upcoming if assignment.is_confirmed]
-    greeting = "morning" if now.hour < 12 else "afternoon" if now.hour < 18 else "evening"
 
     messages = db.session.scalars(
         db.select(Notification)
@@ -196,12 +174,10 @@ def member_overview():
         verse=VERSE,
         today=today,
         now=now,
-        greeting=greeting,
         checklist_report=checklist_report,
         checklist_is_complete=checklist_report is not None,
         upcoming=upcoming,
         pending_slots=pending_slots,
-        confirmed_slots=confirmed_slots,
         messages=messages,
         unread_messages=unread_messages,
     )
@@ -211,15 +187,13 @@ def member_overview():
 INCIDENT_PRIORITIES = ("Critical", "High", "Medium", "Low")
 
 
-def overview_digest(now=None):
+def overview_digest():
     """The at-a-glance material for the overview page.
 
     Incident counts, the next few scheduled services, and the activity feed of
     what other admins have changed lately — this is what fills the lower half
     of the page instead of empty space.
     """
-    now = now or now_pht()
-
     # priority_rank is a Python property, so urgency is sorted in memory.
     open_reports = sorted(
         db.session.scalars(
@@ -251,7 +225,7 @@ def overview_digest(now=None):
     )
 
     # Upcoming = today onwards, in Philippine time.
-    start_of_today = datetime.combine(now.date(), time.min)
+    start_of_today = datetime.combine(now_pht().date(), time.min)
     upcoming = db.session.scalars(
         db.select(ScheduleEvent)
         .where(ScheduleEvent.starts_at >= start_of_today)
@@ -270,7 +244,7 @@ def overview_digest(now=None):
         "incident_resolved_7d": resolved_7d,
         "upcoming_events": upcoming,
         "activity_feed": activity,
-        "today": now.date(),
+        "today": now_pht().date(),
     }
 
 
@@ -288,85 +262,6 @@ def members():
         admin_count=sum(1 for person in people if person.is_admin),
         crew_count=sum(1 for person in people if not person.is_admin),
     )
-
-
-@main_bp.route("/members/<int:user_id>/remove", methods=["POST"])
-@admin_required
-def remove_member(user_id):
-    """Remove one account while keeping shared operational history usable."""
-    member = db.session.get(User, user_id)
-    if member is None:
-        abort(404)
-
-    if member.id == current_user.id:
-        flash("You cannot remove the account you are currently using.", "error")
-        return redirect(url_for("main.members"))
-
-    if member.is_admin:
-        remaining_admins = _scalar(
-            db.select(db.func.count(User.id)).where(
-                User.is_admin.is_(True),
-                User.id != member.id,
-            )
-        )
-        if remaining_admins == 0:
-            flash("Keep at least one administrator account active.", "error")
-            return redirect(url_for("main.members"))
-
-    member_id = member.member_id
-    member_name = member.full_name
-    avatar_filename = member.avatar_filename
-
-    # Private account data is removed. Shared operational records stay intact,
-    # but their optional actor/reporter references become anonymous.
-    db.session.execute(
-        db.delete(ScheduleAssignment).where(ScheduleAssignment.user_id == member.id)
-    )
-    db.session.execute(db.delete(Attendance).where(Attendance.user_id == member.id))
-    db.session.execute(db.delete(Notification).where(Notification.user_id == member.id))
-    db.session.execute(
-        db.update(ActivityLog)
-        .where(ActivityLog.actor_id == member.id)
-        .values(actor_id=None)
-    )
-    db.session.execute(
-        db.update(ChecklistItem)
-        .where(ChecklistItem.completed_by_id == member.id)
-        .values(completed_by_id=None)
-    )
-    db.session.execute(
-        db.update(ChecklistReport)
-        .where(ChecklistReport.submitted_by_id == member.id)
-        .values(submitted_by_id=None)
-    )
-    db.session.execute(
-        db.update(IncidentReport)
-        .where(IncidentReport.reported_by_id == member.id)
-        .values(reported_by_id=None)
-    )
-    db.session.execute(
-        db.update(IncidentReport)
-        .where(IncidentReport.resolved_by_id == member.id)
-        .values(resolved_by_id=None)
-    )
-    db.session.execute(
-        db.update(ScheduleEvent)
-        .where(ScheduleEvent.created_by_id == member.id)
-        .values(created_by_id=None)
-    )
-
-    db.session.delete(member)
-    log_activity(
-        current_user,
-        "removed a member",
-        f"{member_name} ({member_id}) was removed from the directory.",
-        url_for("main.members"),
-    )
-    db.session.commit()
-
-    _remove_upload(AVATAR_UPLOAD_SUBDIR, avatar_filename)
-    flash(f"{member_name} ({member_id}) was removed.", "success")
-    return redirect(url_for("main.members"))
 
 
 @main_bp.route("/members/<int:user_id>/avatar")
@@ -436,8 +331,6 @@ def profile():
                 current_user.lastname = details_form.lastname.data.strip()
                 current_user.email = email
                 current_user.location = details_form.location.data
-                current_user.birthday = details_form.birthday.data
-                current_user.phone_number = (details_form.phone_number.data or "").strip() or None
                 db.session.commit()
                 flash("Your details were saved.", "success")
                 return redirect(url_for("main.profile"))
@@ -446,8 +339,6 @@ def profile():
         details_form.firstname.data = current_user.firstname
         details_form.lastname.data = current_user.lastname
         details_form.email.data = current_user.email
-        details_form.birthday.data = current_user.birthday
-        details_form.phone_number.data = current_user.phone_number
         details_form.location.data = current_user.location
 
     return render_template(
@@ -725,8 +616,6 @@ def checklist():
                 operator=form.operator.data.strip(),
                 service_date=form.service_date.data,
                 venue=form.venue.data,
-                system_open_time=form.system_open_time.data,
-                system_off_time=form.system_off_time.data,
                 photo_filename=stored_name,
                 photo_original_name=original_name,
                 submitted_by_id=current_user.id,
@@ -940,12 +829,6 @@ def respond_assignment(assignment_id):
 def incidents():
     """Members log a problem and see the ones they reported."""
     form = IncidentForm()
-
-    # Radio groups should land on a sensible, deliberate default without
-    # overwriting a member's selection after a validation error.
-    if request.method == "GET":
-        form.priority.data = form.priority.data or PRIORITY_MEDIUM
-        form.location.data = form.location.data or current_user.location
 
     if form.validate_on_submit():
         try:
