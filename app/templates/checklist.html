@@ -1,46 +1,12 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="{{ url_for('static', filename='styles/palette.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='styles/loader.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='styles/dashboard.css') }}">
-    <title>StandBy. - Checklist</title>
+{% set page_title = "Checklist" %}
+{% include 'partials/head.html' %}
 </head>
 <body>
-    <div class="page-loader" data-loader role="status" aria-live="polite" aria-label="Loading">
-        <div class="page-loader__inner">
-            <img class="page-loader__logo" src="{{ url_for('static', filename='images/logo.png') }}" alt="StandBy.">
-            <div class="page-loader__track" aria-hidden="true"><span class="page-loader__bar"></span></div>
-            <p class="page-loader__label" data-loader-label>Loading workspace</p>
-        </div>
-    </div>
-    <script>
-        // Hide the overlay before first paint when a fetch-based flow already showed it.
-        try {
-            if (sessionStorage.getItem("standby:skip-page-loader") === "1") {
-                sessionStorage.removeItem("standby:skip-page-loader");
-                document.currentScript.previousElementSibling.classList.add("page-loader--instant", "is-hidden");
-            }
-        } catch (error) { /* storage unavailable */ }
-    </script>
+{% include 'partials/flash.html' %}
 
-    <div class="toast-container" aria-live="polite" aria-atomic="true">
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% for category, message in messages %}
-                <p class="toast {{ category }}" role="alert">{{ message }}</p>
-            {% endfor %}
-        {% endwith %}
-    </div>
-
-    <div class="pulse-field" aria-hidden="true">
-        <span class="pulse pulse--primary pulse--a"></span>
-        <span class="pulse pulse--secondary pulse--b"></span>
-        <span class="pulse pulse--tertiary pulse--c"></span>
-        <span class="pulse pulse--primary pulse--d"></span>
-        <span class="pulse pulse--secondary pulse--e"></span>
-    </div>
 
     <div class="layout">
     {% include 'partials/sidebar.html' %}
@@ -53,7 +19,7 @@
                 {%- if latest -%}
                     Last submission {{ latest.service_date.strftime('%b %d, %Y') }} by {{ latest.operator }}
                 {%- else -%}
-                    Attach a photo of the completed checklist for each service.
+                    Record the service window and attach a clear checklist photo for each service.
                 {%- endif -%}
             </p>
         </header>
@@ -90,11 +56,58 @@
                         {% endfor %}
                     </div>
 
-                    <div class="field">
+                    <fieldset class="service-window field--full">
+                        <legend class="field-label">System window <span class="muted">(PHT)</span></legend>
+                        <p class="service-window-copy">Log the time the system opened and the time it was switched off. Both fields are optional.</p>
+                        <div class="service-window-fields">
+                            <div class="field">
+                                {{ form.system_open_time.label(class="field-label") }}
+                                {{ form.system_open_time() }}
+                                {% for error in form.system_open_time.errors %}
+                                    <p class="field-error">{{ error }}</p>
+                                {% endfor %}
+                            </div>
+                            <div class="field">
+                                {{ form.system_off_time.label(class="field-label") }}
+                                {{ form.system_off_time() }}
+                                {% for error in form.system_off_time.errors %}
+                                    <p class="field-error">{{ error }}</p>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </fieldset>
+
+                    <div class="field field--full">
                         {{ form.photo.label(class="field-label") }}
-                        <div class="file-field">
-                            {{ form.photo(class="wtfinput file-input") }}
-                            <span class="file-hint" data-file-name>PNG or JPG, up to 5 MB</span>
+                        <div class="photo-capture" data-photo-capture>
+                            {{ form.photo(class="wtfinput photo-file-input", **{'data-photo-input': 'checklist'}) }}
+                            <label class="photo-upload-trigger" for="{{ form.photo.id }}" data-photo-trigger>
+                                <span class="photo-upload-icon" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5"></path>
+                                        <path d="M5 15.5v3A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5v-3"></path>
+                                    </svg>
+                                </span>
+                                <span class="photo-upload-copy">
+                                    <strong>Choose checklist photo</strong>
+                                    <small>PNG or JPG &middot; up to 5 MB</small>
+                                </span>
+                                <span class="photo-upload-browse">Browse</span>
+                            </label>
+                            <div class="photo-capture-actions">
+                                <button class="btn-ghost btn-ghost--small photo-camera-button" type="button" data-open-camera>
+                                    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M4 7h3l1.5-2h7L17 7h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"></path>
+                                        <circle cx="12" cy="13" r="3.5"></circle>
+                                    </svg>
+                                    Use camera
+                                </button>
+                                <span class="file-hint" data-file-name aria-live="polite">Take a clear, readable photo of the completed checklist.</span>
+                            </div>
+                            <div class="photo-preview" data-photo-preview hidden>
+                                <img data-photo-preview-image alt="Selected checklist preview">
+                                <span data-photo-preview-name></span>
+                            </div>
                         </div>
                         {% for error in form.photo.errors %}
                             <p class="field-error">{{ error }}</p>
@@ -114,12 +127,14 @@
 
             {% if reports %}
             <div class="table-wrap">
-                <table class="data-table">
+                <table class="data-table checklist-report-table">
                     <thead>
                         <tr>
                             <th>Date</th>
                             <th>Operator</th>
                             <th>Location</th>
+                            <th>System Open</th>
+                            <th>System Off</th>
                             <th>Checklist photo</th>
                             <th>Logged by</th>
                         </tr>
@@ -131,6 +146,12 @@
                             <td>{{ report.operator }}</td>
                             <td>
                                 <span class="pill pill--{{ report.venue | lower | replace(' ', '-') }}">{{ report.venue }}</span>
+                            </td>
+                            <td class="muted">
+                                {% if report.system_open_time %}{{ report.system_open_time.strftime('%I:%M %p').lstrip('0') }}{% else %}&mdash;{% endif %}
+                            </td>
+                            <td class="muted">
+                                {% if report.system_off_time %}{{ report.system_off_time.strftime('%I:%M %p').lstrip('0') }}{% else %}&mdash;{% endif %}
                             </td>
                             <td>
                                 {% if report.has_photo %}
@@ -159,7 +180,6 @@
     </main>
     </div>
 
-    {% set page_scripts = ['js/checklist.js'] %}
     {% include 'partials/scripts.html' %}
 </body>
 </html>

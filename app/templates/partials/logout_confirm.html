@@ -1,0 +1,18 @@
+{# Shared confirmation surface for every explicit log-out action. #}
+<dialog id="logout-confirmation" class="logout-dialog" data-logout-dialog aria-labelledby="logout-dialog-title"
+        aria-describedby="logout-dialog-description">
+    <form method="dialog" class="logout-dialog-card" data-ajax>
+        <header class="logout-dialog-head">
+            <div>
+                <p class="logout-dialog-kicker">Session control</p>
+                <h2 id="logout-dialog-title">Log out?</h2>
+            </div>
+            <button class="logout-dialog-close" type="submit" value="cancel" aria-label="Keep me signed in">&times;</button>
+        </header>
+        <p id="logout-dialog-description">Are you sure you want to log out? You will need to sign in again to return to the workspace.</p>
+        <div class="logout-dialog-actions">
+            <button class="btn-ghost btn-ghost--small" type="submit" value="cancel">Stay signed in</button>
+            <button class="btn-primary btn-primary--compact" type="button" data-confirm-logout>Log out</button>
+        </div>
+    </form>
+</dialog>
