@@ -1,12 +1,46 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-{% set page_title = "Checklist status" %}
-{% include 'partials/head.html' %}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles/palette.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles/loader.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles/dashboard.css') }}">
+    <title>StandBy. - Checklist Status</title>
 </head>
 <body>
-{% include 'partials/flash.html' %}
+    <div class="page-loader" data-loader role="status" aria-live="polite" aria-label="Loading">
+        <div class="page-loader__inner">
+            <img class="page-loader__logo" src="{{ url_for('static', filename='images/logo.png') }}" alt="StandBy.">
+            <div class="page-loader__track" aria-hidden="true"><span class="page-loader__bar"></span></div>
+            <p class="page-loader__label" data-loader-label>Loading workspace</p>
+        </div>
+    </div>
+    <script>
+        // Hide the overlay before first paint when a fetch-based flow already showed it.
+        try {
+            if (sessionStorage.getItem("standby:skip-page-loader") === "1") {
+                sessionStorage.removeItem("standby:skip-page-loader");
+                document.currentScript.previousElementSibling.classList.add("page-loader--instant", "is-hidden");
+            }
+        } catch (error) { /* storage unavailable */ }
+    </script>
 
+    <div class="toast-container" aria-live="polite" aria-atomic="true">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <p class="toast {{ category }}" role="alert">{{ message }}</p>
+            {% endfor %}
+        {% endwith %}
+    </div>
+
+    <div class="pulse-field" aria-hidden="true">
+        <span class="pulse pulse--primary pulse--a"></span>
+        <span class="pulse pulse--secondary pulse--b"></span>
+        <span class="pulse pulse--tertiary pulse--c"></span>
+        <span class="pulse pulse--primary pulse--d"></span>
+        <span class="pulse pulse--secondary pulse--e"></span>
+    </div>
 
     <div class="layout">
     {% include 'partials/sidebar.html' %}
@@ -21,11 +55,11 @@
         </header>
 
         <form class="status-filter" method="get" action="{{ url_for('admin.checklist_status') }}">
-            <label class="field-label" for="date">Date</label>
+            <label class="field-label" for="date">Check another date</label>
             <div class="status-filter-row">
                 <input class="wtfinput" type="date" id="date" name="date"
                        value="{{ day.isoformat() }}" max="{{ today.isoformat() }}">
-                <button class="btn-primary" type="submit">View status</button>
+                <button class="btn-primary" type="submit">Show</button>
                 {% if day != today %}
                 <a class="btn-ghost" href="{{ url_for('admin.checklist_status') }}">Back to today</a>
                 {% endif %}
@@ -46,8 +80,6 @@
                 {% if row.report %}
                 <dl class="status-facts">
                     <div><dt>Operator</dt><dd>{{ row.report.operator }}</dd></div>
-                    <div><dt>System Open</dt><dd>{% if row.report.system_open_time %}{{ row.report.system_open_time.strftime('%I:%M %p').lstrip('0') }} PHT{% else %}&mdash;{% endif %}</dd></div>
-                    <div><dt>System Off</dt><dd>{% if row.report.system_off_time %}{{ row.report.system_off_time.strftime('%I:%M %p').lstrip('0') }} PHT{% else %}&mdash;{% endif %}</dd></div>
                     <div><dt>Logged</dt><dd>{{ row.report.created_at | ph_time }} PHT</dd></div>
                     <div><dt>By</dt><dd>
                         {%- if row.report.submitted_by -%}
@@ -80,14 +112,12 @@
             <h2 class="panel-title">Recent submissions</h2>
             {% if recent %}
             <div class="table-wrap">
-                <table class="data-table checklist-report-table">
+                <table class="data-table">
                     <thead>
                         <tr>
                             <th>Service date</th>
                             <th>Location</th>
                             <th>Operator</th>
-                            <th>System Open</th>
-                            <th>System Off</th>
                             <th>Logged</th>
                             <th>Photo</th>
                         </tr>
@@ -98,8 +128,6 @@
                             <td>{{ report.service_date.strftime('%b %d, %Y') }}</td>
                             <td><span class="pill pill--{{ report.venue | lower | replace(' ', '-') }}">{{ report.venue }}</span></td>
                             <td>{{ report.operator }}</td>
-                            <td class="muted">{% if report.system_open_time %}{{ report.system_open_time.strftime('%I:%M %p').lstrip('0') }} PHT{% else %}&mdash;{% endif %}</td>
-                            <td class="muted">{% if report.system_off_time %}{{ report.system_off_time.strftime('%I:%M %p').lstrip('0') }} PHT{% else %}&mdash;{% endif %}</td>
                             <td class="muted">{{ report.created_at | ph_time }} PHT</td>
                             <td>
                                 {% if report.has_photo %}

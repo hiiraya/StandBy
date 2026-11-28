@@ -7,6 +7,13 @@
 <body>
 {% include 'partials/flash.html' %}
 
+    <div class="pulse-field" aria-hidden="true">
+        <span class="pulse pulse--primary pulse--a"></span>
+        <span class="pulse pulse--secondary pulse--b"></span>
+        <span class="pulse pulse--tertiary pulse--c"></span>
+        <span class="pulse pulse--primary pulse--d"></span>
+        <span class="pulse pulse--secondary pulse--e"></span>
+    </div>
 
     <div class="layout">
     {% include 'partials/sidebar.html' %}
@@ -14,6 +21,7 @@
     <main class="main" data-member-schedule>
         <header class="page-head page-head--row member-schedule-head">
             <div>
+                <p class="calendar-kicker">Personal service calendar</p>
                 <h1>My Schedule</h1>
                 <p class="page-sub">
                     {% if pending_count %}
@@ -31,9 +39,10 @@
             </div>
         </header>
 
-        <section class="calendar calendar--roster calendar--member calendar--mobile-map panel" data-member-calendar>
+        <section class="calendar calendar--roster calendar--member panel" data-member-calendar>
             <header class="calendar-bar calendar-bar--roster">
                 <div class="calendar-heading">
+                    <p class="calendar-kicker">My assigned slots</p>
                     <div class="calendar-heading-row">
                         <a class="cal-nav" href="{{ url_for('main.my_schedule', year=prev_month[0], month=prev_month[1]) }}"
                            aria-label="Previous month">&larr;</a>
@@ -43,21 +52,21 @@
                     </div>
                 </div>
                 <div class="calendar-tools">
+                    <span class="calendar-view">My calendar</span>
                     <a class="cal-today" href="{{ url_for('main.my_schedule') }}">Today</a>
                 </div>
             </header>
 
-            <p class="calendar-mobile-hint">Tap a date to open its full roster below.</p>
-            <div class="calendar-frame" aria-label="{{ month_name }} {{ year }} personal service calendar">
+            <p class="calendar-scroll-hint">
+                <span aria-hidden="true">↔</span> Swipe to browse all seven days, then tap a date for your roster.
+            </p>
+            <div class="calendar-scroll" role="region" tabindex="0"
+                 aria-label="{{ month_name }} {{ year }} personal service calendar. Swipe or scroll horizontally to browse the full week.">
                 <div class="calendar-inner">
                     <div class="calendar-grid calendar-grid--head">
                         {% for label in ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] %}
                         {% set weekend_class = 'cal-dow--saturday' if loop.index0 == 5 else ('cal-dow--sunday' if loop.index0 == 6 else '') %}
-                        {% set short_label = 'Tu' if label == 'Tue' else ('Th' if label == 'Thu' else label[0]) %}
-                        <div class="cal-dow {{ weekend_class }}">
-                            <span class="cal-dow-label">{{ label }}</span>
-                            <span class="cal-dow-short" aria-hidden="true">{{ short_label }}</span>
-                        </div>
+                        <div class="cal-dow {{ weekend_class }}">{{ label }}</div>
                         {% endfor %}
                     </div>
                     <div class="calendar-grid calendar-grid--slots member-calendar-grid">
@@ -76,11 +85,6 @@
                                    href="{{ url_for('main.my_schedule', year=year, month=month, date=cell_date) }}"
                                    aria-label="Show my roster for {{ cell_date }}{% if day_assignments %}, {{ day_assignments | length }} assigned slot{{ '' if day_assignments | length == 1 else 's' }}{% endif %}">
                                     <span class="cal-day">{{ day }}</span>
-                                    {% if day_assignments %}
-                                    <span class="member-calendar-signal member-calendar-signal--{{ day_assignments[0].status }}" aria-hidden="true">
-                                        <i></i><span>{{ day_assignments | length }}</span>
-                                    </span>
-                                    {% endif %}
                                     {% for assignment in day_assignments %}
                                     {% set role_tone = 'director' if assignment.role == 'Light Director' else ('assist' if assignment.role == 'Light Assist' else 'observer') %}
                                     <span class="member-cal-slot member-cal-slot--{{ assignment.status }} member-cal-slot--role-{{ role_tone }}">
@@ -103,6 +107,7 @@
         <section class="panel member-roster-detail" aria-live="polite">
             <header class="member-roster-detail-head">
                 <div>
+                    <p class="calendar-kicker">Daily lighting roster</p>
                     <h2>{{ selected.strftime('%A, %b %d, %Y') }}</h2>
                     <p class="page-sub">Your assigned slots are shown in the same role-by-role format used by the lighting team.</p>
                 </div>
@@ -132,7 +137,7 @@
                             <span class="member-roster-person" role="cell">
                                 {% if crew_assignment %}
                                     <strong>{{ crew_assignment.user.full_name }}</strong>
-                                    {% if crew_assignment.user_id == current_user.id %}<span class="member-roster-you">You</span>{% endif %}
+                                    {% if crew_assignment.user_id == current_user.id %}<em>You</em>{% endif %}
                                 {% else %}
                                     <span class="muted">Unassigned</span>
                                 {% endif %}

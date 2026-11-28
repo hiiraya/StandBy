@@ -1,6 +1,5 @@
 from flask import Blueprint, flash, redirect, render_template, url_for
 from flask_login import login_user, logout_user
-from sqlalchemy import or_
 from werkzeug.security import check_password_hash
 
 from app.extensions import db
@@ -13,19 +12,11 @@ login_bp = Blueprint("login", __name__)
 def index():
     form = LoginForm()
     if form.validate_on_submit():
-        identifier = form.member_id.data.strip()
-        # IDs are exact, while email is conventionally case-insensitive. Keep
-        # the failure response generic so this lookup does not reveal accounts.
         user = db.session.scalar(
-            db.select(User).where(
-                or_(
-                    User.member_id == identifier,
-                    db.func.lower(User.email) == identifier.casefold(),
-                )
-            )
+            db.select(User).where(User.member_id == form.member_id.data.strip())
         )
         if user is None or not check_password_hash(user.password_hash, form.password.data):
-            flash("The member ID, email, or password is incorrect.", "error")
+            flash("The member ID or password is incorrect.", "error")
         else:
             login_user(user)
             return redirect(url_for("main.index"))

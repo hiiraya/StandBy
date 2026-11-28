@@ -7,6 +7,13 @@
 <body>
 {% include 'partials/flash.html' %}
 
+    <div class="pulse-field" aria-hidden="true">
+        <span class="pulse pulse--primary pulse--a"></span>
+        <span class="pulse pulse--secondary pulse--b"></span>
+        <span class="pulse pulse--tertiary pulse--c"></span>
+        <span class="pulse pulse--primary pulse--d"></span>
+        <span class="pulse pulse--secondary pulse--e"></span>
+    </div>
 
     <div class="layout">
     {% include 'partials/sidebar.html' %}
@@ -16,8 +23,8 @@
             <div>
                 <h1>Add member</h1>
                 <p class="page-sub">
-                    Add their details and home satellite. StandBy assigns the permanent ID automatically;
-                    the member signs in with <strong>member12345</strong> and sets a personal password.
+                    The new member signs in with <strong>member12345</strong> and is
+                    asked to choose their own password before they can go any further.
                 </p>
             </div>
             <a class="btn-ghost" href="{{ url_for('main.members') }}">Back to members</a>
@@ -30,10 +37,9 @@
 
                 <div class="field-grid">
                     <div class="field">
-                        {{ form.graduation_year.label(class="field-label") }}
-                        {{ form.graduation_year(class="wtfinput") }}
-                        <p class="field-hint">Used as the first part of the permanent ID, for example <strong>2025</strong>.</p>
-                        {% for error in form.graduation_year.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+                        {{ form.member_id.label(class="field-label") }}
+                        {{ form.member_id(class="wtfinput") }}
+                        {% for error in form.member_id.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
                     </div>
                     <div class="field">
                         {{ form.email.label(class="field-label") }}
@@ -50,30 +56,17 @@
                         {{ form.lastname(class="wtfinput") }}
                         {% for error in form.lastname.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
                     </div>
-                    <div class="field">
-                        {{ form.birthday.label(class="field-label") }}
-                        {{ form.birthday(class="wtfinput") }}
-                        <p class="field-hint">Optional &middot; shown without the birth year.</p>
-                        {% for error in form.birthday.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
-                    </div>
-                    <div class="field">
-                        {{ form.phone_number.label(class="field-label") }}
-                        {{ form.phone_number(class="wtfinput") }}
-                        <p class="field-hint">Optional &middot; available to signed-in crew.</p>
-                        {% for error in form.phone_number.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
-                    </div>
                     <div class="field field--full">
                         {{ form.location.label(class="field-label") }}
                         {{ form.location(class="wtfinput") }}
                         <p class="field-hint">The satellite they serve at.</p>
                         {% for error in form.location.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
                     </div>
-                    <div class="field field--full account-allocation-note">
+                    <div class="field field--full">
                         <label class="checkbox-row">
                             {{ form.is_admin() }}
                             <span>Give this account administrator access</span>
                         </label>
-                        <p class="field-hint">The ID is assigned on save as <strong>YYYY-S-NNNN</strong>. Satellite codes are Dasma&nbsp;1, Silang&nbsp;2, Jabez&nbsp;3, and Trece&nbsp;4; each year and satellite has its own four-digit sequence.</p>
                     </div>
                 </div>
 

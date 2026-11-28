@@ -40,60 +40,36 @@ flask --app run.py db upgrade
 For future model changes, generate and apply a migration with `flask --app run.py db migrate -m "Describe the change"` and `flask --app run.py db upgrade`. Keep the `migrations/` directory in version control.
 
 The latest revisions add `user.avatar_filename`, `user.must_change_password`,
-`user.location`, `user.birthday`, and `user.phone_number` (`9f1c4d2ba7e3`,
-`3c7b9e10d5a2`, `c5f203f7b671`), rename the old `COG Dasma-Main` venue to
-`COG Dasma` in every table (`d5e8a1f47c93`), add the `activity_log` table
-behind the overview's admin-activity panel (`e2a64b8f1c07`), add
-`schedule_event.slot_name` (`bbd1e9d0a1c2`) so a date can hold separate Main,
-Mid, and other service rosters, and convert permanent member IDs to the
-satellite-scoped format (`f4b9c72d1e35`). Run `db upgrade` after pulling to get
-them.
-
-The satellite-ID migration updates existing accounts using their current
-satellite: IDs are now `YYYY-S-NNNN`, where `S` is Dasma `1`, Silang `2`, Jabez
-`3`, or Trece `4`. For example, a COG Dasma account in the 2025 batch receives
-`2025-1-0001`. The code reflects the satellite at the time the ID is issued;
-changing a profile's current satellite does not change its permanent ID. Existing
-users can keep signing in with their saved profile email as an alternative to
-their newly issued Member ID.
+and `user.location` (`9f1c4d2ba7e3`, `3c7b9e10d5a2`), rename the old
+`COG Dasma-Main` venue to `COG Dasma` in every table (`d5e8a1f47c93`), add the
+`activity_log` table behind the overview's admin-activity panel (`e2a64b8f1c07`),
+and add `schedule_event.slot_name` (`bbd1e9d0a1c2`) so a date can hold separate
+Main, Mid, and other service rosters. Run `db upgrade` after pulling to get them.
 
 ## Demo data
 
 To fill a fresh database with sample crew accounts, crew check-in data, checklist
-items, equipment, and calendar schedules (useful for working on the dashboard),
-run:
+items, equipment, and schedule cues (useful for working on the dashboard), run:
 
 ```powershell
 flask --app run.py seed-demo
 ```
 
-The command asks which calendar month should receive the debug schedule; enter
-`YYYY-MM` (for example, `2026-11`). It adds a complete Sunday lighting board to
-that month across Dasma, Silang, Trece, and Jabez, including a mix of saved draft
-and published slots. For scripting, pass the month directly:
-
-```powershell
-flask --app run.py seed-demo --schedule-month 2026-11
-```
-
 The command refuses to run against a database that already has data unless you
-pass `--force`, which only tops up missing demo rows. With `--force`, it never
-duplicates service slots in the chosen month; select another month to add another
-calendar board. It creates the demo accounts listed below; sign in with
-`2025-1-0001` / `standby123`.
+pass `--force`, which only tops up tables that are still empty. It creates the
+demo accounts listed below; sign in with `SB-001` / `standby123`.
 
 ## Admin overview dashboard
 
-The administrator overview is a task-led **production command dashboard**. A
-profile-and-context panel with the full checked-in crew roster and a **View all
-members** handoff, three live readiness lanes, an action queue, operational
-statistics, recent activity, and a calendar agenda share the same full-canvas
-layout used by the member view. The greeting retains the current
-date, satellite, and supporting verse; the verse text and reference live in the
-`VERSE` dictionary at the top of `app/routes/main.py`.
+The administrator overview opens with a full-width welcome banner that greets the signed-in
+member by full name over the worship photo at
+`app/static/images/bgorng.jpeg` and shows a Bible verse. The verse text and
+reference live in the `VERSE` dictionary at the top of `app/routes/main.py`;
+swap the photo by replacing that file (or point `--welcome-photo` in
+`overview.html` somewhere else).
 
-Every lane, task, statistic, and agenda entry is read from the database on each
-request, and each one links to the page behind it:
+Below that, every card is read from the database on each request, and each card
+links to the page behind it:
 
 | Card | Source | Goes to |
 | --- | --- | --- |
@@ -101,15 +77,13 @@ request, and each one links to the page behind it:
 | Pending Checklists | locations with no `checklist_report` for today, over the number of locations | Checklist Status (admins) / Checklist (everyone else) |
 | Gear Registry | summed `equipment.quantity` for `Checked Out`, plus items flagged `Maintenance` or `Missing` | Inventory |
 
-The central action queue prioritizes pending satellite checklists, flagged gear,
-and urgent open reports. Its adjacent statistics panel and right-side calendar
-use the following live sources:
+Below the cards, three panels fill out the page:
 
-| Surface | Source |
+| Panel | Source |
 | --- | --- |
-| Action queue | pending checklist locations, flagged `equipment`, and the most urgent open `incident_report` rows |
-| Calendar agenda | the next four `schedule_event` rows from today onwards (PHT), with time, venue, and confirmed/total crew |
-| Operations log | the newest `activity_log` entries — publishing or updating service slots, swapping crew, adding members, resolving incidents, removing slots |
+| Incident reports | open `incident_report` rows, counted by priority with a bar per level, the four most urgent, and how many were resolved in the last seven days |
+| Upcoming events | the next four `schedule_event` rows from today onwards (PHT), with time, venue, and confirmed/total crew |
+| Admin activity | the newest six `activity_log` entries — publishing or updating service slots, swapping crew, adding members, resolving incidents, removing slots |
 
 `activity_log` is written by the admin routes (`log_activity()` in
 `app/models/activity.py`); it is an audit trail, separate from the per-member
@@ -121,33 +95,31 @@ Timestamps are stored as naive UTC and rendered through the `ph_time` /
 
 ## Member overview dashboard
 
-Crew land on **My Overview** (`/my-overview`) after a normal sign-in. It uses
-the same command-dashboard composition as the administrator view—a personal
-profile/context panel, three current-work lanes, a task queue, compact
-statistics, recent updates, and a right-side personal calendar—while exposing
-only that crew member's information:
+Crew land on **My Overview** (`/my-overview`) after a normal sign-in. It uses the
+same full-name worship-photo welcome card and Genesis 1:3 verse as the admin
+view, but only exposes information belonging to that crew member:
 
 - **Today's checklist** is explicitly *Completed* or *Pending* for the member's
   own satellite. A matching `checklist_report` for the current PHT date marks it
-  complete for that satellite and shows the operator/time; otherwise the lane and
-  task queue link to the checklist-photo upload.
-- **My service slots** shows the crew member's upcoming published assignments,
-  confirmed count, and any `pending` confirmations.
+  complete for that satellite and shows the operator/time; otherwise the card
+  links to the checklist-photo upload.
+- **My service slots** shows the crew member's upcoming published assignments and
+  calls out any `pending` confirmations.
 - **Admin messages** is the four newest personal `notification` rows, including
   publish, swap, and roster-change notices, with an unread count and a link to
   the complete Notifications page.
-- The personal calendar shows upcoming slot, time, venue, and role. A member
-  cannot see other members' schedules or the admin operations digest from this
-  page.
+- The lower panels list the next five service runs with location/time/role,
+  repeat today's checklist state, and show the latest messages from the admin
+  team. A member cannot see other members' schedules or the admin operations
+  digest from this page.
 
 ## Checklist status (admin only)
 
 `/admin/checklist-status` answers "which locations still owe a checklist?" for a
 given day (today by default, `?date=YYYY-MM-DD` to look back). Each location gets
-a card showing *Submitted* with the operator, System Open/System Off times (when
-recorded), timestamp, and photo link, or *Pending* with the last date it did
-submit — or a note that it never has. The ten most recent submissions are listed
-underneath.
+a card showing *Submitted* with the operator, timestamp, and photo link, or
+*Pending* with the last date it did submit — or a note that it never has. The ten
+most recent submissions are listed underneath.
 
 A location counts as submitted when a `checklist_report` exists for it with a
 matching `service_date`; if several were logged, the most recent wins. The same
@@ -155,17 +127,15 @@ calculation feeds the overview card, and both live in `app/services.py`
 (`checklist_status()`).
 
 The route is protected by `admin_required` (403 for signed-in non-admins, and a
-login redirect for anonymous visitors). The production header's Checklist link
-only renders for admins, and non-admin users see the Checklist form instead when
-they click the overview card. Location names come from `LOCATIONS` in
-`app/models/checklist.py`.
+login redirect for anonymous visitors). The sidebar link only renders for
+admins, and non-admin users see the Checklist form instead when they click the
+overview card. Location names come from `LOCATIONS` in `app/models/checklist.py`.
 
 ## Who can see what
 
-Operations are administrator-only. Every signed-in page renders the same shared
-production header (`templates/partials/sidebar.html`) and its role-aware mobile
-drawer; administrator-only destinations are omitted unless
-`current_user.is_admin`.
+Operations are administrator-only. Members get a Personal section instead, and
+every page renders the same shared sidebar (`templates/partials/sidebar.html`)
+which hides the Operations links unless `current_user.is_admin`.
 
 | Area | Admin | Member |
 | --- | --- | --- |
@@ -174,7 +144,7 @@ drawer; administrator-only destinations are omitted unless
 | Schedule (create service slots, assign crew) | yes | no (403) |
 | Checklist Status, Incident Reports | yes | no (403) |
 | My Schedule (confirm / decline) | yes | yes |
-| Checklist (service window + photo) | yes | yes |
+| Checklist (upload photo) | yes | yes |
 | Report an Incident | yes | yes |
 | Your account, change password | yes | yes |
 
@@ -184,20 +154,14 @@ non-admins, login redirect for visitors), not just by hiding links.
 
 ## Members, profiles, and sign-in
 
-**Members page** (`/members`, admin only) is a crew directory using the same
-restrained dark panel, cyan focus, and compact fact-row language as the rest of
-the workspace. Each card has the member picture or initials, name, ID, role,
-satellite, birthday (month/day only), email, and contact number as read-only
-facts. Administrators retain a protected remove-member control for other
-accounts. The search box finds a name, ID, satellite, birthday, or contact
-number.
+**Members page** (`/members`, admin only) lists every account in the database —
+picture or initials, name, member ID, satellite, email, and whether they are an
+administrator — with a search box (name, ID, email, or satellite) and an *Add
+member* button.
 
 **Adding a member.** `/admin/users/new` (or the button on the members page) asks
-for graduation year, name, email, **satellite**, administrator access, and
-optional birthday/contact number. It issues the next permanent member ID from
-the graduation year, satellite code, and that satellite's own sequence,
-automatically, then creates the account with the shared default password
-**`member12345`** and `must_change_password` set.
+for the member ID, name, email, and **satellite**, then creates the account with
+the shared default password **`member12345`** and `must_change_password` set.
 The first sign-in goes straight to a **New password** dialog; the rest of the
 site stays shut until it is saved, and logging out is the only other option.
 
@@ -217,19 +181,19 @@ on the members page.
 uploads it immediately. PNG or JPG, up to 5 MB, checked by extension *and* magic
 bytes. Files live in `instance/uploads/avatars/` and are served through
 `/members/<id>/avatar`, not from `/static`. Replacing a picture deletes the old
-file; *Remove picture* falls back to initials. The picture shows in the
-production header, on your account page, and on the members page. Without
-JavaScript a `<noscript>` upload button covers the same ground.
+file; *Remove picture* falls back to initials. The picture shows in the sidebar,
+on your account page, and on the members page. Without JavaScript a `<noscript>` upload
+button covers the same ground.
 
-The same page edits name, email, satellite, birthday, and contact number.
+The same page edits name, email, and satellite.
 
-**Getting to your account.** The signed-in identity at the right of the
-production header is the profile link. It shows your avatar or initials, name,
-and role; the mobile drawer keeps the same account card as its fallback.
+**Getting to your account.** There is no nav item for it: the sidebar footer
+(your picture and name) is the link, and it never shows an active/selected state,
+so nothing is highlighted while you are on that page.
 
-**Logging out.** The header has an accessible icon-only *Log out* control; the
-mobile drawer also exposes a labelled *Log out* button. Both are POST forms with
-a CSRF token that end the session and return to the login page.
+**Logging out.** The sidebar footer under your name shows your picture, name,
+role, member ID, and a *Log out* button — a POST form with a CSRF token that
+ends the session and returns to the login page.
 
 ## Time zone
 
@@ -248,18 +212,12 @@ tzinfo — only the display and the "what day is it" logic are local.
 
 ## Scheduling
 
-Admins schedule from a **month calendar** at `/admin/schedule`. On desktop it is
-a full calendar workbench: a left context rail provides a real mini-calendar,
-month navigation, live slot/published/draft totals, and Excel export, while the
-main canvas shows the detailed roster grid and selected-day editor. A day can
-contain more than one named **service slot** — for example, *Sunday Service ·
-Main slot* and *Sunday Service · Mid slot*. Clicking a day selects it in place
-without scrolling the workspace; **Add service slot** opens a focused floating
-window for that selected date (or today until a date is selected). On phones,
-that same planner is a bottom sheet so its service, time, and lighting-role
-fields stay in reach. Each slot has its own service name, slot name, time,
-satellite, notes, and exactly these
-lighting roles (there is no worship-leader or preacher field):
+Admins schedule from a **month calendar** at `/admin/schedule`. A day can contain
+more than one named **service slot** — for example, *Sunday Service · Main slot*
+and *Sunday Service · Mid slot*. Clicking a day opens all of its roster cards
+below the calendar, plus an *Add another service slot* card. Each slot has its
+own service name, slot name, time, satellite, notes, and exactly these lighting
+roles (there is no worship-leader or preacher field):
 
 | Role | Required |
 | --- | --- |
@@ -273,25 +231,17 @@ slot as a compact roster (slot, time, service, and role initials); selecting its
 date opens a full role-by-role roster. Draft slots are marked *Draft* and stay
 invisible to members.
 
-**The calendar fits its card.** The full seven-day month stays visible without
-an inner scroll area; at narrow widths it becomes a compact, colour-led date grid
-and the editor below keeps every roster detail one tap away.
-
-**Excel roster export.** The calendar header's **Export Excel** button downloads
-the visible month as an `.xlsx` schedule. It lays out every saved draft or
-published service slot by satellite, date, and slot using the green grouped
-header treatment from the ministry schedule board, then lists Service, Time,
-Light Director, Light Assist, and Observer. It deliberately does not invent
-preacher or worship-leader rows because StandBy only schedules lighting roles.
+**The calendar scrolls** inside its own box (weekday labels stay pinned), so a
+long month never stretches the page.
 
 **No reloads.** Clicking a day, adding/saving a service slot, swapping a role,
 publishing, and removing a slot all go through `app/static/js/schedule.js`,
 which fetches JSON fragments from `/admin/schedule/day/<YYYY-MM-DD>` and the
 action routes (sent with `X-StandBy-Ajax: 1`) and swaps them into the calendar,
-context rail, month actions, selected-day editor, and add-slot window. Feedback
-is a toast plus a dimmed grid, never a full-page spinner, and the URL keeps up
-via `pushState`. Without JavaScript every route falls back to a normal POST +
-redirect, and a rejected form keeps what was typed.
+the month actions, and the editor. Feedback is a toast plus a dimmed grid, never
+a full-page spinner, and the URL keeps up via `pushState`. Without JavaScript
+every route falls back to a normal POST + redirect, and a rejected form keeps
+what was typed.
 
 **Publishing is what notifies people.** Saving a draft slot notifies nobody;
 pressing *Publish & notify crew* (or *Publish <month> slots* to release all
@@ -328,24 +278,20 @@ published.
 
 ## Notifications
 
-Announcements are in-app only, stored in the `notification` table. The production
-header's notification control shows a count badge for members, and
-`/notifications` lists the most recent 50, marking them read on view. Each
-notification links through to My Schedule (`/notifications/<id>`). Members only
-ever see their own; another member's notification ID returns 404.
+Announcements are in-app only, stored in the `notification` table. The sidebar
+shows a count badge, and `/notifications` lists the most recent 50, marking them
+read on view. Each notification links through to My Schedule
+(`/notifications/<id>`). Members only ever see their own; another member's
+notification ID returns 404.
 
 ## Incident reports
 
 Any member can file a report from **Report an Incident** with a title, priority
 (`Low`, `Medium`, `High`, `Critical`), location, description, and an optional
-PNG/JPG photo. Priority and location are clear keyboard-accessible radio-card
-groups rather than dropdowns. The photo area can open the device camera, capture
-a compressed JPEG, preview it, and attach it to the normal protected upload flow;
-the native file picker remains the fallback. Members see their own submissions
-and can only open their own photos.
+PNG/JPG photo. They see their own submissions and can only open their own photos.
 
 Admins triage them at **Incident Reports** (`/admin/incidents`): most urgent
-first, with per-priority filters, an open count in the header alert control, and
+first, with per-priority filters, an open/total count in the sidebar badge, and
 a resolve/reopen toggle. Resolved reports drop to the bottom and can be hidden
 with the resolved filter.
 
@@ -368,22 +314,21 @@ distinct loading states:
 | Situation | What the user sees |
 | --- | --- |
 | Hard page load, back/forward, non-dashboard links, form submits | Full-screen overlay with the wordmark and a cyan sweep (minimum 700ms) |
-| Moving between dashboard pages (header/drawer links, browser back/forward) | A spinner inside `<main>` only; the production header stays put |
+| Moving between dashboard pages (sidebar links, browser back/forward) | A spinner inside `<main>` only; the sidebar stays put |
 | Signing in | Full-screen overlay only after the credentials are accepted |
 
 **Dashboard navigation is soft.** Internal links fetch the next page and replace
-only `<main>`, so the page never reloads. The desktop header and mobile drawer
-highlight, `<title>`, and history entry update to match. If the session has
-expired the response has no `<main>`, and the script falls back to a normal
-navigation instead of swapping in a broken page.
+only `<main>`, so the page never reloads. The sidebar highlight, `<title>`, and
+history entry update to match. If the session has expired the response has no
+`<main>`, and the script falls back to a normal navigation instead of swapping in
+a broken page.
 
-**The login form posts through `fetch`** (`forms[data-ajax]`). Members can sign
-in with either their permanent member ID or the email saved on their profile. A
-rejected sign-in returns 200 with a flash message rather than a redirect, so the
-script swaps the error toast in place: the page does not reload, the overlay
-never appears, and the typed values stay in the fields. Only an accepted sign-in
-(a redirect response) shows the overlay and navigates; it flags the next page so
-the overlay does not flash twice.
+**The login form posts through `fetch`** (`forms[data-ajax]`). A rejected
+sign-in returns 200 with a flash message rather than a redirect, so the script
+swaps the error toast in place: the page does not reload, the overlay never
+appears, and the typed values stay in the fields. Only an accepted sign-in (a
+redirect response) shows the overlay and navigates; it flags the next page so the
+overlay does not flash twice.
 
 Add `data-loader-message="..."` to any link or form to customise the overlay
 label. A 15-second safety timeout hides the overlay if a navigation never
@@ -391,44 +336,35 @@ happens, and `prefers-reduced-motion` swaps the sweep for a static bar.
 
 ## Responsive layout
 
-At desktop widths the signed-in product uses the full canvas as a production
-workspace with one horizontal header for brand, role-aware destinations, alert
-control, signed-in identity, and log-out. At phone and narrow tablet widths it
-uses a compact product bar plus a five-item lower dock for Home, Schedule,
-Checklist, alerts, and **More**. More opens the same off-canvas, role-aware
-drawer for every remaining destination. The drawer closes after a link is
-selected and supports its backdrop, **Escape**, keyboard focus wrapping, and
-reduced motion. Without JavaScript, the ordinary sidebar remains visible as a
-usable fallback.
+On screens at or below 900px, the signed-in dashboard replaces the permanently
+visible sidebar with a compact top bar and an off-canvas navigation drawer. The
+drawer uses the same role-aware sidebar markup (rather than a duplicated mobile
+menu), closes after a link is selected, and supports its backdrop, **Escape**,
+keyboard focus wrapping, and reduced motion. The account card remains in that
+drawer, so it is still the way to open the profile.
 
-Dashboard content uses touch-sized, compact cards and preserves a useful two-up
-status rhythm on phones before stacking only at the smallest widths. Data tables
-retain a horizontal scroll container, while the admin and member month calendars
-compact their seven-day grids to fit their cards with no nested scroll area.
-Saturday is marked in amber and Sunday in rose, with compact coloured service-
-slot chips on the month view. `mobile-nav.js` owns the drawer and dock trigger,
-while `loader.js` continues to replace only `<main>`, preserving soft navigation
-and in-place calendar updates.
+Dashboard content switches to single-column cards and stacked actions on phone
+widths. Data tables retain a horizontal scroll container, and both the admin and
+member month calendars keep their deliberately wide seven-day grid inside their
+own touch-scroll area; the page itself does not widen. Saturday is marked in
+amber and Sunday in rose, with compact coloured service-slot chips on the month
+view. `mobile-nav.js` owns the drawer while `loader.js` continues to replace
+only `<main>`, preserving soft navigation and in-place calendar updates.
 
 ## Checklist
 
-`/checklist` submits a photo of a completed checklist. The form has six fields:
+`/checklist` submits a photo of a completed checklist. The form has four fields:
 
 | Field | Notes |
 | --- | --- |
 | Operator | Free text, pre-filled with the signed-in member's name |
 | Date | Native date picker, defaults to today |
 | Location | `COG Dasma`, `COG Silang`, `COG Jabez`, or `COG Trece` |
-| System Open | Optional local/PHT time the system was opened |
-| System Off | Optional local/PHT time the system was switched off; when both are entered it must be later than System Open |
-| Checklist photo | **Required**, PNG/JPG, max 5 MB; use the device camera or choose a file |
+| Checklist photo | **Required**, PNG/JPG, max 5 MB |
 
 Submitting creates a `checklist_report` row; the page then lists the twelve most
-recent submissions with a venue pill, System Open/System Off values, and a link
-to the photo. No checklist items or tick boxes are recorded — the photo is the
-record. The camera button uses browser permission and captures a JPEG into the
-same file input the server validates; the native `capture="environment"` picker
-is a no-JavaScript/device fallback.
+recent submissions with a venue pill and a link to the photo. No checklist items
+or tick boxes are recorded — the photo is the record.
 
 Uploads are stored in `instance/uploads/checklist/` under a random name and are
 served through the login-protected route `/checklist/photo/<report_id>`, never
@@ -444,68 +380,54 @@ straight from `/static`. Validation runs on both sides:
 caps the photo itself. Both live in `config.py`. Location values live in
 `LOCATIONS` in `app/forms.py` and `ChecklistReport.VENUES` in the model.
 
-## Interface feedback and motion
+## Motion
 
-StandBy keeps motion tied to an outcome rather than decoration:
+All motion runs on [anime.js](https://animejs.com) v3.2.2, vendored at
+`app/static/vendor/anime.min.js` (MIT; see `anime.LICENSE.md` beside it). It is
+committed rather than pulled from a CDN so the dashboard works offline and in
+the in-app preview.
 
-- the shared loader gives hard navigations a labelled progress state;
-- soft navigation displays a labelled in-main loader while it fetches the next
-  page;
-- schedule saves, publishes, swaps, and day changes set an `aria-busy` state and
-  use the existing toast feedback; and
-- `app/static/js/animations.js` gives only newly swapped content and password
-  dialogs a short transition. Initial page content does not stagger or animate
-  into view.
+Every dashboard page renders a `.pulse-field` of five blurred circles in the
+palette colours (primary, secondary, tertiary). `app/static/js/background.js`
+gives each circle its own route of waypoints — up to ~220px sideways and ~150px
+vertically, over 13–19s — and walks it forwards then backwards, so the glows
+travel around the page instead of pulsing in place. On wide screens the field
+also leans a few pixels with the pointer. It is `pointer-events: none` and sits
+at `z-index: 0` behind a `z-index: 1` `.layout`, so it can never block a click or
+a link.
 
-The signed-in canvas uses two low-contrast, CSS-only blurred light fields to add
-depth behind the work surface; they do not add markup, JavaScript animation, or
-pointer interaction. Cyan remains the primary action/focus colour, while amber
-and red still communicate warning/error states in controls and status. The light
-fields become static, and all transitions and JavaScript motion are disabled,
-when `prefers-reduced-motion: reduce` is set.
+`app/static/js/animations.js` handles the rest: cards, panels, and lists ease in
+with `anime.stagger`, and the same entrance is replayed after a soft navigation
+(the `standby:main-swapped` event from `loader.js`), after the calendar swaps
+fragments, and when the change-password dialog opens.
 
-The shared load order lives in `app/templates/partials/scripts.html`: anime.js,
-`animations.js`, `toast.js`, globally delegated `schedule.js`, globally
-delegated `checklist.js` (shared photo/camera capture), `members.js` (directory
-search), `mobile-nav.js`, `stage-scene.js`, any remaining page scripts
-(`page_scripts`), and `loader.js` last. The delegated/global scripts are loaded
-up front because soft navigation swaps content into `<main>` without executing
-fetched document script tags.
+Both scripts leave the CSS fallback in charge — and animate nothing — when
+anime.js is missing or `prefers-reduced-motion: reduce` is set, so no element is
+ever left hidden.
 
-## Workspace UI system
+Two smaller details reuse the same idea:
 
-Every signed-in page and the sign-in flow load
-`app/static/styles/refinement.css` and then
-`app/static/styles/workspace.css` after their existing feature styles. The final
-workspace layer gives the product its full-canvas production workspace, compact
-horizontal desktop header, shared dark surfaces, controls, tables, responsive
-layouts, focus treatment, loading feedback, and reduced-motion behavior.
+- the Pending Checklists card shows a live `.pulse-dot` next to its label and
+  tints its value amber (`--tertiary`) while locations are outstanding, turning
+  primary (`--primary`) once everything is submitted
+- each pending location on the admin status page gets the same dot in its pill
 
-The interface follows a small set of rules:
+Under `prefers-reduced-motion: reduce` the circles drop to a static
+low-opacity glow, the dots stop, and no entrance animation is attached.
 
-- each page starts with one specific title and a short supporting sentence;
-- the overview is a practical production board: a linked four-metric strip,
-  next service, incident queue, live crew attendance, readiness metrics, and
-  satellite checklist status;
-- desktop panels use a compact 10px radius and nested controls use 6px so the
-  hierarchy remains clear without excessive rounding;
-- the primary cyan accent identifies active navigation, focus, and the main
-  call to action, while amber/red are reserved for actual state;
-- tabs, metric cards, forms, and tables use meaningful labels and tabular
-  numerals where values are compared; and
-- decorative serial codes, redundant kickers, fake counters, and italic-only
-  labels are intentionally omitted; the only atmospheric treatment is the
-  low-contrast CSS light field behind signed-in work surfaces.
-
-Photography remains only where it supports orientation and identity in the
-sign-in flow; signed-in operational pages prioritize the current work and data.
+Load order for every dashboard page lives in
+`app/templates/partials/scripts.html`: anime.js, `background.js`,
+`animations.js`, `toast.js`, globally delegated `schedule.js`, `mobile-nav.js`,
+any remaining page scripts (`page_scripts`), and `loader.js` last. `schedule.js`
+is global on purpose: a soft sidebar navigation swaps in the admin calendar
+without executing the fetched document's script tags, but its delegated handlers
+are already ready.
 
 ## Design tokens
 
 Colours and surfaces come from `app/static/styles/palette.css`, which every
 template loads before its page stylesheet. Reference the tokens rather than
-literal hex values when adding styles. The complete responsive, WCAG contrast,
-and dark-mode token contract is in [`docs/design-system.md`](docs/design-system.md).
+literal hex values when adding styles.
 
 | Token | Value | Used for |
 | --- | --- | --- |
@@ -513,15 +435,13 @@ and dark-mode token contract is in [`docs/design-system.md`](docs/design-system.
 | `--secondary` | `#FF3366` | flagged gear, error toasts |
 | `--tertiary` | `#FF9900` | warning toasts |
 | `--neutral` | `#0B0D14` | page background |
-| `--bg-sidebar` | `#07080F` | mobile navigation drawer and fallback sidebar |
-| `--bg-card` | `#11141D` | solid equipment-bay cards and banner |
-| `--bg-inner` | `#181D28` | inputs, table headings, and nested controls |
-| `--ink` / `--ink-muted` | `#E9ECF5` / `#B7BECE` | body and AAA-capable secondary text |
+| `--bg-sidebar` | `#07080F` | sidebar (a shade below neutral) |
+| `--bg-card` | `white 4%` | cards and banner |
+| `--ink` / `--ink-muted` | `#E9ECF5` / `#8A90A6` | body and secondary text |
 
-Accent tints are derived from the established primary, secondary, and tertiary
-colours for status only; primary surfaces are opaque rather than glass. Typography
-uses Plus Jakarta Sans throughout; figures use tabular numerals when comparison
-matters, without decorative monospace labels.
+Surface tints are derived with `rgba()` over the neutral base, so cards and
+dividers read correctly on any dark backdrop. Typography is Plus Jakarta Sans
+throughout.
 
 ## Starting over with clean data
 
@@ -555,38 +475,26 @@ flask --app run.py create-user --admin    # administrator
 flask --app run.py create-user            # member
 ```
 
-Each command prompts for graduation year, first name, last name, email,
-**satellite**, and a password. Press **Enter** at the password prompt to use the
-temporary `member12345` password without a repeat prompt; type a custom password
-(at least 8 characters) and StandBy asks you to confirm it. After an account is
-created, the CLI prints a clear credential receipt with its member ID, name,
-satellite, and password.
-
-StandBy issues permanent IDs as `YYYY-S-NNNN`: graduation year, satellite code,
-and that satellite's next four-digit number for the year. The codes are Dasma
-`1`, Silang `2`, Jabez `3`, and Trece `4`. Each graduation year and satellite
-has its own sequence shared by members and administrators; for example, the
-first 2025 Dasma account is `2025-1-0001`, while the first 2025 Silang account
-is `2025-2-0001`. `0000` is reserved and cannot be issued; issued numbers are
-not recycled after an account is removed. To skip the prompts — handy for scripts
-or a throwaway test pair — pass the values as flags:
+Each command prompts for member ID, first name, last name, email, and a password
+of at least 8 characters (typed twice, hidden). To skip the prompts — handy for
+scripts or a throwaway test pair — pass the values as flags:
 
 ```powershell
 flask --app run.py create-user --admin `
-  --graduation-year 2025 --first-name Joshua --last-name Cruz `
-  --email joshua@example.com --location "COG Dasma" --password admin12345
+  --member-id SB-ADMIN --first-name Joshua --last-name Cruz `
+  --email joshua@example.com --password admin12345
 
 flask --app run.py create-user `
-  --graduation-year 2025 --first-name Test --last-name Member `
-  --email member@example.com --location "COG Silang" --password member12345
+  --member-id SB-MEMBER --first-name Test --last-name Member `
+  --email member@example.com --password member12345
 ```
 
-Invalid graduation years, duplicate emails, exhausted ID sequences, and passwords under 8 characters are rejected.
-Accounts created with `create-user` are flagged like the admin page's: the member
-is asked to choose their own password on first sign-in. Pass `--no-force-change`
-to keep the password exactly as given. `create-admin` preserves a custom password
-as the bootstrap password; pressing Enter to use `member12345` marks that default
-as temporary and requires a change on first sign-in.
+Duplicate member IDs or emails are rejected, as are passwords under 8 characters.
+Accounts created this way are flagged like the admin page's: the member is asked
+to choose their own password on first sign-in, and the password prompt offers
+`member12345` as its default. Pass `--no-force-change` to keep the password
+exactly as given (`create-admin` already does this, since you typed your own
+password).
 
 Sign in at `/` with the member ID and password. Admins land on the ops overview;
 members land on My Overview, with My Schedule one click away in the Personal nav.

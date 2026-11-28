@@ -9,97 +9,27 @@
  */
 
 :root {
-    /* ------------------------------------------------------------------
-     * Primitive scales
-     * ------------------------------------------------------------------
-     * The established cyan, rose, amber, and near-black stay at the 500/900
-     * anchors. Components should choose the semantic aliases below rather
-     * than introducing new literal colours. */
-    --color-primary-50: #e6fcff;
-    --color-primary-100: #b8f7ff;
-    --color-primary-200: #7aeeff;
-    --color-primary-300: #3ae7ff;
-    --color-primary-400: #12e5ff;
-    --color-primary-500: #00e5ff;
-    --color-primary-600: #00b8cc;
-    --color-primary-700: #008a99;
-    --color-primary-800: #005c66;
-    --color-primary-900: #003640;
+    /* Brand */
+    --primary: #00e5ff;
+    --secondary: #ff3366;
+    --tertiary: #ff9900;
+    --neutral: #0b0d14;
 
-    --color-secondary-50: #fff0f4;
-    --color-secondary-100: #ffe0e9;
-    --color-secondary-200: #ffc2d2;
-    --color-secondary-300: #ff99b3;
-    --color-secondary-400: #ff668a;
-    --color-secondary-500: #ff3366;
-    --color-secondary-600: #d62956;
-    --color-secondary-700: #a81f44;
-    --color-secondary-800: #7a1632;
-    --color-secondary-900: #4d0e20;
-
-    --color-neutral-50: #f7f8fc;
-    --color-neutral-100: #e9ecf5;
-    --color-neutral-200: #cbd2df;
-    --color-neutral-300: #b7bece;
-    --color-neutral-400: #98a2b4;
-    --color-neutral-500: #697386;
-    --color-neutral-600: #4b5568;
-    --color-neutral-700: #303849;
-    --color-neutral-800: #1c2230;
-    --color-neutral-900: #0b0d14;
-
-    /* Semantic status scales. "Light" is the accessible dark-mode text or
-       filled-control value; darker steps support borders, quiet fills, and
-       non-text state decoration. */
-    --color-success-light: #b8f5cc;
-    --color-success-default: #4ade80;
-    --color-success-dark: #15803d;
-    --color-warning-light: #ffd699;
-    --color-warning-default: #ff9900;
-    --color-warning-dark: #a36200;
-    --color-error-light: #ff99b3;
-    --color-error-default: #ff3366;
-    --color-error-dark: #a81f44;
-    --color-info-light: #b9ecff;
-    --color-info-default: #60a5fa;
-    --color-info-dark: #1d4ed8;
-
-    /* Dark-mode role aliases. The product is intentionally dark-first, so
-       these are the values components consume on every signed-in screen. */
-    --color-surface-canvas: var(--color-neutral-900);
-    --color-surface-raised: var(--color-neutral-800);
-    --color-content-primary: var(--color-neutral-50);
-    --color-content-secondary: var(--color-neutral-200);
-    --color-content-muted: var(--color-neutral-300);
-    --color-action: var(--color-primary-500);
-    --color-action-on: var(--color-neutral-900);
-    --color-danger-text: var(--color-error-light);
-    --color-warning-text: var(--color-warning-default);
-    --color-success-text: var(--color-success-default);
-    --color-info-text: var(--color-info-default);
-
-    /* Backwards-compatible established brand aliases. */
-    --primary: var(--color-primary-500);
-    --secondary: var(--color-secondary-500);
-    --tertiary: var(--color-warning-default);
-    --neutral: var(--color-neutral-900);
-
-    /* Solid lighting-console surfaces. They stay inside the established dark
-       palette, but deliberately avoid generic translucent glass layers. */
+    /* Surfaces, all derived from the neutral base */
     --bg-app: var(--neutral);
     --bg-sidebar: #07080f;
-    --bg-card: #11141d;
-    --bg-inner: #181d28;
-    --bg-hover: #202633;
+    --bg-card: rgba(255, 255, 255, 0.04);
+    --bg-inner: rgba(255, 255, 255, 0.08);
+    --bg-hover: rgba(255, 255, 255, 0.06);
 
     /* Lines */
-    --line: #293142;
-    --line-strong: #3b465c;
+    --line: rgba(255, 255, 255, 0.10);
+    --line-strong: rgba(255, 255, 255, 0.14);
 
-    /* Text: muted copy stays at an AAA-capable contrast on primary surfaces. */
-    --ink: var(--color-neutral-100);
-    --ink-muted: var(--color-content-muted);
-    --on-primary: var(--color-action-on);
+    /* Text */
+    --ink: #e9ecf5;
+    --ink-muted: #8a90a6;
+    --on-primary: #04131a;
 
     /* Tints and glows */
     --primary-soft: rgba(0, 229, 255, 0.16);
@@ -107,27 +37,6 @@
     --primary-glow: rgba(0, 229, 255, 0.35);
     --secondary-soft: rgba(255, 51, 102, 0.16);
     --tertiary-soft: rgba(255, 153, 0, 0.16);
-
-    /* Spacing and geometry: 4px base grid. */
-    --space-1: 4px;
-    --space-2: 8px;
-    --space-3: 12px;
-    --space-4: 16px;
-    --space-5: 24px;
-    --space-6: 32px;
-    --space-7: 48px;
-
-    /* System scale: surfaces use the largest radius, controls sit one step
-       inside them, and compact status elements stay deliberately small. */
-    --radius-xs: 4px;
-    --radius-sm: 8px;
-    --radius-md: 12px;
-    --radius-lg: 16px;
-    --radius-pill: 999px;
-    --content-max: 1440px;
-    --focus-ring: 0 0 0 3px var(--primary-soft);
-    --shadow-surface: 0 8px 24px rgba(0, 0, 0, 0.18);
-    --ease-ui: 160ms ease;
 }
 
 /* ------------------------------------------------------------------ *
@@ -206,11 +115,13 @@ input.wtfinput[type="date"]::-webkit-calendar-picker-indicator {
     color: white;
     font-size: 14px;
     font-weight: bold;
-    background: var(--bg-sidebar);
-    border: 1px solid var(--line-strong);
-    border-left: 4px solid var(--secondary);   /* default = error color */
-    border-radius: 5px;
-    box-shadow: 8px 12px 0 rgba(0, 0, 0, 0.24);
+    background: rgba(0, 0, 0, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-left: 5px solid var(--secondary);   /* default = error color */
+    border-radius: 15px;
+    backdrop-filter: blur(15px);
+    -webkit-backdrop-filter: blur(15px);
+    box-shadow: 5px 10px 20px rgba(0, 0, 0, 0.5);
 
     /* hidden state (before it slides in / after it slides out) */
     opacity: 0;

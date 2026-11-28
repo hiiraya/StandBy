@@ -23,7 +23,7 @@
     var MIN_VISIBLE_MS = 700;
     var MIN_MAIN_VISIBLE_MS = 320;
     var STUCK_TIMEOUT_MS = 15000;
-    var DEFAULT_LABEL = "Loading";
+    var DEFAULT_LABEL = "Loading workspace";
     var SKIP_PAGE_LOADER_KEY = "standby:skip-page-loader";
 
     var loader = document.querySelector("[data-loader]");
@@ -100,7 +100,7 @@
             spinner = document.createElement("div");
             spinner.className = "main-loader";
             spinner.setAttribute("aria-hidden", "true");
-            spinner.innerHTML = '<span class="main-loader__content" role="status" aria-live="polite"><span class="main-loader__spinner" aria-hidden="true"></span><span class="main-loader__label">Loading page</span></span>';
+            spinner.innerHTML = '<span class="main-loader__spinner"></span>';
             main.appendChild(spinner);
         }
         return spinner;
@@ -139,36 +139,19 @@
             document.title = nextTitle.textContent;
         }
 
-        // Mirror the active nav highlight from the page we just fetched. Both
-        // the desktop production header and the mobile drawer stay mounted
-        // while only <main> is swapped, so they need the same update.
-        var navSelector = ".sidebar a, .workspace-nav-link, .workspace-alert, .workspace-more a, .mobile-tabbar a";
+        // Mirror the active nav highlight from the page we just fetched.
         var activeHrefs = [];
-        nextDocument.querySelectorAll(navSelector).forEach(function (link) {
+        nextDocument.querySelectorAll(".sidebar a").forEach(function (link) {
             if (link.classList.contains("active")) {
                 activeHrefs.push(link.getAttribute("href"));
             }
         });
 
-        document.querySelectorAll(navSelector).forEach(function (link) {
-            var isActive = activeHrefs.indexOf(link.getAttribute("href")) !== -1;
-            link.classList.toggle("active", isActive);
-            if (isActive) {
-                link.setAttribute("aria-current", "page");
-            } else {
-                link.removeAttribute("aria-current");
-            }
-        });
-
-        // The compact mobile dock is kept outside <main>, just like the drawer.
-        // Its More button has no URL, so mirror that state explicitly too.
-        var nextMore = nextDocument.querySelector("[data-mobile-nav-more]");
-        document.querySelectorAll("[data-mobile-nav-more]").forEach(function (button) {
-            button.classList.toggle("active", Boolean(nextMore && nextMore.classList.contains("active")));
-        });
-
-        document.querySelectorAll("details.workspace-more[open]").forEach(function (menu) {
-            menu.removeAttribute("open");
+        document.querySelectorAll(".sidebar a").forEach(function (link) {
+            link.classList.toggle(
+                "active",
+                activeHrefs.indexOf(link.getAttribute("href")) !== -1
+            );
         });
 
         window.scrollTo({ top: 0, behavior: "instant" in window ? "instant" : "auto" });
@@ -315,9 +298,6 @@
     });
 
     document.addEventListener("submit", function (event) {
-        if (event.defaultPrevented) {
-            return;
-        }
         var form = event.target;
         if (!form || form.nodeName !== "FORM") {
             return;

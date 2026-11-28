@@ -45,8 +45,6 @@ class ChecklistReport(db.Model):
     operator = db.Column(db.String(100), nullable=False)
     service_date = db.Column(db.Date, nullable=False, index=True)
     venue = db.Column(db.String(40), nullable=False, default=VENUES[0])
-    system_open_time = db.Column(db.Time, nullable=True)
-    system_off_time = db.Column(db.Time, nullable=True)
     photo_filename = db.Column(db.String(255), nullable=True)
     photo_original_name = db.Column(db.String(255), nullable=True)
     created_at = db.Column(db.DateTime, nullable=False, default=utcnow)

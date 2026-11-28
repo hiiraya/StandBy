@@ -3,48 +3,54 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#0b0d14">
     <link rel="stylesheet" href="{{ url_for('static', filename='styles/palette.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='styles/loader.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='styles/login.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='styles/refinement.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='styles/workspace.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='styles/mobile.css') }}">
-    <title>StandBy. - Sign in</title>
+    <title>StandBy. - Login</title>
 </head>
 <body>
-{% include 'partials/flash.html' %}
-
-    <div class="login-shell">
-        <aside class="login-visual" aria-labelledby="login-visual-title">
-            <img class="login-visual-image" src="{{ url_for('static', filename='images/bgblyell.jpeg') }}"
-                 alt="COG Lights worship stage filled with colour, beams, and celebration."
-                 fetchpriority="high" decoding="async">
-            <div class="login-visual-content">
-                <img class="login-visual-mark" src="{{ url_for('static', filename='images/cogligts.png') }}" alt="COG Lights">
-                <h2 id="login-visual-title">Lighting teams stay ready together.</h2>
-                <p>Plan the crew, protect the gear, and keep every service ready.</p>
-            </div>
-        </aside>
-
-        <div class="wrapper">
-            <form method="post" data-ajax data-loader-message="Signing you in&hellip;">
-                <h1>Sign in to StandBy</h1>
-                <p class="login-sub">Coordinate the crew, service run, and lighting systems from one place.</p>
-                <div class="input-bx">
-                    {{ form.hidden_tag() }}
-                    <label for="{{ form.member_id.id }}">Member ID or email</label>
-                    {{ form.member_id(class="wtfinput") }}
-                    <p class="login-field-note">Use the email saved on your member profile.</p>
-                </div>
-                <div class="input-bx">
-                    <label for="{{ form.password.id }}">Password</label>
-                    {{ form.password(class="wtfinput") }}
-                </div>
-                <p class="forgot-bx">Need access or a reset? <strong>Contact an administrator.</strong></p>
-                {{ form.submit(class="login-btn") }}
-            </form>
+    <div class="page-loader" data-loader role="status" aria-live="polite" aria-label="Loading">
+        <div class="page-loader__inner">
+            <img class="page-loader__logo" src="{{ url_for('static', filename='images/logo.png') }}" alt="StandBy.">
+            <div class="page-loader__track" aria-hidden="true"><span class="page-loader__bar"></span></div>
+            <p class="page-loader__label" data-loader-label>Loading workspace</p>
         </div>
+    </div>
+    <script>
+        // Hide the overlay before first paint when a fetch-based flow already showed it.
+        try {
+            if (sessionStorage.getItem("standby:skip-page-loader") === "1") {
+                sessionStorage.removeItem("standby:skip-page-loader");
+                document.currentScript.previousElementSibling.classList.add("page-loader--instant", "is-hidden");
+            }
+        } catch (error) { /* storage unavailable */ }
+    </script>
+    <div class="page-vignette"></div>
+
+    <div class="toast-container" aria-live="polite" aria-atomic="true">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <p class="toast {{ category }}" role="alert">{{ message }}</p>
+            {% endfor %}
+        {% endwith %}
+    </div>
+
+    <div class="wrapper">
+        <!-- <img src="../static/images/cogligts.png" alt="COG-Lights Logo"> -->
+        <form method="post" data-ajax data-loader-message="Signing you in&hellip;">
+            <h1>Login</h1>
+            <div class="input-bx">
+                {{ form.hidden_tag() }}
+                {{ form.member_id(class="wtfinput") }}
+            </div>
+            <div class="input-bx">
+                {{ form.password(class="wtfinput") }}
+            </div>
+            <div class="forgot-bx">
+                <a href="#">Forgot Password</a>
+            </div>
+            {{ form.submit(class="login-btn") }}
+        </form>
     </div>
 
     <footer class="site-footer">
