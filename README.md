@@ -383,11 +383,12 @@ happens, and `prefers-reduced-motion` swaps the sweep for a static bar.
 ## Responsive layout
 
 At desktop widths the signed-in product is a centered production workspace with a
-horizontal header: brand, role-aware primary destinations, alert control, signed-in
-identity, and log-out action. At phone and narrow tablet widths it switches to an
-off-canvas, role-aware drawer. The drawer closes after a link is selected and
-supports its backdrop, **Escape**, keyboard focus wrapping, and reduced motion.
-Without JavaScript, the ordinary sidebar remains visible as a usable fallback.
+horizontal header (brand, role-aware destinations, alert control, signed-in
+identity, and log-out action) plus a compact icon rail for direct workspace
+navigation. At phone and narrow tablet widths it switches to an off-canvas,
+role-aware drawer. The drawer closes after a link is selected and supports its
+backdrop, **Escape**, keyboard focus wrapping, and reduced motion. Without
+JavaScript, the ordinary sidebar remains visible as a usable fallback.
 
 Dashboard content switches to single-column cards and stacked actions on phone
 widths. Data tables retain a horizontal scroll container, while the admin and
@@ -463,14 +464,16 @@ Every signed-in page and the sign-in flow load
 `app/static/styles/refinement.css` and then
 `app/static/styles/workspace.css` after their existing feature styles. The final
 workspace layer gives the product its centered production frame, compact
-horizontal desktop header, shared dark surfaces, controls, tables, responsive
-layouts, focus treatment, loading feedback, and reduced-motion behavior.
+horizontal desktop header, quick-navigation icon rail, shared dark surfaces,
+controls, tables, responsive layouts, focus treatment, loading feedback, and
+reduced-motion behavior.
 
 The interface follows a small set of rules:
 
 - each page starts with one specific title and a short supporting sentence;
-- the overview is a practical production board: next service, incident queue,
-  live crew attendance, readiness metrics, and satellite checklist status;
+- the overview is a practical production board: a linked four-metric strip,
+  next service, incident queue, live crew attendance, readiness metrics, and
+  satellite checklist status;
 - desktop panels use a compact 10px radius and nested controls use 6px so the
   hierarchy remains clear without excessive rounding;
 - the primary cyan accent identifies active navigation, focus, and the main

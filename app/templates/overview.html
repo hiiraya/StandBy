@@ -24,6 +24,29 @@
             </div>
         </header>
 
+        <section class="overview-kpi-grid" aria-label="Production summary">
+            <a class="overview-kpi" href="{{ url_for('main.members') }}">
+                <span class="overview-kpi-label">Crew checked in</span>
+                <strong>{{ checked_in }}<small>/{{ crew_total }}</small></strong>
+                <span class="overview-kpi-note">Current team on board</span>
+            </a>
+            <a class="overview-kpi overview-kpi--primary" href="{{ url_for('main.inventory') }}">
+                <span class="overview-kpi-label">Fixtures ready</span>
+                <strong>{{ gear_total - gear_issues }}<small>/{{ gear_total }}</small></strong>
+                <span class="overview-kpi-note">{{ gear_issues }} item{{ '' if gear_issues == 1 else 's' }} need attention</span>
+            </a>
+            <a class="overview-kpi overview-kpi--warning" href="{{ url_for('admin.checklist_status') }}">
+                <span class="overview-kpi-label">Checklists complete</span>
+                <strong>{{ checklist_total - (pending_checklists | length) }}<small>/{{ checklist_total }}</small></strong>
+                <span class="overview-kpi-note">{{ pending_checklists | length }} satellite{{ '' if pending_checklists | length == 1 else 's' }} waiting</span>
+            </a>
+            <a class="overview-kpi overview-kpi--danger" href="{{ url_for('admin.incidents') }}">
+                <span class="overview-kpi-label">Open reports</span>
+                <strong>{{ incident_open }}</strong>
+                <span class="overview-kpi-note">{{ incident_resolved_7d }} resolved this week</span>
+            </a>
+        </section>
+
         {% set next_event = upcoming_events[0] if upcoming_events else none %}
         <div class="overview-board">
             <div class="overview-board-main">
