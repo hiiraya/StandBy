@@ -3,15 +3,20 @@
         <div class="page-loader__inner">
             <img class="page-loader__logo" src="{{ url_for('static', filename='images/logo.png') }}" alt="StandBy.">
             <div class="page-loader__track" aria-hidden="true"><span class="page-loader__bar"></span></div>
-            <p class="page-loader__label" data-loader-label>Loading workspace</p>
+            <p class="page-loader__label" data-loader-label>Loading</p>
         </div>
     </div>
+    {# Without script the ordinary server-rendered navigation must remain usable. #}
+    <noscript><style>.page-loader { display: none !important; }</style></noscript>
     <script>
         // Hide the overlay before first paint when a fetch-based flow already showed it.
         try {
             if (sessionStorage.getItem("standby:skip-page-loader") === "1") {
                 sessionStorage.removeItem("standby:skip-page-loader");
-                document.currentScript.previousElementSibling.classList.add("page-loader--instant", "is-hidden");
+                var loader = document.querySelector("[data-loader]");
+                if (loader) {
+                    loader.classList.add("page-loader--instant", "is-hidden");
+                }
             }
         } catch (error) { /* storage unavailable */ }
     </script>

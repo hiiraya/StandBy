@@ -8,19 +8,12 @@
 {% from 'partials/avatar.html' import avatar %}
 {% include 'partials/flash.html' %}
 
-    <div class="pulse-field" aria-hidden="true">
-        <span class="pulse pulse--primary pulse--a"></span>
-        <span class="pulse pulse--secondary pulse--b"></span>
-        <span class="pulse pulse--tertiary pulse--c"></span>
-        <span class="pulse pulse--primary pulse--d"></span>
-        <span class="pulse pulse--secondary pulse--e"></span>
-    </div>
 
     <div class="layout">
     {% include 'partials/sidebar.html' %}
 
     <main class="main">
-        <header class="page-head page-head--row">
+        <header class="page-head page-head--row member-page-head">
             <div>
                 <h1>Members</h1>
                 <p class="page-sub">
@@ -32,34 +25,78 @@
             <a class="btn-primary" href="{{ url_for('admin.create_user') }}">Add member</a>
         </header>
 
-        <div class="member-toolbar">
+        <div class="member-toolbar member-toolbar--directory">
             <label class="field-label" for="member-search">Find a member</label>
             <input id="member-search" class="wtfinput" type="search"
-                   placeholder="Name, member ID, email, or satellite" autocomplete="off"
+                   placeholder="Name, satellite, birthday, or contact" autocomplete="off"
                    data-member-search>
-            <p class="member-count" data-member-count></p>
+            <p class="member-count" data-member-count aria-live="polite"></p>
         </div>
 
-        <section class="member-grid" data-member-grid>
+        <section class="member-grid member-grid--directory" data-member-grid aria-label="Crew members">
             {% for person in people %}
-            <article class="member-card"
+            <article class="member-card member-card--directory"
                      data-member-card
-                     data-search="{{ (person.full_name ~ ' ' ~ person.member_id ~ ' ' ~ person.email ~ ' ' ~ person.location) | lower }}">
-                <div class="member-avatar">
-                    {{ avatar(person, 'xl') }}
-                </div>
-                <div class="member-body">
-                    <h2 class="member-name">
-                        {{ person.full_name }}
-                        {% if person.id == current_user.id %}<span class="pill pill--success">You</span>{% endif %}
-                    </h2>
-                    <p class="member-meta">
+                     data-search="{{ (person.full_name ~ ' ' ~ person.member_id ~ ' ' ~ person.email ~ ' ' ~ person.location ~ ' ' ~ (person.phone_number or '') ~ ' ' ~ (person.birthday.strftime('%B %d') if person.birthday else '')) | lower }}">
+                <header class="member-card-head">
+                    <div class="member-card-identity">
+                        {{ avatar(person, 'lg') }}
+                        <div>
+                            <p class="member-card-eyebrow">{{ person.member_id }}</p>
+                            <h2 class="member-name">{{ person.full_name }}</h2>
+                            <p class="member-location">
+                                <span class="member-location-dot" aria-hidden="true"></span>
+                                {{ person.location }} lighting team
+                            </p>
+                        </div>
+                    </div>
+                    <div class="member-card-badges">
                         <span class="pill pill--{{ 'warning' if person.is_admin else 'muted' }}">{{ person.role_label }}</span>
-                        <span class="pill pill--{{ person.location | lower | replace(' ', '-') }}">{{ person.location }}</span>
-                    </p>
-                    <p class="member-id">{{ person.member_id }}</p>
-                    <a class="member-email" href="mailto:{{ person.email }}">{{ person.email }}</a>
-                </div>
+                    </div>
+                </header>
+
+                <dl class="member-facts">
+                    <div class="member-fact--email">
+                        <dt>Email</dt>
+                        <dd title="{{ person.email }}">{{ person.email }}</dd>
+                    </div>
+                    <div>
+                        <dt>Birthday</dt>
+                        <dd>
+                            {% if person.birthday %}
+                            <time datetime="{{ person.birthday.isoformat() }}">{{ person.birthday.strftime('%b %d') }}</time>
+                            {% else %}
+                            <span class="member-fact-empty">Not added</span>
+                            {% endif %}
+                        </dd>
+                    </div>
+                    <div>
+                        <dt>Contact</dt>
+                        <dd title="{{ person.phone_number or '' }}">
+                            {% if person.phone_number %}
+                            {{ person.phone_number }}
+                            {% else %}
+                            <span class="member-fact-empty">Not added</span>
+                            {% endif %}
+                        </dd>
+                    </div>
+                </dl>
+
+                {% if person.id != current_user.id %}
+                <footer class="member-card-footer">
+                    <form class="member-remove-form" method="post"
+                          action="{{ url_for('main.remove_member', user_id=person.id) }}"
+                          data-member-remove-form
+                          data-confirm="Remove {{ person.full_name }}? Their account, avatar, assignments, notifications, and attendance records will be deleted.">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button class="member-remove-control" type="submit"
+                                data-loader-message="Removing member&hellip;" aria-label="Remove {{ person.full_name }}">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V4h6v2m-8 0 1 14h8l1-14M10 10v6m4-6v6"></path></svg>
+                            <span>Remove member</span>
+                        </button>
+                    </form>
+                </footer>
+                {% endif %}
             </article>
             {% endfor %}
         </section>
@@ -68,34 +105,6 @@
     </main>
     </div>
 
-    <script>
-        // Filter the cards as you type; the page works fine without this.
-        (function () {
-            var input = document.querySelector("[data-member-search]");
-            var cards = Array.prototype.slice.call(document.querySelectorAll("[data-member-card]"));
-            var empty = document.querySelector("[data-member-empty]");
-            var count = document.querySelector("[data-member-count]");
-            if (!input || !cards.length) { return; }
-
-            function apply() {
-                var term = input.value.trim().toLowerCase();
-                var shown = 0;
-                cards.forEach(function (card) {
-                    var match = !term || card.getAttribute("data-search").indexOf(term) !== -1;
-                    card.hidden = !match;
-                    if (match) { shown += 1; }
-                });
-                if (empty) { empty.hidden = shown !== 0; }
-                if (count) {
-                    count.textContent = term
-                        ? shown + " of " + cards.length + " shown"
-                        : "";
-                }
-            }
-
-            input.addEventListener("input", apply);
-        })();
-    </script>
 
     {% include 'partials/scripts.html' %}
 </body>

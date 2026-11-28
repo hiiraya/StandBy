@@ -1,7 +1,8 @@
 /*
  * Calendar schedule: everything happens in place.
  *
- * - clicking a day fetches that day's fragments and swaps the calendar + editor
+ * - clicking a day selects it in place and swaps the context rail, calendar,
+ *   editor, and add-slot dialog without moving the viewport
  * - saving a day, swapping a role, publishing, and removing a day post through
  *   fetch and swap the returned fragments instead of reloading
  *
@@ -24,8 +25,10 @@
         }
         return {
             root: root,
+            sidebar: root.querySelector("[data-schedule-sidebar]"),
             calendar: root.querySelector("[data-schedule-calendar]"),
             editor: root.querySelector("[data-schedule-editor]"),
+            slotModal: root.querySelector("[data-schedule-slot-modal]"),
             actions: root.querySelector("[data-schedule-actions]"),
             dayUrl: root.getAttribute("data-day-url")
         };
@@ -34,11 +37,6 @@
     function openDay() {
         var editor = document.querySelector("[data-schedule-editor] [data-day-editor]");
         return editor ? editor.getAttribute("data-day") : null;
-    }
-
-    function reducedMotion() {
-        return window.matchMedia &&
-            window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     }
 
     /* ---------------------------------------------------------------- */
@@ -96,14 +94,20 @@
         if (!current || !data) {
             return;
         }
-        if (typeof data.calendar_html === "string") {
+        if (typeof data.sidebar_html === "string" && current.sidebar) {
+            current.sidebar.innerHTML = data.sidebar_html;
+        }
+        if (typeof data.calendar_html === "string" && current.calendar) {
             current.calendar.innerHTML = data.calendar_html;
         }
-        if (typeof data.actions_html === "string") {
+        if (typeof data.actions_html === "string" && current.actions) {
             current.actions.innerHTML = data.actions_html;
         }
-        if (typeof data.editor_html === "string") {
+        if (typeof data.editor_html === "string" && current.editor) {
             current.editor.innerHTML = data.editor_html;
+        }
+        if (typeof data.slot_modal_html === "string" && current.slotModal) {
+            current.slotModal.innerHTML = data.slot_modal_html;
         }
 
         document.dispatchEvent(
@@ -113,15 +117,98 @@
         );
     }
 
-    function scrollToEditor() {
-        var editor = document.querySelector("[data-schedule-editor] [data-day-editor]");
-        if (!editor || !editor.scrollIntoView) {
+    function formattedDay(day) {
+        if (!day) {
+            return "the selected date";
+        }
+        try {
+            // Noon avoids the browser interpreting YYYY-MM-DD at UTC midnight
+            // and shifting the spoken label in negative-offset time zones.
+            return new Intl.DateTimeFormat(undefined, {
+                weekday: "short",
+                month: "short",
+                day: "numeric",
+                year: "numeric"
+            }).format(new Date(day + "T12:00:00"));
+        } catch (error) {
+            return day;
+        }
+    }
+
+    function updateSelectedDayControls(day) {
+        if (!day) {
             return;
         }
-        editor.scrollIntoView({
-            behavior: reducedMotion() ? "auto" : "smooth",
-            block: "start"
+        var label = formattedDay(day);
+        document.querySelectorAll("[data-schedule-selected-date-value]").forEach(function (value) {
+            value.textContent = label;
         });
+        document.querySelectorAll("[data-open-schedule-slot]").forEach(function (button) {
+            button.setAttribute("aria-label", "Add service slot for " + label);
+            try {
+                var nextUrl = new URL(button.href, window.location.href);
+                nextUrl.searchParams.set("date", day);
+                button.href = nextUrl.toString();
+            } catch (error) {
+                // The data-dialog trigger still works when URL is unavailable;
+                // its server-rendered href remains the no-JavaScript fallback.
+            }
+        });
+    }
+
+    var slotModalInvoker = null;
+
+    function slotDialog() {
+        return document.querySelector("[data-schedule-slot-dialog]");
+    }
+
+    function restoreSlotModalFocus() {
+        if (slotModalInvoker && document.contains(slotModalInvoker) && typeof slotModalInvoker.focus === "function") {
+            slotModalInvoker.focus();
+        }
+        slotModalInvoker = null;
+    }
+
+    function openSlotDialog(invoker) {
+        var modal = slotDialog();
+        if (!modal) {
+            return false;
+        }
+        slotModalInvoker = invoker || document.activeElement;
+        if (typeof modal.showModal === "function") {
+            if (!modal.open) {
+                modal.showModal();
+            }
+        } else {
+            modal.setAttribute("open", "");
+        }
+        var firstField = modal.querySelector('input:not([type="hidden"]), select, textarea');
+        if (firstField) {
+            setTimeout(function () {
+                firstField.focus();
+            }, 0);
+        }
+        var card = modal.querySelector("[data-modal-card]");
+        if (card) {
+            document.dispatchEvent(
+                new CustomEvent("standby:modal-opened", { detail: { card: card } })
+            );
+        }
+        return true;
+    }
+
+    function closeSlotDialog(restoreFocus) {
+        var modal = slotDialog();
+        if (modal) {
+            if (typeof modal.close === "function" && modal.open) {
+                modal.close();
+            } else {
+                modal.removeAttribute("open");
+            }
+        }
+        if (restoreFocus) {
+            restoreSlotModalFocus();
+        }
     }
 
     function pushDayToUrl(day) {
@@ -145,10 +232,8 @@
 
         var settings = options || {};
         if (day === openDay() && !settings.force) {
-            // Already open: bring it into view rather than re-fetching.
-            if (settings.scroll !== false) {
-                scrollToEditor();
-            }
+            // Already selected: keep the viewport where the planner was opened.
+            updateSelectedDayControls(day);
             return;
         }
 
@@ -189,12 +274,14 @@
                     return; // a newer click won
                 }
                 applyFragments(data);
+                var selectedDay = data.selected || day;
+                updateSelectedDayControls(selectedDay);
                 if (settings.push !== false) {
-                    pushDayToUrl(data.selected || day);
+                    pushDayToUrl(selectedDay);
                 }
-                if (settings.scroll !== false) {
-                    scrollToEditor();
-                }
+                // Selecting a date deliberately stays in place. The freshly
+                // swapped dialog now targets that day, so Add service slot
+                // opens the crew-planning panel without a page jump.
             })
             .catch(function () {
                 // Offline or server error: fall back to a plain navigation.
@@ -215,8 +302,35 @@
         }
 
         var root = document.querySelector(SELECTOR_ROOT);
+        if (!root) {
+            return;
+        }
+
+        var addSlot = event.target.closest("[data-open-schedule-slot]");
+        if (addSlot && root.contains(addSlot)) {
+            event.preventDefault();
+            if (!openSlotDialog(addSlot)) {
+                window.location.assign(addSlot.href);
+            }
+            return;
+        }
+
+        var closeSlot = event.target.closest("[data-close-schedule-slot]");
+        if (closeSlot && root.contains(closeSlot)) {
+            event.preventDefault();
+            closeSlotDialog(true);
+            return;
+        }
+
+        var modal = slotDialog();
+        if (modal && event.target === modal) {
+            event.preventDefault();
+            closeSlotDialog(true);
+            return;
+        }
+
         var cell = event.target.closest("[data-cal-day]");
-        if (!cell || !root || !root.contains(cell)) {
+        if (!cell || !root.contains(cell)) {
             return;
         }
 
@@ -273,7 +387,20 @@
                 return response.json();
             })
             .then(function (data) {
+                var isModalForm = form.hasAttribute("data-schedule-modal-form");
+                var modalInvoker = slotModalInvoker;
+                if (isModalForm) {
+                    // Always close the old native dialog before replacing its
+                    // fragment. Errors reopen the fresh dialog below.
+                    slotModalInvoker = null;
+                    closeSlotDialog(false);
+                }
                 applyFragments(data);
+                if (isModalForm && data.ok === false) {
+                    // Keep validation feedback in the floating form instead of
+                    // sending the admin down to the old inline editor.
+                    openSlotDialog(modalInvoker || document.activeElement);
+                }
                 toast(data.message, data.ok === false ? "error" : data.category);
             })
             .catch(function () {
@@ -287,6 +414,12 @@
                 setBusy(false);
             });
     });
+
+    document.addEventListener("close", function (event) {
+        if (event.target && event.target.matches && event.target.matches("[data-schedule-slot-dialog]")) {
+            restoreSlotModalFocus();
+        }
+    }, true);
 
     // Back/forward restores the day that was open. States pushed by loader.js
     // (month navigation) carry no `day`, so those keep its soft navigation.
