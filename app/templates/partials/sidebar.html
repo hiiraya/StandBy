@@ -23,15 +23,6 @@
        {% if request.endpoint == endpoint %}aria-current="page"{% endif %}>{{ label }}</a>
 {%- endmacro %}
 
-{% macro rail_link(endpoint, label, icon) -%}
-    <a href="{{ url_for(endpoint) }}"
-       class="workspace-rail-link {{ 'active' if request.endpoint == endpoint }}"
-       data-rail-label="{{ label }}" aria-label="{{ label }}" title="{{ label }}"
-       {% if request.endpoint == endpoint %}aria-current="page"{% endif %}>
-        <img src="{{ url_for('static', filename='images/Icons/' ~ icon) }}" alt="" aria-hidden="true">
-    </a>
-{%- endmacro %}
-
 <header class="workspace-header" aria-label="StandBy workspace header">
     <a class="workspace-brand" href="{{ url_for(dashboard_home) }}">
         <strong>StandBy.</strong>
@@ -94,28 +85,6 @@
         </form>
     </div>
 </header>
-
-<aside class="workspace-rail" aria-label="Quick navigation">
-    <nav>
-        {% if current_user.is_admin %}
-            {{ rail_link('main.overview', 'Overview', 'square-kanban.svg') }}
-            {{ rail_link('main.members', 'Members', 'users.svg') }}
-            {{ rail_link('main.inventory', 'Inventory', 'shelving-unit.svg') }}
-            {{ rail_link('admin.schedule', 'Schedule', 'calendar-plus.svg') }}
-            {{ rail_link('admin.checklist_status', 'Checklist status', 'scroll.svg') }}
-            {{ rail_link('admin.incidents', 'Incident reports', 'square-check.svg') }}
-        {% else %}
-            {{ rail_link('main.member_overview', 'Overview', 'square-kanban.svg') }}
-            {{ rail_link('main.my_schedule', 'My schedule', 'calendar-plus.svg') }}
-            {{ rail_link('main.checklist', 'Checklist', 'scroll.svg') }}
-            {{ rail_link('main.incidents', 'Report an incident', 'square-check.svg') }}
-            {{ rail_link('main.notifications', 'Notifications', 'calendar-plus.svg') }}
-        {% endif %}
-    </nav>
-    <a class="workspace-rail-profile" href="{{ url_for('main.profile') }}" data-rail-label="My profile" aria-label="My profile" title="My profile">
-        {{ avatar(current_user, 'sm') }}
-    </a>
-</aside>
 
 <div class="mobile-nav-bar" data-mobile-nav-bar>
     <button class="mobile-nav-toggle" type="button" data-mobile-nav-toggle

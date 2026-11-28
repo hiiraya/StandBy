@@ -142,7 +142,7 @@
         // Mirror the active nav highlight from the page we just fetched. Both
         // the desktop production header and the mobile drawer stay mounted
         // while only <main> is swapped, so they need the same update.
-        var navSelector = ".sidebar a, .workspace-nav-link, .workspace-alert, .workspace-more a, .workspace-rail a";
+        var navSelector = ".sidebar a, .workspace-nav-link, .workspace-alert, .workspace-more a";
         var activeHrefs = [];
         nextDocument.querySelectorAll(navSelector).forEach(function (link) {
             if (link.classList.contains("active")) {

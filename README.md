@@ -85,7 +85,7 @@ calendar board. It creates the demo accounts listed below; sign in with
 ## Admin overview dashboard
 
 The administrator overview is a task-led **production command dashboard**. A
-profile-and-shortcut rail, three live readiness lanes, an action queue,
+profile-and-context panel, three live readiness lanes, an action queue,
 operational statistics, recent activity, and a calendar agenda share the same
 full-canvas layout used by the member view. The greeting retains the current
 date, satellite, and supporting verse; the verse text and reference live in the
@@ -122,7 +122,7 @@ Timestamps are stored as naive UTC and rendered through the `ph_time` /
 
 Crew land on **My Overview** (`/my-overview`) after a normal sign-in. It uses
 the same command-dashboard composition as the administrator view—a personal
-profile/shortcut rail, three current-work lanes, a task queue, compact
+profile/context panel, three current-work lanes, a task queue, compact
 statistics, recent updates, and a right-side personal calendar—while exposing
 only that crew member's information:
 
@@ -388,12 +388,12 @@ happens, and `prefers-reduced-motion` swaps the sweep for a static bar.
 ## Responsive layout
 
 At desktop widths the signed-in product uses the full canvas as a production
-workspace with a horizontal header (brand, role-aware destinations, alert control,
-signed-in identity, and log-out action) plus a compact icon rail for direct
-workspace navigation. At phone and narrow tablet widths it switches to an off-canvas,
-role-aware drawer. The drawer closes after a link is selected and supports its
-backdrop, **Escape**, keyboard focus wrapping, and reduced motion. Without
-JavaScript, the ordinary sidebar remains visible as a usable fallback.
+workspace with one horizontal header for brand, role-aware destinations, alert
+control, signed-in identity, and log-out. At phone and narrow tablet widths it
+switches to an off-canvas, role-aware drawer. The drawer closes after a link is
+selected and supports its backdrop, **Escape**, keyboard focus wrapping, and
+reduced motion. Without JavaScript, the ordinary sidebar remains visible as a
+usable fallback.
 
 Dashboard content switches to single-column cards and stacked actions on phone
 widths. Data tables retain a horizontal scroll container, while the admin and
@@ -471,9 +471,8 @@ Every signed-in page and the sign-in flow load
 `app/static/styles/refinement.css` and then
 `app/static/styles/workspace.css` after their existing feature styles. The final
 workspace layer gives the product its full-canvas production workspace, compact
-horizontal desktop header, quick-navigation icon rail, shared dark surfaces,
-controls, tables, responsive layouts, focus treatment, loading feedback, and
-reduced-motion behavior.
+horizontal desktop header, shared dark surfaces, controls, tables, responsive
+layouts, focus treatment, loading feedback, and reduced-motion behavior.
 
 The interface follows a small set of rules:
 
@@ -506,7 +505,7 @@ literal hex values when adding styles.
 | `--secondary` | `#FF3366` | flagged gear, error toasts |
 | `--tertiary` | `#FF9900` | warning toasts |
 | `--neutral` | `#0B0D14` | page background |
-| `--bg-sidebar` | `#07080F` | system rail and navigation drawer |
+| `--bg-sidebar` | `#07080F` | mobile navigation drawer and fallback sidebar |
 | `--bg-card` | `#11141D` | solid equipment-bay cards and banner |
 | `--bg-inner` | `#181D28` | inputs, table headings, and nested controls |
 | `--ink` / `--ink-muted` | `#E9ECF5` / `#8A90A6` | body and secondary text |

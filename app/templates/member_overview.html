@@ -22,23 +22,6 @@
                     </span>
                 </a>
 
-                <nav class="command-nav" aria-label="Personal destinations">
-                    <a class="command-nav-link is-active" href="{{ url_for('main.member_overview') }}" aria-current="page">
-                        <i class="command-nav-glyph command-nav-glyph--overview" aria-hidden="true"></i>My overview
-                    </a>
-                    <a class="command-nav-link" href="{{ url_for('main.my_schedule') }}">
-                        <i class="command-nav-glyph command-nav-glyph--schedule" aria-hidden="true"></i>My schedule
-                    </a>
-                    <a class="command-nav-link" href="{{ url_for('main.checklist') }}">
-                        <i class="command-nav-glyph command-nav-glyph--checklist" aria-hidden="true"></i>Checklist
-                    </a>
-                    <a class="command-nav-link" href="{{ url_for('main.incidents') }}">
-                        <i class="command-nav-glyph command-nav-glyph--inventory" aria-hidden="true"></i>Report an incident
-                    </a>
-                    <a class="command-nav-link" href="{{ url_for('main.notifications') }}">
-                        <i class="command-nav-glyph command-nav-glyph--members" aria-hidden="true"></i>Messages{% if unread_messages %}<b>{{ unread_messages }}</b>{% endif %}
-                    </a>
-                </nav>
 
                 <section class="command-side-block" aria-labelledby="my-checklist-side-title">
                     <header>
