@@ -1,7 +1,8 @@
 /*
  * Calendar schedule: everything happens in place.
  *
- * - clicking a day fetches that day's fragments and swaps the calendar + editor
+ * - clicking a day fetches that day's fragments and swaps the context rail,
+ *   calendar, and editor
  * - saving a day, swapping a role, publishing, and removing a day post through
  *   fetch and swap the returned fragments instead of reloading
  *
@@ -24,6 +25,7 @@
         }
         return {
             root: root,
+            sidebar: root.querySelector("[data-schedule-sidebar]"),
             calendar: root.querySelector("[data-schedule-calendar]"),
             editor: root.querySelector("[data-schedule-editor]"),
             actions: root.querySelector("[data-schedule-actions]"),
@@ -96,13 +98,16 @@
         if (!current || !data) {
             return;
         }
-        if (typeof data.calendar_html === "string") {
+        if (typeof data.sidebar_html === "string" && current.sidebar) {
+            current.sidebar.innerHTML = data.sidebar_html;
+        }
+        if (typeof data.calendar_html === "string" && current.calendar) {
             current.calendar.innerHTML = data.calendar_html;
         }
-        if (typeof data.actions_html === "string") {
+        if (typeof data.actions_html === "string" && current.actions) {
             current.actions.innerHTML = data.actions_html;
         }
-        if (typeof data.editor_html === "string") {
+        if (typeof data.editor_html === "string" && current.editor) {
             current.editor.innerHTML = data.editor_html;
         }
 

@@ -245,12 +245,15 @@ tzinfo — only the display and the "what day is it" logic are local.
 
 ## Scheduling
 
-Admins schedule from a **month calendar** at `/admin/schedule`. A day can contain
-more than one named **service slot** — for example, *Sunday Service · Main slot*
-and *Sunday Service · Mid slot*. Clicking a day opens all of its roster cards
-below the calendar, plus an *Add another service slot* card. Each slot has its
-own service name, slot name, time, satellite, notes, and exactly these lighting
-roles (there is no worship-leader or preacher field):
+Admins schedule from a **month calendar** at `/admin/schedule`. On desktop it is
+a full calendar workbench: a left context rail provides a real mini-calendar,
+month navigation, live slot/published/draft totals, and Excel export, while the
+main canvas shows the detailed roster grid and selected-day editor. A day can
+contain more than one named **service slot** — for example, *Sunday Service ·
+Main slot* and *Sunday Service · Mid slot*. Clicking a day opens all of its
+roster cards below the calendar, plus an *Add another service slot* card. Each
+slot has its own service name, slot name, time, satellite, notes, and exactly
+these lighting roles (there is no worship-leader or preacher field):
 
 | Role | Required |
 | --- | --- |
@@ -279,8 +282,8 @@ preacher or worship-leader rows because StandBy only schedules lighting roles.
 publishing, and removing a slot all go through `app/static/js/schedule.js`,
 which fetches JSON fragments from `/admin/schedule/day/<YYYY-MM-DD>` and the
 action routes (sent with `X-StandBy-Ajax: 1`) and swaps them into the calendar,
-the month actions, and the editor. Feedback is a toast plus a dimmed grid, never
-a full-page spinner, and the URL keeps up via `pushState`. Without JavaScript
+context rail, month actions, and editor. Feedback is a toast plus a dimmed grid,
+never a full-page spinner, and the URL keeps up via `pushState`. Without JavaScript
 every route falls back to a normal POST + redirect, and a rejected form keeps
 what was typed.
 

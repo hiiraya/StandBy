@@ -265,6 +265,9 @@ def _build_schedule_context(year, month, selected, submitted=None, submitted_eve
         .where(db.func.date(ScheduleEvent.starts_at) <= last)
         .where(ScheduleEvent.published_at.is_(None))
     )
+    draft_count = drafts or 0
+    service_count = len(events)
+    published_count = sum(1 for event in events if event.is_published)
 
     return {
         "year": year,
@@ -282,13 +285,16 @@ def _build_schedule_context(year, month, selected, submitted=None, submitted_eve
         "role_abbr": ROLE_ABBR,
         "prev_month": _shift_month(year, month, -1),
         "next_month": _shift_month(year, month, 1),
-        "draft_count": drafts or 0,
+        "service_count": service_count,
+        "published_count": published_count,
+        "draft_count": draft_count,
         "now": utcnow(),
     }
 
 
 def _fragments(context):
     return {
+        "sidebar_html": render_template("admin/partials/schedule_sidebar.html", **context),
         "calendar_html": render_template("admin/partials/calendar.html", **context),
         "editor_html": render_template("admin/partials/day_editor.html", **context),
         "actions_html": render_template("admin/partials/publish_all.html", **context),

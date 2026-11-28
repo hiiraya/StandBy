@@ -1,0 +1,83 @@
+{#
+  Calendar context rail. Kept as a fragment because the selected date and the
+  monthly service totals change after every in-place schedule update.
+#}
+<section class="schedule-context-card" aria-label="Calendar navigation and month summary">
+    <header class="schedule-context-head">
+        <span class="schedule-context-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="5" width="18" height="16" rx="2"></rect>
+                <path d="M8 3v4M16 3v4M3 10h18"></path>
+            </svg>
+        </span>
+        <span>
+            <strong>Service calendar</strong>
+            <small>All lighting runs</small>
+        </span>
+    </header>
+
+    <section class="schedule-mini-calendar" aria-label="{{ month_name }} {{ year }} date picker">
+        <header class="schedule-mini-calendar-head">
+            <a class="schedule-mini-nav" href="{{ url_for('admin.schedule', year=prev_month[0], month=prev_month[1]) }}"
+               aria-label="Previous month">&larr;</a>
+            <strong>{{ month_name }} {{ year }}</strong>
+            <a class="schedule-mini-nav" href="{{ url_for('admin.schedule', year=next_month[0], month=next_month[1]) }}"
+               aria-label="Next month">&rarr;</a>
+        </header>
+
+        <div class="schedule-mini-weekdays" aria-hidden="true">
+            {% for label in ['M', 'T', 'W', 'T', 'F', 'S', 'S'] %}
+            <span>{{ label }}</span>
+            {% endfor %}
+        </div>
+        <nav class="schedule-mini-days" aria-label="Choose a service date">
+            {% for week in weeks %}
+                {% for day in week %}
+                    {% if day is none %}
+                    <span class="schedule-mini-day schedule-mini-day--blank" aria-hidden="true"></span>
+                    {% else %}
+                    {% set cell_date = '%04d-%02d-%02d' % (year, month, day) %}
+                    {% set day_events = events_by_day.get(day, []) %}
+                    {% set draft_slots = day_events | rejectattr('is_published') | list %}
+                    <a class="schedule-mini-day
+                              {{ 'is-today' if today.year == year and today.month == month and today.day == day }}
+                              {{ 'is-selected' if selected and selected.year == year and selected.month == month and selected.day == day }}
+                              {{ 'has-events' if day_events }}
+                              {{ 'has-drafts' if draft_slots }}"
+                       href="{{ url_for('admin.schedule', year=year, month=month, date=cell_date) }}"
+                       data-cal-day="{{ cell_date }}"
+                       {% if selected and selected.year == year and selected.month == month and selected.day == day %}aria-current="date"{% endif %}
+                       aria-label="Open {{ cell_date }} schedule{% if day_events %}, {{ day_events | length }} service slot{{ '' if day_events | length == 1 else 's' }}{% endif %}">
+                        <span>{{ day }}</span>{% if day_events %}<i aria-hidden="true"></i>{% endif %}
+                    </a>
+                    {% endif %}
+                {% endfor %}
+            {% endfor %}
+        </nav>
+    </section>
+
+    <section class="schedule-context-summary" aria-labelledby="schedule-context-summary-title">
+        <h2 id="schedule-context-summary-title">Month summary</h2>
+        <dl>
+            <div>
+                <dt>All service slots</dt>
+                <dd>{{ service_count }}</dd>
+            </div>
+            <div>
+                <dt>Published</dt>
+                <dd class="schedule-summary-value--published">{{ published_count }}</dd>
+            </div>
+            <div>
+                <dt>Drafts</dt>
+                <dd class="schedule-summary-value--draft">{{ draft_count }}</dd>
+            </div>
+        </dl>
+    </section>
+
+    <a class="schedule-context-export" href="{{ url_for('admin.export_schedule', year=year, month=month) }}" download>
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3v11m0 0 4-4m-4 4-4-4M5 17v3h14v-3"></path>
+        </svg>
+        Export this month
+    </a>
+</section>
