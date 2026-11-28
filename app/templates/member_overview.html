@@ -13,7 +13,7 @@
 
     <main class="main main--command" data-member-overview>
         <div class="command-dashboard command-dashboard--member">
-            <aside class="command-sidebar" aria-label="Personal shortcuts">
+            <aside class="command-sidebar" aria-label="Personal context">
                 <a class="command-profile" href="{{ url_for('main.profile') }}">
                     {{ avatar(current_user, 'lg') }}
                     <span>
@@ -22,15 +22,38 @@
                     </span>
                 </a>
 
+                <div class="command-sidebar-body">
+                    <section class="command-side-block" aria-labelledby="my-checklist-side-title">
+                        <header>
+                            <span id="my-checklist-side-title">Today&rsquo;s checklist</span>
+                            <strong>{{ 'Done' if checklist_is_complete else 'Due' }}</strong>
+                        </header>
+                        <p>{% if checklist_report %}{{ checklist_report.operator }} submitted {{ current_user.location }}'s checklist.{% else %}Your satellite still needs a checklist photo for today.{% endif %}</p>
+                        <a href="{{ url_for('main.checklist') }}">{{ 'View checklist' if checklist_is_complete else 'Send checklist' }} <span aria-hidden="true">→</span></a>
+                    </section>
 
-                <section class="command-side-block" aria-labelledby="my-checklist-side-title">
-                    <header>
-                        <span id="my-checklist-side-title">Today&rsquo;s checklist</span>
-                        <strong>{{ 'Done' if checklist_is_complete else 'Due' }}</strong>
-                    </header>
-                    <p>{% if checklist_report %}{{ checklist_report.operator }} submitted {{ current_user.location }}'s checklist.{% else %}Your satellite still needs a checklist photo for today.{% endif %}</p>
-                    <a href="{{ url_for('main.checklist') }}">{{ 'View checklist' if checklist_is_complete else 'Send checklist' }} <span aria-hidden="true">→</span></a>
-                </section>
+                    <section class="command-side-pulse" aria-label="Personal service pulse">
+                        <header>
+                            <span>My service pulse</span>
+                            <i class="command-pulse-dot" aria-hidden="true"></i>
+                        </header>
+                        <dl class="command-pulse-grid">
+                            <div>
+                                <dt>Confirmed</dt>
+                                <dd>{{ confirmed_slots | length }}</dd>
+                            </div>
+                            <div>
+                                <dt>Need reply</dt>
+                                <dd>{{ pending_slots | length }}</dd>
+                            </div>
+                            <div>
+                                <dt>Unread</dt>
+                                <dd>{{ unread_messages }}</dd>
+                            </div>
+                        </dl>
+                        <p>{% if pending_slots %}Reply to your pending service slot{{ '' if pending_slots | length == 1 else 's' }} before the next run.{% elif upcoming %}Your next published service slots are ready to view.{% else %}New published assignments will appear here.{% endif %}</p>
+                    </section>
+                </div>
             </aside>
 
             <section class="command-primary" aria-label="My lighting overview">
@@ -212,7 +235,22 @@
                     <p>Your published assignments will appear here when an admin adds you.</p>
                 </div>
                 {% endif %}
-                <a class="command-agenda-cta" href="{{ url_for('main.my_schedule') }}">Open my calendar <span aria-hidden="true">→</span></a>
+                <div class="command-agenda-footer">
+                    <section class="command-agenda-summary" aria-label="Personal calendar summary">
+                        <span>My next move</span>
+                        {% if pending_slots %}
+                        <strong>{{ pending_slots | length }} response{{ '' if pending_slots | length == 1 else 's' }} needed</strong>
+                        <small>Confirm or decline your pending service slot{{ '' if pending_slots | length == 1 else 's' }}.</small>
+                        {% elif upcoming %}
+                        <strong>{{ confirmed_slots | length }} slot{{ '' if confirmed_slots | length == 1 else 's' }} confirmed</strong>
+                        <small>Your upcoming service times are ready in the full calendar.</small>
+                        {% else %}
+                        <strong>Your roster is open</strong>
+                        <small>New assignments will appear as soon as they are published.</small>
+                        {% endif %}
+                    </section>
+                    <a class="command-agenda-cta" href="{{ url_for('main.my_schedule') }}">Open my calendar <span aria-hidden="true">→</span></a>
+                </div>
             </aside>
         </div>
     </main>
