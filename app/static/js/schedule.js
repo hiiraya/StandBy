@@ -1,8 +1,8 @@
 /*
  * Calendar schedule: everything happens in place.
  *
- * - clicking a day fetches that day's fragments and swaps the context rail,
- *   calendar, and editor
+ * - clicking a day selects it in place and swaps the context rail, calendar,
+ *   editor, and add-slot dialog without moving the viewport
  * - saving a day, swapping a role, publishing, and removing a day post through
  *   fetch and swap the returned fragments instead of reloading
  *
@@ -37,11 +37,6 @@
     function openDay() {
         var editor = document.querySelector("[data-schedule-editor] [data-day-editor]");
         return editor ? editor.getAttribute("data-day") : null;
-    }
-
-    function reducedMotion() {
-        return window.matchMedia &&
-            window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     }
 
     /* ---------------------------------------------------------------- */
@@ -122,14 +117,42 @@
         );
     }
 
-    function scrollToEditor() {
-        var editor = document.querySelector("[data-schedule-editor] [data-day-editor]");
-        if (!editor || !editor.scrollIntoView) {
+    function formattedDay(day) {
+        if (!day) {
+            return "the selected date";
+        }
+        try {
+            // Noon avoids the browser interpreting YYYY-MM-DD at UTC midnight
+            // and shifting the spoken label in negative-offset time zones.
+            return new Intl.DateTimeFormat(undefined, {
+                weekday: "short",
+                month: "short",
+                day: "numeric",
+                year: "numeric"
+            }).format(new Date(day + "T12:00:00"));
+        } catch (error) {
+            return day;
+        }
+    }
+
+    function updateSelectedDayControls(day) {
+        if (!day) {
             return;
         }
-        editor.scrollIntoView({
-            behavior: reducedMotion() ? "auto" : "smooth",
-            block: "start"
+        var label = formattedDay(day);
+        document.querySelectorAll("[data-schedule-selected-date-value]").forEach(function (value) {
+            value.textContent = label;
+        });
+        document.querySelectorAll("[data-open-schedule-slot]").forEach(function (button) {
+            button.setAttribute("aria-label", "Add service slot for " + label);
+            try {
+                var nextUrl = new URL(button.href, window.location.href);
+                nextUrl.searchParams.set("date", day);
+                button.href = nextUrl.toString();
+            } catch (error) {
+                // The data-dialog trigger still works when URL is unavailable;
+                // its server-rendered href remains the no-JavaScript fallback.
+            }
         });
     }
 
@@ -209,10 +232,8 @@
 
         var settings = options || {};
         if (day === openDay() && !settings.force) {
-            // Already open: bring it into view rather than re-fetching.
-            if (settings.scroll !== false) {
-                scrollToEditor();
-            }
+            // Already selected: keep the viewport where the planner was opened.
+            updateSelectedDayControls(day);
             return;
         }
 
@@ -253,12 +274,14 @@
                     return; // a newer click won
                 }
                 applyFragments(data);
+                var selectedDay = data.selected || day;
+                updateSelectedDayControls(selectedDay);
                 if (settings.push !== false) {
-                    pushDayToUrl(data.selected || day);
+                    pushDayToUrl(selectedDay);
                 }
-                if (settings.scroll !== false) {
-                    scrollToEditor();
-                }
+                // Selecting a date deliberately stays in place. The freshly
+                // swapped dialog now targets that day, so Add service slot
+                // opens the crew-planning panel without a page jump.
             })
             .catch(function () {
                 // Offline or server error: fall back to a plain navigation.

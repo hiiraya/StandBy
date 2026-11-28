@@ -1,0 +1,587 @@
+/*
+ * Mobile workspace pass
+ * ---------------------
+ * The narrow-screen shell takes its rhythm from the supplied mobile references:
+ * a compact app chrome, touch-sized cards, and a five-item lower dock with one
+ * unmistakable active destination. It stays in the StandBy dark production
+ * palette and deliberately keeps the full drawer as the accessible overflow
+ * navigation instead of duplicating desktop navigation.
+ */
+
+.mobile-tabbar {
+    display: none;
+}
+
+.schedule-selected-date {
+    display: inline-flex;
+    max-width: 100%;
+    align-items: center;
+    gap: 7px;
+    margin: 9px 0 0;
+    padding: 6px 8px;
+    border: 1px solid rgba(0, 229, 255, 0.3);
+    border-radius: 999px;
+    background: rgba(0, 229, 255, 0.08);
+    color: var(--workspace-muted);
+    font-size: 9px;
+    line-height: 1.2;
+}
+
+.schedule-selected-date strong {
+    overflow: hidden;
+    color: var(--workspace-text);
+    font-size: inherit;
+    font-weight: 740;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Never let responsive media, forms, or data workspaces force a page-wide
+   horizontal scroll. Tables retain their own intentional scroll wrapper. */
+@media (max-width: 960px) {
+    html,
+    body,
+    .layout,
+    .main,
+    .main > *,
+    .page-head,
+    .panel,
+    .command-dashboard,
+    .schedule-workbench,
+    .schedule-workbench-main,
+    .schedule-context,
+    .field,
+    .field-grid,
+    .member-card,
+    .incident-row,
+    .notif {
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    img,
+    picture,
+    video,
+    canvas {
+        max-inline-size: 100%;
+    }
+
+    input,
+    select,
+    textarea,
+    button {
+        max-inline-size: 100%;
+    }
+
+    /* Keep ambient fields and off-canvas drawer transforms out of the page's
+       scrollable width; intentional table scrolling stays on .table-wrap. */
+    .main {
+        overflow-x: clip;
+    }
+}
+
+@media (max-width: 960px) {
+    /* The top line carries product context; primary navigation moves to the
+       thumb-friendly dock below. The full drawer remains available via More. */
+    html.js .layout {
+        padding-top: calc(60px + env(safe-area-inset-top, 0px));
+        padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+    }
+
+    html.js .main {
+        padding-bottom: calc(106px + env(safe-area-inset-bottom, 0px));
+    }
+
+    html.js .mobile-nav-bar {
+        z-index: 50;
+        height: calc(60px + env(safe-area-inset-top, 0px));
+        justify-content: space-between;
+        padding: env(safe-area-inset-top, 0px) 16px 0;
+        border-bottom-color: rgba(70, 81, 102, 0.78);
+        background: rgba(18, 22, 31, 0.96);
+        box-shadow: 0 6px 22px rgba(0, 0, 0, 0.22);
+    }
+
+    html.js .mobile-nav-brand {
+        display: inline-grid;
+        min-width: 0;
+        flex: 1 1 auto;
+        justify-items: start;
+        gap: 1px;
+        padding: 0;
+        color: var(--workspace-text);
+        font-size: initial;
+        line-height: 1.1;
+        text-align: left;
+    }
+
+    html.js .mobile-nav-brand-name {
+        color: var(--workspace-text);
+        font-size: 16px;
+        font-weight: 800;
+        letter-spacing: -0.05em;
+        line-height: 1;
+    }
+
+    html.js .mobile-nav-brand-status {
+        display: block;
+        max-width: min(58vw, 360px);
+        overflow: hidden;
+        color: var(--workspace-muted);
+        font-size: 8px;
+        font-weight: 740;
+        letter-spacing: 0.07em;
+        line-height: 1.35;
+        text-overflow: ellipsis;
+        text-transform: uppercase;
+        white-space: nowrap;
+    }
+
+    html.js .mobile-nav-profile {
+        display: grid;
+        width: 36px;
+        height: 36px;
+        flex: 0 0 36px;
+        place-items: center;
+        border: 1px solid var(--workspace-line);
+        border-radius: 999px;
+        background: var(--workspace-surface-raised);
+        color: var(--workspace-text);
+        text-decoration: none;
+    }
+
+    html.js .mobile-nav-profile:hover,
+    html.js .mobile-nav-profile:focus-visible {
+        border-color: var(--primary);
+        color: var(--primary);
+    }
+
+    html.js .mobile-nav-profile .avatar {
+        width: 29px;
+        height: 29px;
+        font-size: 9px;
+    }
+
+    html.js .mobile-tabbar {
+        position: fixed;
+        z-index: 50;
+        right: max(8px, env(safe-area-inset-right, 0px));
+        bottom: max(8px, env(safe-area-inset-bottom, 0px));
+        left: max(8px, env(safe-area-inset-left, 0px));
+        display: grid;
+        min-height: 68px;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        align-items: stretch;
+        padding: 5px;
+        border: 1px solid rgba(70, 81, 102, 0.9);
+        border-radius: 18px;
+        background: rgba(18, 22, 31, 0.98);
+        box-shadow: 0 14px 34px rgba(0, 0, 0, 0.4);
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
+    }
+
+    html.js .mobile-tabbar-item {
+        position: relative;
+        display: grid;
+        min-width: 0;
+        min-height: 54px;
+        grid-template-rows: 28px minmax(12px, auto);
+        align-items: center;
+        justify-items: center;
+        gap: 2px;
+        padding: 0 3px;
+        border: 0;
+        border-radius: 13px;
+        background: transparent;
+        color: var(--workspace-muted);
+        font-family: inherit;
+        font-size: 9px;
+        font-weight: 730;
+        letter-spacing: 0.015em;
+        line-height: 1.1;
+        text-align: center;
+        text-decoration: none;
+        white-space: nowrap;
+        cursor: pointer;
+        transition: color var(--ease-ui), background var(--ease-ui), transform var(--ease-ui);
+    }
+
+    html.js .mobile-tabbar-item:hover,
+    html.js .mobile-tabbar-item:focus-visible {
+        background: var(--workspace-surface-raised);
+        color: var(--workspace-text);
+        outline: none;
+    }
+
+    html.js .mobile-tabbar-item:active {
+        transform: scale(0.96);
+    }
+
+    html.js .mobile-tabbar-item.active {
+        color: var(--primary);
+    }
+
+    html.js .mobile-tabbar-icon {
+        position: relative;
+        display: grid;
+        width: 32px;
+        height: 26px;
+        place-items: center;
+        border-radius: 999px;
+        color: currentColor;
+    }
+
+    html.js .mobile-tabbar-icon svg {
+        width: 17px;
+        height: 17px;
+    }
+
+    html.js .mobile-tabbar-item.active .mobile-tabbar-icon {
+        background: var(--primary);
+        color: var(--on-primary);
+        box-shadow: 0 5px 13px rgba(0, 229, 255, 0.16);
+    }
+
+    html.js .mobile-tabbar-badge {
+        position: absolute;
+        top: -4px;
+        right: -6px;
+        display: grid;
+        min-width: 14px;
+        height: 14px;
+        place-items: center;
+        padding: 0 3px;
+        border: 1px solid var(--neutral);
+        border-radius: 999px;
+        background: var(--color-error-light);
+        color: var(--neutral);
+        font-size: 7px;
+        font-style: normal;
+        font-variant-numeric: tabular-nums;
+    }
+
+    html.js .mobile-tabbar-item.active .mobile-tabbar-badge {
+        border-color: var(--primary);
+    }
+
+    /* A drawer overlay must own the interaction plane while it is open. */
+    html.js body.mobile-nav-open .mobile-tabbar {
+        pointer-events: none;
+    }
+
+    .command-dashboard {
+        gap: 12px;
+    }
+
+    /* On a tablet or phone, lead with the actual command board; profile and
+       crew context remain available immediately after it instead of pushing
+       current work below a tall roster. */
+    .command-primary {
+        order: 1;
+    }
+
+    .command-sidebar {
+        order: 2;
+    }
+
+    .command-agenda {
+        order: 3;
+    }
+
+    .command-crew-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-content: start;
+        gap: 5px 14px;
+    }
+}
+
+@media (max-width: 720px) {
+    .command-welcome {
+        gap: 13px;
+    }
+
+    .command-panel,
+    .command-agenda {
+        padding: 14px;
+    }
+
+    .command-sidebar {
+        border-radius: 14px;
+    }
+
+    .command-lane {
+        min-height: 112px;
+        padding: 12px;
+    }
+
+    .command-side-pulse {
+        margin: 12px;
+    }
+
+    .schedule-selected-date {
+        display: inline-flex;
+        max-width: 100%;
+        align-items: center;
+        gap: 6px;
+        margin: 9px 0 0;
+        padding: 6px 8px;
+        border: 1px solid rgba(0, 229, 255, 0.3);
+        border-radius: 999px;
+        background: rgba(0, 229, 255, 0.08);
+        color: var(--workspace-muted);
+        font-size: 9px;
+        line-height: 1.2;
+    }
+
+    .schedule-selected-date strong {
+        overflow: hidden;
+        color: var(--workspace-text);
+        font-size: inherit;
+        font-weight: 740;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+}
+
+@media (max-width: 620px), (max-width: 960px) and (max-height: 560px) {
+    /* The planner becomes a bottom sheet on narrow or short handheld viewports. It stays in the native
+       dialog top layer, traps focus, and scrolls internally for its full set
+       of service, time, and lighting-role controls. */
+    .schedule-slot-dialog {
+        inset: auto 0 0;
+        width: 100%;
+        max-width: none;
+        max-height: min(88dvh, 760px);
+        margin: 0;
+        border-right: 0;
+        border-bottom: 0;
+        border-left: 0;
+        border-radius: 18px 18px 0 0;
+    }
+
+    .schedule-slot-dialog-card {
+        gap: 13px;
+        padding: 12px 16px calc(20px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .schedule-slot-dialog-card::before {
+        display: block;
+        width: 36px;
+        height: 4px;
+        justify-self: center;
+        border-radius: 999px;
+        background: var(--workspace-line-strong);
+        content: "";
+    }
+
+    .schedule-slot-dialog-head {
+        gap: 10px;
+    }
+
+    .schedule-slot-dialog h2 {
+        font-size: 19px;
+    }
+
+    .schedule-slot-dialog-copy {
+        margin-top: -2px;
+        font-size: 10px;
+    }
+
+    .schedule-slot-dialog .field-grid--slot,
+    .schedule-slot-dialog .role-grid {
+        gap: 11px;
+    }
+
+    .schedule-slot-dialog .form-actions--slot {
+        position: sticky;
+        /* Stay inside short landscape viewports; the negative margin lets the
+           action bar span the card edge without putting its tap target below
+           the visible dialog. */
+        bottom: 0;
+        margin: 14px -16px -20px;
+        padding: 11px 16px calc(11px + env(safe-area-inset-bottom, 0px));
+        border-top: 1px solid var(--workspace-line);
+        background: rgba(25, 29, 39, 0.98);
+    }
+
+    .schedule-slot-dialog .form-actions--slot .btn-primary {
+        width: 100%;
+    }
+
+    .schedule-page-actions .schedule-add-slot {
+        min-height: 44px;
+    }
+}
+
+@media (max-width: 520px) {
+    html.js .mobile-nav-bar {
+        height: calc(56px + env(safe-area-inset-top, 0px));
+        padding-right: 13px;
+        padding-left: 13px;
+    }
+
+    html.js .layout {
+        padding-top: calc(56px + env(safe-area-inset-top, 0px));
+        padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+    }
+
+    html.js .main {
+        padding-bottom: calc(102px + env(safe-area-inset-bottom, 0px));
+    }
+
+    html.js .mobile-tabbar {
+        right: max(6px, env(safe-area-inset-right, 0px));
+        bottom: max(6px, env(safe-area-inset-bottom, 0px));
+        left: max(6px, env(safe-area-inset-left, 0px));
+        min-height: 64px;
+        padding: 4px;
+        border-radius: 16px;
+    }
+
+    html.js .mobile-tabbar-item {
+        min-height: 52px;
+        padding-right: 1px;
+        padding-left: 1px;
+        border-radius: 11px;
+        font-size: 8.5px;
+    }
+
+    html.js .mobile-tabbar-icon {
+        width: 30px;
+        height: 25px;
+    }
+
+    html.js .mobile-tabbar-icon svg {
+        width: 16px;
+        height: 16px;
+    }
+
+    .command-dashboard {
+        gap: 10px;
+    }
+
+    .command-welcome h1 {
+        font-size: clamp(24px, 7.8vw, 29px);
+    }
+
+    /* A compact two-up rhythm avoids turning the mobile command board into a
+       long list while preserving the third card as a clear full-width status. */
+    .command-lane-grid,
+    .command-stat-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .command-lane:last-child {
+        grid-column: 1 / -1;
+    }
+
+    .command-lane {
+        min-height: 102px;
+        gap: 4px;
+        padding: 11px;
+    }
+
+    .command-lane-label,
+    .command-lane-note {
+        font-size: 8px;
+    }
+
+    .command-lane strong {
+        font-size: 22px;
+    }
+
+    .command-lane strong small {
+        font-size: 10px;
+    }
+
+    .command-stat {
+        min-height: 72px;
+        padding: 9px;
+    }
+
+    .command-stat span {
+        font-size: 8px;
+    }
+
+    .command-stat strong {
+        font-size: 17px;
+    }
+
+    .command-actions {
+        gap: 7px;
+    }
+
+    .command-actions > * {
+        min-width: 0;
+    }
+
+    .command-sidebar-body--crew {
+        padding-bottom: 2px;
+    }
+
+    .command-crew-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-content: start;
+        gap: 4px 10px;
+    }
+
+    .command-crew-list li {
+        min-width: 0;
+    }
+
+    .command-sidebar-footer {
+        margin-top: 4px;
+    }
+
+    .schedule-page-actions {
+        gap: 7px;
+    }
+
+    .schedule-page-actions .schedule-add-slot {
+        padding: 0 12px;
+    }
+
+    .schedule-add-slot-icon {
+        font-size: 19px !important;
+    }
+}
+
+@media (max-width: 360px) {
+    html.js .mobile-nav-brand-status {
+        max-width: 46vw;
+    }
+
+    html.js .mobile-tabbar-item {
+        font-size: 7.5px;
+        letter-spacing: 0;
+    }
+
+    html.js .mobile-tabbar-icon {
+        width: 28px;
+    }
+
+    .command-lane {
+        min-height: 98px;
+        padding: 9px;
+    }
+
+    .command-lane strong {
+        font-size: 20px;
+    }
+
+    .command-crew-list {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html.js .mobile-tabbar-item {
+        transition: none;
+    }
+
+    html.js .mobile-tabbar-item:active {
+        transform: none;
+    }
+}

@@ -253,10 +253,12 @@ a full calendar workbench: a left context rail provides a real mini-calendar,
 month navigation, live slot/published/draft totals, and Excel export, while the
 main canvas shows the detailed roster grid and selected-day editor. A day can
 contain more than one named **service slot** — for example, *Sunday Service ·
-Main slot* and *Sunday Service · Mid slot*. Clicking a day opens its saved
-roster cards below the calendar; **Add service slot** opens a focused floating
-window for the selected date (or today until a date is selected). Each slot has
-its own service name, slot name, time, satellite, notes, and exactly these
+Main slot* and *Sunday Service · Mid slot*. Clicking a day selects it in place
+without scrolling the workspace; **Add service slot** opens a focused floating
+window for that selected date (or today until a date is selected). On phones,
+that same planner is a bottom sheet so its service, time, and lighting-role
+fields stay in reach. Each slot has its own service name, slot name, time,
+satellite, notes, and exactly these
 lighting roles (there is no worship-leader or preacher field):
 
 | Role | Required |
@@ -392,16 +394,19 @@ happens, and `prefers-reduced-motion` swaps the sweep for a static bar.
 At desktop widths the signed-in product uses the full canvas as a production
 workspace with one horizontal header for brand, role-aware destinations, alert
 control, signed-in identity, and log-out. At phone and narrow tablet widths it
-switches to an off-canvas, role-aware drawer. The drawer closes after a link is
+uses a compact product bar plus a five-item lower dock for Home, Schedule,
+Checklist, alerts, and **More**. More opens the same off-canvas, role-aware
+drawer for every remaining destination. The drawer closes after a link is
 selected and supports its backdrop, **Escape**, keyboard focus wrapping, and
 reduced motion. Without JavaScript, the ordinary sidebar remains visible as a
 usable fallback.
 
-Dashboard content switches to single-column cards and stacked actions on phone
-widths. Data tables retain a horizontal scroll container, while the admin and
-member month calendars compact their seven-day grids to fit their cards with no
-nested scroll area. Saturday is marked in amber and Sunday in rose, with compact
-coloured service-slot chips on the month view. `mobile-nav.js` owns the drawer
+Dashboard content uses touch-sized, compact cards and preserves a useful two-up
+status rhythm on phones before stacking only at the smallest widths. Data tables
+retain a horizontal scroll container, while the admin and member month calendars
+compact their seven-day grids to fit their cards with no nested scroll area.
+Saturday is marked in amber and Sunday in rose, with compact coloured service-
+slot chips on the month view. `mobile-nav.js` owns the drawer and dock trigger,
 while `loader.js` continues to replace only `<main>`, preserving soft navigation
 and in-place calendar updates.
 
@@ -499,7 +504,8 @@ sign-in flow; signed-in operational pages prioritize the current work and data.
 
 Colours and surfaces come from `app/static/styles/palette.css`, which every
 template loads before its page stylesheet. Reference the tokens rather than
-literal hex values when adding styles.
+literal hex values when adding styles. The complete responsive, WCAG contrast,
+and dark-mode token contract is in [`docs/design-system.md`](docs/design-system.md).
 
 | Token | Value | Used for |
 | --- | --- | --- |
@@ -510,7 +516,7 @@ literal hex values when adding styles.
 | `--bg-sidebar` | `#07080F` | mobile navigation drawer and fallback sidebar |
 | `--bg-card` | `#11141D` | solid equipment-bay cards and banner |
 | `--bg-inner` | `#181D28` | inputs, table headings, and nested controls |
-| `--ink` / `--ink-muted` | `#E9ECF5` / `#8A90A6` | body and secondary text |
+| `--ink` / `--ink-muted` | `#E9ECF5` / `#B7BECE` | body and AAA-capable secondary text |
 
 Accent tints are derived from the established primary, secondary, and tertiary
 colours for status only; primary surfaces are opaque rather than glass. Typography

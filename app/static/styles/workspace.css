@@ -17,8 +17,9 @@
     --workspace-line: #303746;
     --workspace-line-strong: #465166;
     --workspace-text: #f0f2f7;
-    --workspace-body: #cbd2df;
-    --workspace-muted: #98a2b4;
+    --workspace-body: var(--color-neutral-200);
+    /* Keep the small operational labels legible on every dark surface. */
+    --workspace-muted: var(--color-content-muted);
     --workspace-success: var(--primary);
     --workspace-danger: var(--secondary);
     --workspace-warning: var(--tertiary);
@@ -348,8 +349,8 @@ body:has(.login-shell)::after {
         place-items: center;
         padding: 0 4px;
         border-radius: 999px;
-        background: var(--secondary);
-        color: #fff;
+        background: var(--color-error-light);
+        color: var(--neutral);
         font-size: 9px;
         font-variant-numeric: tabular-nums;
     }
@@ -398,8 +399,8 @@ body:has(.login-shell)::after {
         place-items: center;
         padding: 0 4px;
         border-radius: 999px;
-        background: var(--secondary);
-        color: #fff;
+        background: var(--color-error-light);
+        color: var(--neutral);
         font-size: 9px;
         font-variant-numeric: tabular-nums;
     }
@@ -1258,10 +1259,14 @@ html:not(.js) .photo-camera-button {
     text-decoration: none;
 }
 
-.schedule-add-slot span {
+.schedule-add-slot-icon {
     font-size: 16px;
     font-weight: 500;
     line-height: 0;
+}
+
+.schedule-add-slot-label {
+    line-height: 1.2;
 }
 
 /* The add flow stays close to the calendar instead of injecting an empty

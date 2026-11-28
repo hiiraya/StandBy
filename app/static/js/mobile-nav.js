@@ -1,5 +1,5 @@
 /*
- * Accessible burger navigation for the dashboard shell.
+ * Accessible compact navigation for the dashboard shell.
  *
  * The sidebar is a drawer at every viewport so the workspace keeps the full
  * canvas. It is deliberately persistent outside <main>: loader.js can replace
@@ -8,13 +8,13 @@
 (function () {
     "use strict";
 
-    var toggle = document.querySelector("[data-mobile-nav-toggle]");
+    var toggles = Array.prototype.slice.call(document.querySelectorAll("[data-mobile-nav-toggle]"));
     var drawer = document.querySelector("[data-mobile-nav]");
     var backdrop = document.querySelector("[data-mobile-nav-backdrop]");
     var closeButton = document.querySelector("[data-mobile-nav-close]");
-    var label = document.querySelector("[data-mobile-nav-label]");
+    var labels = Array.prototype.slice.call(document.querySelectorAll("[data-mobile-nav-label]"));
 
-    if (!toggle || !drawer || !backdrop || !closeButton) {
+    if (!toggles.length || !drawer || !backdrop || !closeButton) {
         return;
     }
 
@@ -61,11 +61,13 @@
     }
 
     function updateAccessibility() {
-        toggle.setAttribute("aria-expanded", String(isOpen));
-        toggle.setAttribute("aria-label", isOpen ? "Close navigation" : "Open navigation");
-        if (label) {
+        toggles.forEach(function (toggle) {
+            toggle.setAttribute("aria-expanded", String(isOpen));
+            toggle.setAttribute("aria-label", isOpen ? "Close navigation" : "Open navigation");
+        });
+        labels.forEach(function (label) {
             label.textContent = isOpen ? "Close navigation" : "Open navigation";
-        }
+        });
         drawer.setAttribute("aria-hidden", String(!isOpen));
         backdrop.setAttribute("aria-hidden", String(!isOpen));
         backdrop.tabIndex = isOpen ? 0 : -1;
@@ -85,11 +87,11 @@
         });
     }
 
-    function openDrawer() {
+    function openDrawer(invoker) {
         if (isOpen) {
             return;
         }
-        lastFocused = document.activeElement;
+        lastFocused = invoker || document.activeElement;
         isOpen = true;
         document.body.classList.add("mobile-nav-open");
         updateAccessibility();
@@ -109,12 +111,14 @@
         lastFocused = null;
     }
 
-    toggle.addEventListener("click", function () {
-        if (isOpen) {
-            closeDrawer();
-        } else {
-            openDrawer();
-        }
+    toggles.forEach(function (toggle) {
+        toggle.addEventListener("click", function () {
+            if (isOpen) {
+                closeDrawer();
+            } else {
+                openDrawer(toggle);
+            }
+        });
     });
     closeButton.addEventListener("click", function () { closeDrawer(); });
     backdrop.addEventListener("click", function () { closeDrawer(); });

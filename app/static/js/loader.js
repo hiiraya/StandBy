@@ -142,7 +142,7 @@
         // Mirror the active nav highlight from the page we just fetched. Both
         // the desktop production header and the mobile drawer stay mounted
         // while only <main> is swapped, so they need the same update.
-        var navSelector = ".sidebar a, .workspace-nav-link, .workspace-alert, .workspace-more a";
+        var navSelector = ".sidebar a, .workspace-nav-link, .workspace-alert, .workspace-more a, .mobile-tabbar a";
         var activeHrefs = [];
         nextDocument.querySelectorAll(navSelector).forEach(function (link) {
             if (link.classList.contains("active")) {
@@ -158,6 +158,13 @@
             } else {
                 link.removeAttribute("aria-current");
             }
+        });
+
+        // The compact mobile dock is kept outside <main>, just like the drawer.
+        // Its More button has no URL, so mirror that state explicitly too.
+        var nextMore = nextDocument.querySelector("[data-mobile-nav-more]");
+        document.querySelectorAll("[data-mobile-nav-more]").forEach(function (button) {
+            button.classList.toggle("active", Boolean(nextMore && nextMore.classList.contains("active")));
         });
 
         document.querySelectorAll("details.workspace-more[open]").forEach(function (menu) {

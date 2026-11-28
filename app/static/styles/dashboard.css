@@ -399,7 +399,7 @@ body {
 
 .field-error {
     font-size: 12px;
-    color: var(--secondary);
+    color: var(--color-danger-text);
 }
 
 .file-field {
@@ -442,7 +442,7 @@ body {
 }
 
 .file-hint--error {
-    color: var(--secondary);
+    color: var(--color-danger-text);
 }
 
 .check-list {
@@ -642,7 +642,7 @@ body {
 
 .pill--cog-jabez {
     background: var(--secondary-soft);
-    color: var(--secondary);
+    color: var(--color-danger-text);
 }
 
 /* Outlined rather than filled so all four read differently in one list. */
@@ -882,8 +882,8 @@ body {
     min-width: 20px;
     padding: 2px 6px;
     border-radius: 999px;
-    background: var(--secondary);
-    color: #fff;
+    background: var(--color-error-light);
+    color: var(--neutral);
     font-size: 10px;
     font-weight: 800;
     text-align: center;
@@ -1096,7 +1096,7 @@ body {
 
 .pill--danger {
     background: var(--secondary-soft);
-    color: var(--secondary);
+    color: var(--color-danger-text);
 }
 
 .pill--muted {
@@ -1106,12 +1106,12 @@ body {
 
 .btn-ghost--danger {
     border-color: rgba(255, 51, 102, 0.35);
-    color: var(--secondary);
+    color: var(--color-danger-text);
 }
 
 .btn-ghost--danger:hover {
     border-color: var(--secondary);
-    color: var(--secondary);
+    color: var(--color-danger-text);
     background: var(--secondary-soft);
 }
 
@@ -1256,7 +1256,7 @@ body {
 .pill--high,
 .pill--critical {
     background: var(--secondary-soft);
-    color: var(--secondary);
+    color: var(--color-danger-text);
 }
 
 /* ------------------------------------------------------------------ *
@@ -1317,7 +1317,7 @@ body {
 }
 
 .chip--warning .chip-value {
-    color: var(--secondary);
+    color: var(--color-danger-text);
 }
 
 .panel-head {
@@ -1624,7 +1624,7 @@ body {
 
 .cal-line--declined .cal-role {
     background: var(--secondary-soft);
-    color: var(--secondary);
+    color: var(--color-danger-text);
 }
 
 .day-editor .panel-title {
@@ -1929,7 +1929,7 @@ img.avatar {
 .sidebar-logout-btn:hover {
     border-color: var(--secondary);
     background: var(--secondary-soft);
-    color: var(--secondary);
+    color: var(--color-danger-text);
 }
 
 
@@ -2150,7 +2150,7 @@ img.avatar {
     border: 1px solid rgba(255, 51, 102, 0.46);
     border-radius: 6px;
     background: var(--secondary-soft);
-    color: var(--secondary);
+    color: var(--color-danger-text);
     font-family: inherit;
     font-size: 11px;
     font-weight: 800;
@@ -2172,7 +2172,7 @@ img.avatar {
 .member-remove-control:focus-visible {
     border-color: var(--secondary);
     background: rgba(255, 51, 102, 0.24);
-    color: var(--secondary);
+    color: var(--color-danger-text);
     outline: none;
 }
 
@@ -2518,7 +2518,7 @@ img.avatar {
 }
 
 .link-button--danger:hover {
-    color: var(--secondary);
+    color: var(--color-danger-text);
 }
 
 .profile-pills {
@@ -2610,7 +2610,7 @@ body.modal-open {
 
 .modal-close:hover {
     border-color: var(--secondary);
-    color: var(--secondary);
+    color: var(--color-danger-text);
 }
 
 .modal-card .field + .field {
@@ -2774,7 +2774,7 @@ body.gate {
 }
 
 .digest-number--alert {
-    color: var(--secondary);
+    color: var(--color-danger-text);
 }
 
 .digest-caption {
@@ -2806,7 +2806,7 @@ body.gate {
 
 .priority-name--critical,
 .priority-name--high {
-    color: var(--secondary);
+    color: var(--color-danger-text);
 }
 
 .priority-name--medium {
@@ -3255,7 +3255,7 @@ body.gate {
 }
 
 .cal-slot-person--declined b {
-    color: var(--secondary);
+    color: var(--color-danger-text);
     background: var(--secondary-soft);
 }
 
@@ -4319,7 +4319,7 @@ body {
 }
 
 .calendar--roster .cal-dow--sunday {
-    color: var(--secondary);
+    color: var(--color-danger-text);
     background:
         linear-gradient(180deg, rgba(255, 51, 102, 0.15), transparent 88%),
         var(--bg-card);
@@ -4354,8 +4354,8 @@ body {
 }
 
 .calendar--roster .cal-cell--sunday:not(.cal-cell--today):not(.cal-cell--selected) .cal-day {
-    color: #fff;
-    background: var(--secondary);
+    color: var(--neutral);
+    background: var(--color-error-light);
     box-shadow: 0 0 13px rgba(255, 51, 102, 0.26);
 }
 
@@ -4378,7 +4378,7 @@ body {
 }
 
 .cal-slot--tone-1 .cal-slot-time {
-    color: var(--secondary);
+    color: var(--color-danger-text);
 }
 
 .cal-slot--tone-2 {
@@ -4423,7 +4423,7 @@ body {
 }
 
 .member-cal-slot--confirmed.member-cal-slot--role-observer .member-cal-slot-meta {
-    color: var(--secondary);
+    color: var(--color-danger-text);
 }
 
 
@@ -5023,7 +5023,7 @@ input.wtfinput[type="time"] {
 
 .incident-choice--high .incident-choice-input:checked + .incident-choice-content strong,
 .incident-choice--critical .incident-choice-input:checked + .incident-choice-content strong {
-    color: var(--secondary);
+    color: var(--color-danger-text);
 }
 
 .incident-location-choice .incident-choice-content {
@@ -5124,7 +5124,7 @@ input.wtfinput[type="time"] {
 }
 
 .camera-dialog__status--error {
-    color: var(--secondary);
+    color: var(--color-danger-text);
 }
 
 .camera-dialog__actions {
@@ -6076,7 +6076,7 @@ html.js .mobile-nav-backdrop {
 }
 
 .ops-priority-value--alert {
-    color: var(--secondary);
+    color: var(--color-danger-text);
 }
 
 .ops-priority-copy {
@@ -6859,7 +6859,7 @@ html.stage-gallery-ready .stage-scene-picker {
     .calendar--member .member-calendar-signal--declined {
         border-color: var(--secondary);
         background: var(--secondary-soft);
-        color: var(--secondary);
+        color: var(--color-danger-text);
     }
 
     .calendar--admin .admin-calendar-signal--draft {
