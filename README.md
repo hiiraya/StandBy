@@ -84,16 +84,15 @@ calendar board. It creates the demo accounts listed below; sign in with
 
 ## Admin overview dashboard
 
-The administrator overview opens with a task-led **Today's lighting operations**
-surface over the worship photo at `app/static/images/bgorng.jpeg`. It puts the
-next action, crew check-in, and checklist readiness beside the current date and
-location, then keeps the supporting verse visually secondary. The verse text and
-reference live in the `VERSE` dictionary at the top of `app/routes/main.py`;
-swap the photo by replacing that file (or point `--welcome-photo` in
-`overview.html` somewhere else).
+The administrator overview is a task-led **production command dashboard**. A
+profile-and-shortcut rail, three live readiness lanes, an action queue,
+operational statistics, recent activity, and a calendar agenda share the same
+full-canvas layout used by the member view. The greeting retains the current
+date, satellite, and supporting verse; the verse text and reference live in the
+`VERSE` dictionary at the top of `app/routes/main.py`.
 
-Below that, every card is read from the database on each request, and each card
-links to the page behind it:
+Every lane, task, statistic, and agenda entry is read from the database on each
+request, and each one links to the page behind it:
 
 | Card | Source | Goes to |
 | --- | --- | --- |
@@ -101,13 +100,15 @@ links to the page behind it:
 | Pending Checklists | locations with no `checklist_report` for today, over the number of locations | Checklist Status (admins) / Checklist (everyone else) |
 | Gear Registry | summed `equipment.quantity` for `Checked Out`, plus items flagged `Maintenance` or `Missing` | Inventory |
 
-Below the cards, three panels fill out the page:
+The central action queue prioritizes pending satellite checklists, flagged gear,
+and urgent open reports. Its adjacent statistics panel and right-side calendar
+use the following live sources:
 
-| Panel | Source |
+| Surface | Source |
 | --- | --- |
-| Incident reports | open `incident_report` rows, counted by priority with a bar per level, the four most urgent, and how many were resolved in the last seven days |
-| Upcoming events | the next four `schedule_event` rows from today onwards (PHT), with time, venue, and confirmed/total crew |
-| Admin activity | the newest six `activity_log` entries — publishing or updating service slots, swapping crew, adding members, resolving incidents, removing slots |
+| Action queue | pending checklist locations, flagged `equipment`, and the most urgent open `incident_report` rows |
+| Calendar agenda | the next four `schedule_event` rows from today onwards (PHT), with time, venue, and confirmed/total crew |
+| Operations log | the newest `activity_log` entries — publishing or updating service slots, swapping crew, adding members, resolving incidents, removing slots |
 
 `activity_log` is written by the admin routes (`log_activity()` in
 `app/models/activity.py`); it is an audit trail, separate from the per-member
@@ -119,23 +120,24 @@ Timestamps are stored as naive UTC and rendered through the `ph_time` /
 
 ## Member overview dashboard
 
-Crew land on **My Overview** (`/my-overview`) after a normal sign-in. Its focused
-welcome surface identifies the signed-in member, date, and satellite while only
-exposing information belonging to that crew member:
+Crew land on **My Overview** (`/my-overview`) after a normal sign-in. It uses
+the same command-dashboard composition as the administrator view—a personal
+profile/shortcut rail, three current-work lanes, a task queue, compact
+statistics, recent updates, and a right-side personal calendar—while exposing
+only that crew member's information:
 
 - **Today's checklist** is explicitly *Completed* or *Pending* for the member's
   own satellite. A matching `checklist_report` for the current PHT date marks it
-  complete for that satellite and shows the operator/time; otherwise the card
-  links to the checklist-photo upload.
-- **My service slots** shows the crew member's upcoming published assignments and
-  calls out any `pending` confirmations.
+  complete for that satellite and shows the operator/time; otherwise the lane and
+  task queue link to the checklist-photo upload.
+- **My service slots** shows the crew member's upcoming published assignments,
+  confirmed count, and any `pending` confirmations.
 - **Admin messages** is the four newest personal `notification` rows, including
   publish, swap, and roster-change notices, with an unread count and a link to
   the complete Notifications page.
-- The lower panels list the next five service runs with location/time/role,
-  repeat today's checklist state, and show the latest messages from the admin
-  team. A member cannot see other members' schedules or the admin operations
-  digest from this page.
+- The personal calendar shows upcoming slot, time, venue, and role. A member
+  cannot see other members' schedules or the admin operations digest from this
+  page.
 
 ## Checklist status (admin only)
 

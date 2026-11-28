@@ -11,215 +11,235 @@
 <div class="layout">
     {% include 'partials/sidebar.html' %}
 
-    <main class="main main--overview">
-        <header class="dashboard-intro">
-            <div>
-                <p class="dashboard-eyebrow">Team overview</p>
-                <h1>Good {{ greeting }}, {{ current_user.firstname or current_user.member_id }}.</h1>
-                <p class="dashboard-intro-copy">{{ today.strftime('%A, %d %B') }} &middot; {{ current_user.location }} &middot; &ldquo;{{ verse.text }}&rdquo; <span>{{ verse.reference }}</span></p>
-            </div>
-            <div class="dashboard-intro-actions">
-                <a class="btn-ghost btn-ghost--small" href="{{ url_for('admin.schedule') }}">View schedule</a>
-                <a class="btn-primary btn-primary--compact" href="{{ url_for('main.incidents') }}">New report</a>
-            </div>
-        </header>
+    <main class="main main--overview main--command">
+        <div class="command-dashboard command-dashboard--admin">
+            <aside class="command-sidebar" aria-label="Operations shortcuts">
+                <a class="command-profile" href="{{ url_for('main.profile') }}">
+                    {{ avatar(current_user, 'lg') }}
+                    <span>
+                        <strong>{{ current_user.full_name }}</strong>
+                        <small>{{ current_user.role_label }} &middot; {{ current_user.location }}</small>
+                    </span>
+                </a>
 
-        <section class="overview-kpi-grid" aria-label="Production summary">
-            <a class="overview-kpi" href="{{ url_for('main.members') }}">
-                <span class="overview-kpi-label">Crew checked in</span>
-                <strong>{{ checked_in }}<small>/{{ crew_total }}</small></strong>
-                <span class="overview-kpi-note">Current team on board</span>
-            </a>
-            <a class="overview-kpi overview-kpi--primary" href="{{ url_for('main.inventory') }}">
-                <span class="overview-kpi-label">Fixtures ready</span>
-                <strong>{{ gear_total - gear_issues }}<small>/{{ gear_total }}</small></strong>
-                <span class="overview-kpi-note">{{ gear_issues }} item{{ '' if gear_issues == 1 else 's' }} need attention</span>
-            </a>
-            <a class="overview-kpi overview-kpi--warning" href="{{ url_for('admin.checklist_status') }}">
-                <span class="overview-kpi-label">Checklists complete</span>
-                <strong>{{ checklist_total - (pending_checklists | length) }}<small>/{{ checklist_total }}</small></strong>
-                <span class="overview-kpi-note">{{ pending_checklists | length }} satellite{{ '' if pending_checklists | length == 1 else 's' }} waiting</span>
-            </a>
-            <a class="overview-kpi overview-kpi--danger" href="{{ url_for('admin.incidents') }}">
-                <span class="overview-kpi-label">Open reports</span>
-                <strong>{{ incident_open }}</strong>
-                <span class="overview-kpi-note">{{ incident_resolved_7d }} resolved this week</span>
-            </a>
-        </section>
+                <nav class="command-nav" aria-label="Operations destinations">
+                    <a class="command-nav-link is-active" href="{{ url_for('main.overview') }}" aria-current="page">
+                        <i class="command-nav-glyph command-nav-glyph--overview" aria-hidden="true"></i>Operations
+                    </a>
+                    <a class="command-nav-link" href="{{ url_for('admin.schedule') }}">
+                        <i class="command-nav-glyph command-nav-glyph--schedule" aria-hidden="true"></i>Schedule
+                    </a>
+                    <a class="command-nav-link" href="{{ url_for('main.members') }}">
+                        <i class="command-nav-glyph command-nav-glyph--members" aria-hidden="true"></i>Members
+                    </a>
+                    <a class="command-nav-link" href="{{ url_for('main.inventory') }}">
+                        <i class="command-nav-glyph command-nav-glyph--inventory" aria-hidden="true"></i>Inventory
+                    </a>
+                    <a class="command-nav-link" href="{{ url_for('admin.checklist_status') }}">
+                        <i class="command-nav-glyph command-nav-glyph--checklist" aria-hidden="true"></i>Checklist status
+                    </a>
+                </nav>
 
-        {% set next_event = upcoming_events[0] if upcoming_events else none %}
-        <div class="overview-board">
-            <div class="overview-board-main">
-                <section class="panel live-service-card" aria-labelledby="live-service-heading">
-                    <header class="board-section-head">
-                        <div>
-                            <p class="board-kicker">Up next</p>
-                            <h2 id="live-service-heading">{% if next_event %}{{ next_event.schedule_label }}{% else %}No service scheduled{% endif %}</h2>
-                            <p class="board-subline">{% if next_event %}{{ next_event.venue }} &middot; Lighting production{% else %}Start a service plan to set the next lighting run.{% endif %}</p>
-                        </div>
-                        {% if next_event %}
-                            <span class="pill pill--{{ 'success' if next_event.is_published else 'warning' }}">{{ 'Published' if next_event.is_published else 'Draft' }}</span>
-                        {% endif %}
+                <section class="command-side-block" aria-labelledby="crew-on-board-title">
+                    <header>
+                        <span id="crew-on-board-title">Crew on board</span>
+                        <strong>{{ checked_in }}/{{ crew_total }}</strong>
                     </header>
-
-                    {% if next_event %}
-                    <dl class="service-facts">
-                        <div>
-                            <dt>Service date</dt>
-                            <dd>{{ next_event.starts_at.strftime('%a, %d %b') }}</dd>
-                        </div>
-                        <div>
-                            <dt>Start time</dt>
-                            <dd>{{ next_event.starts_at.strftime('%I:%M %p') }}</dd>
-                        </div>
-                        <div>
-                            <dt>Crew confirmed</dt>
-                            <dd>{{ next_event.confirmed_count }} / {{ next_event.assignments | length }}</dd>
-                        </div>
-                    </dl>
-                    {% else %}
-                    <p class="board-empty">There is no upcoming service on the board yet.</p>
-                    {% endif %}
-
-                    <a class="service-card-action" href="{{ url_for('admin.schedule') }}">{{ 'View schedule' if next_event else 'Create a service' }} <span aria-hidden="true">→</span></a>
-                </section>
-
-                <section class="panel incident-board" aria-labelledby="incident-board-heading">
-                    <header class="board-section-head board-section-head--compact">
-                        <div class="board-heading-inline">
-                            <h2 id="incident-board-heading">Incident reports</h2>
-                            <span class="pill pill--{{ 'danger' if incident_open else 'success' }}">{{ incident_open }} open</span>
-                        </div>
-                        <a class="panel-link" href="{{ url_for('admin.incidents') }}">View all</a>
-                    </header>
-
-                    {% if incident_latest %}
-                    <div class="incident-board-table" role="list">
-                        <div class="incident-board-labels" aria-hidden="true">
-                            <span>Issue</span><span>Reported at</span><span>Status</span>
-                        </div>
-                        {% for report in incident_latest %}
-                        <a class="incident-board-row" href="{{ url_for('admin.incidents') }}" role="listitem">
-                            <span>
-                                <strong>{{ report.title }}</strong>
-                                <small>{{ report.location }}</small>
-                            </span>
-                            <time datetime="{{ report.created_at.isoformat() }}">{{ report.created_at | time_ago }}</time>
-                            <span class="pill pill--{{ report.priority | lower }}">{{ report.priority }}</span>
-                        </a>
-                        {% endfor %}
-                    </div>
-                    {% else %}
-                    <p class="board-empty">No open incident reports. The lighting board is clear.</p>
-                    {% endif %}
-                </section>
-
-                <section class="panel crew-board" aria-labelledby="crew-board-heading">
-                    <header class="board-section-head board-section-head--compact">
-                        <div>
-                            <h2 id="crew-board-heading">Crew attendance</h2>
-                            <p class="board-subline">Current team check-in</p>
-                        </div>
-                        <a class="panel-link" href="{{ url_for('main.members') }}">View members</a>
-                    </header>
-
                     {% if active_crew %}
-                    <ul class="crew-presence-list">
+                    <div class="command-side-avatars" aria-label="Crew currently checked in">
                         {% for person in active_crew %}
-                        <li>
-                            {{ avatar(person, 'sm') }}
-                            <span>
-                                <strong>{{ person.full_name }}</strong>
-                                <small>{{ person.location }}</small>
-                            </span>
-                        </li>
+                        {{ avatar(person, 'sm') }}
                         {% endfor %}
-                    </ul>
+                    </div>
+                    <p>{{ active_crew | length }} visible crew member{{ '' if active_crew | length == 1 else 's' }} checked in now.</p>
                     {% else %}
-                    <p class="board-empty">No crew members are checked in right now.</p>
+                    <p>No crew members are checked in yet.</p>
                     {% endif %}
-                    <p class="crew-board-total"><strong>{{ checked_in }} / {{ crew_total }}</strong> checked in</p>
-                </section>
-            </div>
-
-            <aside class="overview-board-side" aria-label="Production summary">
-                <section class="panel glance-board" aria-labelledby="glance-board-heading">
-                    <header class="board-section-head board-section-head--compact">
-                        <div>
-                            <h2 id="glance-board-heading">Production at a glance</h2>
-                            <p class="board-subline">Today&rsquo;s readiness</p>
-                        </div>
-                    </header>
-                    <div class="glance-grid">
-                        <div>
-                            <strong>{{ checked_in }} / {{ crew_total }}</strong>
-                            <span>Crew checked in</span>
-                        </div>
-                        <div>
-                            <strong>{{ gear_total - gear_issues }} / {{ gear_total }}</strong>
-                            <span>Fixtures ready</span>
-                        </div>
-                    </div>
-                    <div class="glance-notes">
-                        {% if pending_checklists %}
-                        <a href="{{ url_for('admin.checklist_status') }}"><span class="pill pill--warning">{{ pending_checklists | length }} awaiting reply</span></a>
-                        {% endif %}
-                        {% if gear_issues %}
-                        <a href="{{ url_for('main.inventory') }}"><span class="pill pill--danger">{{ gear_issues }} need attention</span></a>
-                        {% endif %}
-                        {% if not pending_checklists and not gear_issues %}
-                        <span class="pill pill--success">Board ready</span>
-                        {% endif %}
-                    </div>
-                </section>
-
-                <section class="panel checklist-board" aria-labelledby="checklist-board-heading">
-                    <header class="board-section-head board-section-head--compact">
-                        <div>
-                            <h2 id="checklist-board-heading">Pre-show checklist</h2>
-                            <p class="board-subline">{{ checklist_total - (pending_checklists | length) }} of {{ checklist_total }} complete</p>
-                        </div>
-                        <a class="panel-link" href="{{ url_for('admin.checklist_status') }}">View all</a>
-                    </header>
-                    <progress class="board-progress" value="{{ checklist_total - (pending_checklists | length) }}" max="{{ checklist_total or 1 }}">{{ checklist_total - (pending_checklists | length) }} of {{ checklist_total }} complete</progress>
-                    <ul class="checklist-board-list">
-                        {% for row in checklist_rows %}
-                        <li class="{{ 'is-complete' if row.submitted else 'is-pending' }}">
-                            <span aria-hidden="true">{{ '✓' if row.submitted else '○' }}</span>
-                            <span>
-                                <strong>{{ row.location }}</strong>
-                                <small>{% if row.submitted %}Submitted{{ ' ' ~ (row.report.created_at | time_ago) if row.report else '' }}{% else %}Waiting for submission{% endif %}</small>
-                            </span>
-                        </li>
-                        {% endfor %}
-                    </ul>
+                    <a href="{{ url_for('main.members') }}">Open member board <span aria-hidden="true">→</span></a>
                 </section>
             </aside>
-        </div>
 
-        <section class="panel activity-board" aria-labelledby="activity-board-heading">
-            <header class="board-section-head board-section-head--compact">
-                <div>
-                    <h2 id="activity-board-heading">Recent activity</h2>
-                    <p class="board-subline">Latest operational changes</p>
+            <section class="command-primary" aria-label="Lighting operations overview">
+                <header class="command-welcome">
+                    <div>
+                        <p class="command-eyebrow">Production control</p>
+                        <h1>Good {{ greeting }}, {{ current_user.firstname or current_user.member_id }}.</h1>
+                        <p>{{ today.strftime('%A, %d %B') }} &middot; {{ current_user.location }} &middot; &ldquo;{{ verse.text }}&rdquo; <span>{{ verse.reference }}</span></p>
+                    </div>
+                    <div class="command-actions">
+                        <a class="btn-ghost btn-ghost--small" href="{{ url_for('admin.schedule') }}">View schedule</a>
+                        <a class="btn-primary btn-primary--compact" href="{{ url_for('main.incidents') }}">New report</a>
+                    </div>
+                </header>
+
+                <section class="command-lane-grid" aria-label="Operations at a glance">
+                    <a class="command-lane command-lane--cyan" href="{{ url_for('main.members') }}">
+                        <span class="command-lane-label">Crew board</span>
+                        <strong>{{ checked_in }}<small>/{{ crew_total }}</small></strong>
+                        <span class="command-lane-note">Checked in for production</span>
+                        <progress value="{{ checked_in }}" max="{{ crew_total or 1 }}">{{ checked_in }} of {{ crew_total }}</progress>
+                    </a>
+                    <a class="command-lane command-lane--amber" href="{{ url_for('admin.checklist_status') }}">
+                        <span class="command-lane-label">Pre-show checklist</span>
+                        <strong>{{ checklist_total - (pending_checklists | length) }}<small>/{{ checklist_total }}</small></strong>
+                        <span class="command-lane-note">Satellite submissions received</span>
+                        <progress value="{{ checklist_total - (pending_checklists | length) }}" max="{{ checklist_total or 1 }}">{{ checklist_total - (pending_checklists | length) }} of {{ checklist_total }}</progress>
+                    </a>
+                    <a class="command-lane command-lane--rose" href="{{ url_for('admin.incidents') }}">
+                        <span class="command-lane-label">Incident reports</span>
+                        <strong>{{ incident_open }}</strong>
+                        <span class="command-lane-note">Open item{{ '' if incident_open == 1 else 's' }} requiring review</span>
+                        <progress value="{{ incident_open }}" max="{{ [incident_open, 1] | max }}">{{ incident_open }} open</progress>
+                    </a>
+                </section>
+
+                <div class="command-content-grid">
+                    <section class="command-panel command-tasks-panel" aria-labelledby="admin-tasks-heading">
+                        <header class="command-panel-head">
+                            <div>
+                                <p class="command-panel-kicker">Action queue</p>
+                                <h2 id="admin-tasks-heading">Tasks for today</h2>
+                            </div>
+                            <a class="command-panel-link" href="{{ url_for('admin.checklist_status') }}">Open board</a>
+                        </header>
+
+                        {% if pending_checklists or gear_issues or incident_latest %}
+                        <ul class="command-task-list">
+                            {% for row in pending_checklists[:2] %}
+                            <li>
+                                <a class="command-task command-task--amber" href="{{ url_for('admin.checklist_status') }}">
+                                    <span class="command-task-mark" aria-hidden="true"></span>
+                                    <span>
+                                        <strong>{{ row.location }} checklist</strong>
+                                        <small>Waiting for a service submission</small>
+                                    </span>
+                                    <span class="command-task-action">Review</span>
+                                </a>
+                            </li>
+                            {% endfor %}
+                            {% if gear_issues %}
+                            <li>
+                                <a class="command-task command-task--rose" href="{{ url_for('main.inventory') }}">
+                                    <span class="command-task-mark" aria-hidden="true"></span>
+                                    <span>
+                                        <strong>{{ gear_issues }} equipment item{{ '' if gear_issues == 1 else 's' }} need attention</strong>
+                                        <small>Check flagged gear before the next service</small>
+                                    </span>
+                                    <span class="command-task-action">Inspect</span>
+                                </a>
+                            </li>
+                            {% endif %}
+                            {% for report in incident_latest[:2] %}
+                            <li>
+                                <a class="command-task command-task--rose" href="{{ url_for('admin.incidents') }}">
+                                    <span class="command-task-mark" aria-hidden="true"></span>
+                                    <span>
+                                        <strong>{{ report.title }}</strong>
+                                        <small>{{ report.location }} &middot; {{ report.priority }} priority</small>
+                                    </span>
+                                    <span class="command-task-action">Open</span>
+                                </a>
+                            </li>
+                            {% endfor %}
+                        </ul>
+                        {% else %}
+                        <div class="command-empty-state">
+                            <strong>Everything is clear</strong>
+                            <p>No open reports, pending checklists, or equipment flags are waiting.</p>
+                        </div>
+                        {% endif %}
+                    </section>
+
+                    <section class="command-panel command-stats-panel" aria-labelledby="admin-stats-heading">
+                        <header class="command-panel-head">
+                            <div>
+                                <p class="command-panel-kicker">Readiness</p>
+                                <h2 id="admin-stats-heading">Statistics</h2>
+                            </div>
+                        </header>
+                        <div class="command-stat-grid">
+                            <a class="command-stat" href="{{ url_for('main.inventory') }}">
+                                <span>Fixtures ready</span>
+                                <strong>{{ gear_total - gear_issues }}<small>/{{ gear_total }}</small></strong>
+                            </a>
+                            <a class="command-stat" href="{{ url_for('main.inventory') }}">
+                                <span>Equipment deployed</span>
+                                <strong>{{ gear_out }}<small>/{{ gear_total }}</small></strong>
+                            </a>
+                            <a class="command-stat" href="{{ url_for('admin.schedule') }}">
+                                <span>Next service runs</span>
+                                <strong>{{ upcoming_events | length }}</strong>
+                            </a>
+                            <a class="command-stat" href="{{ url_for('admin.incidents') }}">
+                                <span>Resolved this week</span>
+                                <strong>{{ incident_resolved_7d }}</strong>
+                            </a>
+                        </div>
+                    </section>
                 </div>
-            </header>
-            {% if activity_feed %}
-            <ul class="activity-list">
-                {% for entry in activity_feed %}
-                <li class="activity-item">
-                    <span class="avatar avatar--sm avatar--initials" aria-hidden="true">{{ entry.actor.initials if entry.actor else 'SY' }}</span>
-                    <span class="activity-main">
-                        <span class="activity-text"><strong>{{ entry.actor_name }}</strong> {{ entry.action }} {{ entry.detail }}</span>
-                        <span class="activity-time">{{ entry.created_at | time_ago }}</span>
-                    </span>
-                </li>
-                {% endfor %}
-            </ul>
-            {% else %}
-            <p class="board-empty">No admin changes logged yet.</p>
-            {% endif %}
-        </section>
+
+                <section class="command-panel command-activity-panel" aria-labelledby="admin-activity-heading">
+                    <header class="command-panel-head">
+                        <div>
+                            <p class="command-panel-kicker">Operations log</p>
+                            <h2 id="admin-activity-heading">Recent activity</h2>
+                        </div>
+                    </header>
+                    {% if activity_feed %}
+                    <ul class="command-feed-list">
+                        {% for entry in activity_feed[:4] %}
+                        <li>
+                            <span class="command-feed-avatar" aria-hidden="true">{{ entry.actor.initials if entry.actor else 'SY' }}</span>
+                            <span>
+                                <strong>{{ entry.actor_name }}</strong> {{ entry.action }} {{ entry.detail }}
+                                <small>{{ entry.created_at | time_ago }}</small>
+                            </span>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                    {% else %}
+                    <p class="command-empty-copy">No operational changes have been logged yet.</p>
+                    {% endif %}
+                </section>
+            </section>
+
+            <aside class="command-agenda" aria-labelledby="admin-agenda-heading">
+                <header class="command-agenda-head">
+                    <div>
+                        <p class="command-panel-kicker">Service runs</p>
+                        <h2 id="admin-agenda-heading">Calendar</h2>
+                    </div>
+                    <a class="command-panel-link" href="{{ url_for('admin.schedule') }}">Full view</a>
+                </header>
+                <p class="command-agenda-date">{{ today.strftime('%A, %d %B') }}</p>
+
+                {% if upcoming_events %}
+                <ul class="command-agenda-list">
+                    {% for event in upcoming_events %}
+                    <li>
+                        <a class="command-agenda-entry command-agenda-entry--{{ 'cyan' if event.is_published else 'amber' }}"
+                           href="{{ url_for('admin.schedule', date=event.event_date.isoformat()) }}">
+                            <time datetime="{{ event.starts_at.isoformat() }}">
+                                <span>{{ event.starts_at.strftime('%d %b') }}</span>
+                                <strong>{{ event.starts_at.strftime('%I:%M %p').lstrip('0') }}</strong>
+                            </time>
+                            <span>
+                                <strong>{{ event.schedule_label }}</strong>
+                                <small>{{ event.venue }} &middot; {{ event.confirmed_count }}/{{ event.assignments | length }} confirmed</small>
+                            </span>
+                        </a>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <div class="command-empty-state command-empty-state--agenda">
+                    <strong>No service runs queued</strong>
+                    <p>Add the next lighting roster from Schedule.</p>
+                </div>
+                {% endif %}
+                <a class="command-agenda-cta" href="{{ url_for('admin.schedule') }}">Open production calendar <span aria-hidden="true">→</span></a>
+            </aside>
+        </div>
     </main>
 </div>
 

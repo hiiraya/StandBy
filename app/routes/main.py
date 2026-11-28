@@ -177,6 +177,8 @@ def member_overview():
         .limit(5)
     ).all()
     pending_slots = [assignment for assignment in upcoming if assignment.is_pending]
+    confirmed_slots = [assignment for assignment in upcoming if assignment.is_confirmed]
+    greeting = "morning" if now.hour < 12 else "afternoon" if now.hour < 18 else "evening"
 
     messages = db.session.scalars(
         db.select(Notification)
@@ -196,10 +198,12 @@ def member_overview():
         verse=VERSE,
         today=today,
         now=now,
+        greeting=greeting,
         checklist_report=checklist_report,
         checklist_is_complete=checklist_report is not None,
         upcoming=upcoming,
         pending_slots=pending_slots,
+        confirmed_slots=confirmed_slots,
         messages=messages,
         unread_messages=unread_messages,
     )
