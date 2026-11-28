@@ -85,9 +85,10 @@ calendar board. It creates the demo accounts listed below; sign in with
 ## Admin overview dashboard
 
 The administrator overview is a task-led **production command dashboard**. A
-profile-and-context panel, three live readiness lanes, an action queue,
-operational statistics, recent activity, and a calendar agenda share the same
-full-canvas layout used by the member view. The greeting retains the current
+profile-and-context panel with the full checked-in crew roster and a **View all
+members** handoff, three live readiness lanes, an action queue, operational
+statistics, recent activity, and a calendar agenda share the same full-canvas
+layout used by the member view. The greeting retains the current
 date, satellite, and supporting verse; the verse text and reference live in the
 `VERSE` dictionary at the top of `app/routes/main.py`.
 
@@ -252,10 +253,11 @@ a full calendar workbench: a left context rail provides a real mini-calendar,
 month navigation, live slot/published/draft totals, and Excel export, while the
 main canvas shows the detailed roster grid and selected-day editor. A day can
 contain more than one named **service slot** — for example, *Sunday Service ·
-Main slot* and *Sunday Service · Mid slot*. Clicking a day opens all of its
-roster cards below the calendar, plus an *Add another service slot* card. Each
-slot has its own service name, slot name, time, satellite, notes, and exactly
-these lighting roles (there is no worship-leader or preacher field):
+Main slot* and *Sunday Service · Mid slot*. Clicking a day opens its saved
+roster cards below the calendar; **Add service slot** opens a focused floating
+window for the selected date (or today until a date is selected). Each slot has
+its own service name, slot name, time, satellite, notes, and exactly these
+lighting roles (there is no worship-leader or preacher field):
 
 | Role | Required |
 | --- | --- |
@@ -284,10 +286,10 @@ preacher or worship-leader rows because StandBy only schedules lighting roles.
 publishing, and removing a slot all go through `app/static/js/schedule.js`,
 which fetches JSON fragments from `/admin/schedule/day/<YYYY-MM-DD>` and the
 action routes (sent with `X-StandBy-Ajax: 1`) and swaps them into the calendar,
-context rail, month actions, and editor. Feedback is a toast plus a dimmed grid,
-never a full-page spinner, and the URL keeps up via `pushState`. Without JavaScript
-every route falls back to a normal POST + redirect, and a rejected form keeps
-what was typed.
+context rail, month actions, selected-day editor, and add-slot window. Feedback
+is a toast plus a dimmed grid, never a full-page spinner, and the URL keeps up
+via `pushState`. Without JavaScript every route falls back to a normal POST +
+redirect, and a rejected form keeps what was typed.
 
 **Publishing is what notifies people.** Saving a draft slot notifies nobody;
 pressing *Publish & notify crew* (or *Publish <month> slots* to release all

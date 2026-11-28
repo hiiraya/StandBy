@@ -242,7 +242,6 @@ def _build_schedule_context(year, month, selected, submitted=None, submitted_eve
 
     selected_events = []
     slot_forms = []
-    new_slot_form = None
     if selected is not None:
         # Selecting an adjacent month's day must still show the correct slots.
         selected_events = db.session.scalars(
@@ -253,11 +252,15 @@ def _build_schedule_context(year, month, selected, submitted=None, submitted_eve
         for event in selected_events:
             active_submitted = submitted if submitted_event_id == event.event_id else None
             slot_forms.append((event, _slot_form(users, selected, event, active_submitted)))
-        new_slot_form = _slot_form(
-            users,
-            selected,
-            submitted=submitted if submitted_event_id is None else None,
-        )
+
+    # The floating add-slot window is always ready. It defaults to the selected
+    # day and otherwise uses today, matching the old no-JavaScript link target.
+    new_slot_day = selected or today
+    new_slot_form = _slot_form(
+        users,
+        new_slot_day,
+        submitted=submitted if submitted_event_id is None else None,
+    )
 
     drafts = db.session.scalar(
         db.select(db.func.count(ScheduleEvent.event_id))
@@ -279,6 +282,7 @@ def _build_schedule_context(year, month, selected, submitted=None, submitted_eve
         "selected": selected,
         "selected_events": selected_events,
         "slot_forms": slot_forms,
+        "new_slot_day": new_slot_day,
         "new_slot_form": new_slot_form,
         "users": users,
         "roles": (ROLE_LD, ROLE_ASSIST, ROLE_OBSERVER),
@@ -297,6 +301,7 @@ def _fragments(context):
         "sidebar_html": render_template("admin/partials/schedule_sidebar.html", **context),
         "calendar_html": render_template("admin/partials/calendar.html", **context),
         "editor_html": render_template("admin/partials/day_editor.html", **context),
+        "slot_modal_html": render_template("admin/partials/slot_modal.html", **context),
         "actions_html": render_template("admin/partials/publish_all.html", **context),
         "selected": context["selected"].isoformat() if context["selected"] else None,
     }

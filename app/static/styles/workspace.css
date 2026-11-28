@@ -277,10 +277,24 @@ body:has(.login-shell)::after {
         display: none;
     }
 
+    .workspace-more summary::marker {
+        content: "";
+    }
+
     .workspace-more summary::after {
-        content: "⌄";
-        font-size: 12px;
-        line-height: 0.8;
+        display: block;
+        width: 5px;
+        height: 5px;
+        flex: 0 0 5px;
+        border-right: 1.5px solid currentColor;
+        border-bottom: 1.5px solid currentColor;
+        content: "";
+        transform: translateY(-1px) rotate(45deg);
+        transition: transform var(--ease-ui);
+    }
+
+    .workspace-more[open] summary::after {
+        transform: translateY(1px) rotate(225deg);
     }
 
     .workspace-more[open] summary,
@@ -477,6 +491,115 @@ body:has(.login-shell)::after {
         max-width: none;
         margin-right: 0;
         margin-left: 0;
+    }
+}
+
+/* ------------------------------------------------------------------
+ * Shared log-out confirmation
+ * ------------------------------------------------------------------ */
+
+.logout-dialog {
+    width: min(390px, calc(100% - 32px));
+    max-width: none;
+    margin: auto;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid var(--workspace-line-strong);
+    border-radius: var(--workspace-radius);
+    background: var(--workspace-surface);
+    color: var(--workspace-body);
+    box-shadow: 0 22px 52px rgba(0, 0, 0, 0.46);
+}
+
+.logout-dialog::backdrop {
+    background: rgba(4, 7, 12, 0.82);
+}
+
+.logout-dialog-card {
+    display: grid;
+    gap: 15px;
+    padding: 20px;
+}
+
+.logout-dialog-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+}
+
+.logout-dialog-kicker {
+    margin: 0 0 4px;
+    color: var(--primary);
+    font-size: 8px;
+    font-weight: 760;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.logout-dialog h2 {
+    margin: 0;
+    color: var(--workspace-text);
+    font-size: 19px;
+    font-weight: 760;
+    letter-spacing: -0.035em;
+}
+
+.logout-dialog p:not(.logout-dialog-kicker) {
+    margin: 0;
+    color: var(--workspace-muted);
+    font-size: 11px;
+    line-height: 1.55;
+}
+
+.logout-dialog-close {
+    display: grid;
+    width: 28px;
+    height: 28px;
+    flex: 0 0 28px;
+    place-items: center;
+    padding: 0;
+    border: 1px solid var(--workspace-line);
+    border-radius: 4px;
+    background: transparent;
+    color: var(--workspace-muted);
+    cursor: pointer;
+}
+
+.logout-dialog-close:hover,
+.logout-dialog-close:focus-visible {
+    border-color: var(--workspace-line-strong);
+    background: var(--workspace-surface-raised);
+    color: var(--workspace-text);
+}
+
+.logout-dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    padding-top: 2px;
+}
+
+.logout-dialog-actions .btn-primary,
+.logout-dialog-actions .btn-ghost {
+    min-height: 34px;
+    padding-right: 12px;
+    padding-left: 12px;
+}
+
+@media (max-width: 520px) {
+    .logout-dialog-card {
+        padding: 17px;
+    }
+
+    .logout-dialog-actions {
+        align-items: stretch;
+        flex-direction: column-reverse;
+    }
+
+    .logout-dialog-actions .btn-primary,
+    .logout-dialog-actions .btn-ghost {
+        width: 100%;
     }
 }
 
@@ -1139,6 +1262,106 @@ html:not(.js) .photo-camera-button {
     font-size: 16px;
     font-weight: 500;
     line-height: 0;
+}
+
+/* The add flow stays close to the calendar instead of injecting an empty
+   editor beneath the workbench. The native dialog keeps focus contained. */
+.schedule-slot-dialog {
+    width: min(760px, calc(100% - 32px));
+    max-width: none;
+    max-height: calc(100dvh - 32px);
+    margin: auto;
+    padding: 0;
+    overflow: auto;
+    border: 1px solid var(--workspace-line-strong);
+    border-radius: var(--workspace-radius);
+    background: var(--workspace-surface);
+    color: var(--workspace-body);
+    box-shadow: 0 24px 58px rgba(0, 0, 0, 0.5);
+}
+
+.schedule-slot-dialog::backdrop {
+    background: rgba(4, 7, 12, 0.82);
+}
+
+.schedule-slot-dialog-card {
+    display: grid;
+    gap: 15px;
+    padding: 20px;
+}
+
+.schedule-slot-dialog-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+}
+
+.schedule-slot-dialog-kicker {
+    margin: 0 0 4px;
+    color: var(--primary);
+    font-size: 8px;
+    font-weight: 760;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.schedule-slot-dialog h2 {
+    margin: 0;
+    color: var(--workspace-text);
+    font-size: 20px;
+    font-weight: 760;
+    letter-spacing: -0.035em;
+}
+
+.schedule-slot-dialog-copy {
+    margin: -4px 0 0;
+    color: var(--workspace-muted);
+    font-size: 10px;
+    line-height: 1.5;
+}
+
+.schedule-slot-dialog-copy strong {
+    color: var(--workspace-body);
+    font-weight: 700;
+}
+
+.schedule-slot-dialog-close {
+    display: grid;
+    width: 30px;
+    height: 30px;
+    flex: 0 0 30px;
+    place-items: center;
+    padding: 0;
+    border: 1px solid var(--workspace-line);
+    border-radius: 4px;
+    background: transparent;
+    color: var(--workspace-muted);
+    cursor: pointer;
+}
+
+.schedule-slot-dialog-close:hover,
+.schedule-slot-dialog-close:focus-visible {
+    border-color: var(--workspace-line-strong);
+    background: var(--workspace-surface-raised);
+    color: var(--workspace-text);
+}
+
+.schedule-slot-dialog .slot-editor--modal,
+.schedule-slot-dialog .slot-editor--modal.slot-editor--new {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+}
+
+.schedule-slot-dialog .slot-role-heading {
+    margin-top: 16px;
+}
+
+.schedule-slot-dialog .form-actions--slot {
+    margin-top: 16px;
+    margin-bottom: 0;
 }
 
 .schedule-workbench {
@@ -2256,23 +2479,98 @@ html:not(.js) .photo-camera-button {
     line-height: 1.48;
 }
 
-.command-side-avatars {
-    display: flex;
-    min-height: 24px;
-    align-items: center;
-    padding-left: 1px;
+.command-sidebar-body--crew {
+    min-height: 0;
 }
 
-.command-side-avatars .avatar {
-    width: 25px;
-    height: 25px;
-    margin-left: -5px;
-    border: 2px solid var(--workspace-surface);
+.command-side-block--crew {
+    display: flex;
+    min-height: 0;
+    flex: 1 1 auto;
+    flex-direction: column;
+}
+
+.command-crew-list {
+    display: grid;
+    flex: 1 1 auto;
+    align-content: space-between;
+    gap: 4px;
+    min-height: 0;
+    margin: 2px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.command-crew-list li {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr) 7px;
+    min-height: 28px;
+    align-items: center;
+    gap: 7px;
+    padding: 3px 0;
+}
+
+.command-crew-list .avatar {
+    width: 24px;
+    height: 24px;
     font-size: 8px;
 }
 
-.command-side-avatars .avatar:first-child {
-    margin-left: 0;
+.command-crew-person {
+    display: grid;
+    min-width: 0;
+    gap: 1px;
+}
+
+.command-crew-person strong,
+.command-crew-person small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.command-crew-person strong {
+    color: var(--workspace-text);
+    font-size: 9px;
+    font-weight: 710;
+}
+
+.command-crew-person small {
+    color: var(--workspace-muted);
+    font-size: 8px;
+    line-height: 1.25;
+}
+
+.command-crew-presence {
+    display: block;
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: var(--primary);
+    box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.09);
+}
+
+.command-crew-empty {
+    margin: 12px 0 0;
+}
+
+.command-sidebar-footer {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 0 14px 14px;
+    padding: 11px 0 0;
+    border-top: 1px solid var(--workspace-line);
+    color: var(--primary);
+    font-size: 10px;
+    font-weight: 720;
+    text-decoration: none;
+}
+
+.command-sidebar-footer:hover,
+.command-sidebar-footer:focus-visible {
+    color: var(--workspace-text);
 }
 
 .command-primary {
@@ -3002,6 +3300,15 @@ html:not(.js) .photo-camera-button {
 
     .schedule-page-actions .btn-primary {
         width: 100%;
+    }
+
+    .schedule-slot-dialog {
+        width: min(calc(100% - 24px), 760px);
+        max-height: calc(100dvh - 24px);
+    }
+
+    .schedule-slot-dialog-card {
+        padding: 16px;
     }
 
     .command-sidebar {

@@ -107,7 +107,7 @@ def overview():
         )
     )
     # An active session is normally unique per person. De-duplicate defensively
-    # so the compact crew row stays useful even if old test data has duplicates.
+    # while retaining the full on-board roster for the operations context panel.
     active_crew = []
     active_ids = set()
     active_records = db.session.scalars(
@@ -119,8 +119,6 @@ def overview():
         if record.user is not None and record.user_id not in active_ids:
             active_crew.append(record.user)
             active_ids.add(record.user_id)
-        if len(active_crew) == 5:
-            break
 
     checklist = checklist_status(now.date())
     gear_out, gear_total, gear_issues = _gear_totals()

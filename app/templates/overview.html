@@ -22,46 +22,30 @@
                     </span>
                 </a>
 
-                <div class="command-sidebar-body">
-                    <section class="command-side-block" aria-labelledby="crew-on-board-title">
+                <div class="command-sidebar-body command-sidebar-body--crew">
+                    <section class="command-side-block command-side-block--crew" aria-labelledby="crew-on-board-title">
                         <header>
                             <span id="crew-on-board-title">Crew on board</span>
                             <strong>{{ checked_in }}/{{ crew_total }}</strong>
                         </header>
                         {% if active_crew %}
-                        <div class="command-side-avatars" aria-label="Crew currently checked in">
+                        <ul class="command-crew-list" aria-label="Crew members currently checked in">
                             {% for person in active_crew %}
-                            {{ avatar(person, 'sm') }}
+                            <li>
+                                {{ avatar(person, 'sm') }}
+                                <span class="command-crew-person">
+                                    <strong>{{ person.full_name }}</strong>
+                                    <small>{{ person.location }}</small>
+                                </span>
+                                <span class="command-crew-presence" title="Checked in"><span class="sr-only">Checked in</span></span>
+                            </li>
                             {% endfor %}
-                        </div>
-                        <p>{{ active_crew | length }} visible crew member{{ '' if active_crew | length == 1 else 's' }} checked in now.</p>
+                        </ul>
                         {% else %}
-                        <p>No crew members are checked in yet.</p>
+                        <p class="command-crew-empty">No crew members are checked in yet.</p>
                         {% endif %}
-                        <a href="{{ url_for('main.members') }}">Open member board <span aria-hidden="true">→</span></a>
                     </section>
-
-                    <section class="command-side-pulse" aria-label="Operations readiness pulse">
-                        <header>
-                            <span>Readiness pulse</span>
-                            <i class="command-pulse-dot" aria-hidden="true"></i>
-                        </header>
-                        <dl class="command-pulse-grid">
-                            <div>
-                                <dt>Checks due</dt>
-                                <dd>{{ pending_checklists | length }}</dd>
-                            </div>
-                            <div>
-                                <dt>Gear flags</dt>
-                                <dd>{{ gear_issues }}</dd>
-                            </div>
-                            <div>
-                                <dt>Open reports</dt>
-                                <dd>{{ incident_open }}</dd>
-                            </div>
-                        </dl>
-                        <p>{% if incident_open %}{{ incident_open }} report{{ '' if incident_open == 1 else 's' }} still need review.{% elif pending_checklists %}{{ pending_checklists | length }} location{{ '' if pending_checklists | length == 1 else 's' }} still need a checklist.{% else %}No open operational blockers right now.{% endif %}</p>
-                    </section>
+                    <a class="command-sidebar-footer" href="{{ url_for('main.members') }}">View all members <span aria-hidden="true">→</span></a>
                 </div>
             </aside>
 

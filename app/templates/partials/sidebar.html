@@ -73,9 +73,9 @@
                 <small>{{ current_user.role_label }}</small>
             </span>
         </a>
-        <form class="workspace-logout" method="post" action="{{ url_for('login.logout') }}">
+        <form class="workspace-logout" method="post" action="{{ url_for('login.logout') }}" data-logout-form>
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button type="submit" aria-label="Log out" title="Log out">
+            <button type="submit" aria-label="Log out" title="Log out" aria-haspopup="dialog" aria-controls="logout-confirmation">
                 <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
                     <path d="m16 17 5-5-5-5"></path>
@@ -150,9 +150,9 @@
             </span>
         </a>
 
-        <form class="sidebar-logout" method="post" action="{{ url_for('login.logout') }}">
+        <form class="sidebar-logout" method="post" action="{{ url_for('login.logout') }}" data-logout-form>
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button type="submit" class="sidebar-logout-btn">
+            <button type="submit" class="sidebar-logout-btn" aria-haspopup="dialog" aria-controls="logout-confirmation">
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
                      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
@@ -164,3 +164,5 @@
         </form>
     </div>
 </aside>
+
+{% include 'partials/logout_confirm.html' %}

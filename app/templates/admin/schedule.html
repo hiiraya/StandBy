@@ -20,8 +20,9 @@
                 <p class="page-sub">Plan service runs, assign the lighting crew, and publish each roster without leaving the calendar.</p>
             </div>
             <div class="schedule-page-actions">
-                <a class="btn-primary schedule-add-slot"
-                   href="{{ url_for('admin.schedule', year=year, month=month, date=(selected or today).isoformat()) }}">
+                <a class="btn-primary schedule-add-slot" data-open-schedule-slot
+                   href="{{ url_for('admin.schedule', year=year, month=month, date=(selected or today).isoformat()) }}"
+                   aria-haspopup="dialog" aria-controls="schedule-slot-dialog">
                     <span aria-hidden="true">+</span> Add service slot
                 </a>
                 <div data-schedule-actions>
@@ -44,6 +45,10 @@
                     {% include 'admin/partials/day_editor.html' %}
                 </div>
             </div>
+        </div>
+
+        <div data-schedule-slot-modal>
+            {% include 'admin/partials/slot_modal.html' %}
         </div>
     </main>
     </div>
