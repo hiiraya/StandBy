@@ -382,10 +382,10 @@ happens, and `prefers-reduced-motion` swaps the sweep for a static bar.
 
 ## Responsive layout
 
-At desktop widths the signed-in product is a centered production workspace with a
-horizontal header (brand, role-aware destinations, alert control, signed-in
-identity, and log-out action) plus a compact icon rail for direct workspace
-navigation. At phone and narrow tablet widths it switches to an off-canvas,
+At desktop widths the signed-in product uses the full canvas as a production
+workspace with a horizontal header (brand, role-aware destinations, alert control,
+signed-in identity, and log-out action) plus a compact icon rail for direct
+workspace navigation. At phone and narrow tablet widths it switches to an off-canvas,
 role-aware drawer. The drawer closes after a link is selected and supports its
 backdrop, **Escape**, keyboard focus wrapping, and reduced motion. Without
 JavaScript, the ordinary sidebar remains visible as a usable fallback.
@@ -463,7 +463,7 @@ fetched document script tags.
 Every signed-in page and the sign-in flow load
 `app/static/styles/refinement.css` and then
 `app/static/styles/workspace.css` after their existing feature styles. The final
-workspace layer gives the product its centered production frame, compact
+workspace layer gives the product its full-canvas production workspace, compact
 horizontal desktop header, quick-navigation icon rail, shared dark surfaces,
 controls, tables, responsive layouts, focus treatment, loading feedback, and
 reduced-motion behavior.
