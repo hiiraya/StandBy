@@ -80,10 +80,29 @@
                     <div class="field field--full">
                         {{ form.photo.label(class="field-label") }}
                         <div class="photo-capture" data-photo-capture>
-                            {{ form.photo(class="wtfinput file-input", **{'data-photo-input': 'checklist'}) }}
+                            {{ form.photo(class="wtfinput photo-file-input", **{'data-photo-input': 'checklist'}) }}
+                            <label class="photo-upload-trigger" for="{{ form.photo.id }}" data-photo-trigger>
+                                <span class="photo-upload-icon" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5"></path>
+                                        <path d="M5 15.5v3A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5v-3"></path>
+                                    </svg>
+                                </span>
+                                <span class="photo-upload-copy">
+                                    <strong>Choose checklist photo</strong>
+                                    <small>PNG or JPG &middot; up to 5 MB</small>
+                                </span>
+                                <span class="photo-upload-browse">Browse</span>
+                            </label>
                             <div class="photo-capture-actions">
-                                <button class="btn-ghost btn-ghost--small" type="button" data-open-camera>Use camera</button>
-                                <span class="file-hint" data-file-name>PNG or JPG, up to 5 MB. Camera photos are attached here.</span>
+                                <button class="btn-ghost btn-ghost--small photo-camera-button" type="button" data-open-camera>
+                                    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M4 7h3l1.5-2h7L17 7h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"></path>
+                                        <circle cx="12" cy="13" r="3.5"></circle>
+                                    </svg>
+                                    Use camera
+                                </button>
+                                <span class="file-hint" data-file-name aria-live="polite">Take a clear, readable photo of the completed checklist.</span>
                             </div>
                             <div class="photo-preview" data-photo-preview hidden>
                                 <img data-photo-preview-image alt="Selected checklist preview">

@@ -2,7 +2,7 @@
  * Production workspace reference layout
  * -------------------------------------
  * The dashboard composition follows the supplied production overview: a quiet
- * centered application frame, a compact horizontal header, dense operational
+ * full-canvas application frame, a compact horizontal header, dense operational
  * panels, and one clear primary action. Accent colour and type remain the
  * established StandBy system from palette.css: cyan #00E5FF, rose #FF3366,
  * amber #FF9900, neutral #0B0D14, and Plus Jakarta Sans.
@@ -11,9 +11,9 @@
 :root {
     --workspace-canvas: var(--neutral);
     --workspace-frame: #11141d;
-    --workspace-surface: #191d27;
-    --workspace-surface-raised: #202531;
-    --workspace-surface-hover: #252c39;
+    --workspace-surface: rgba(25, 29, 39, 0.94);
+    --workspace-surface-raised: rgba(32, 37, 49, 0.93);
+    --workspace-surface-hover: rgba(37, 44, 57, 0.98);
     --workspace-line: #303746;
     --workspace-line-strong: #465166;
     --workspace-text: #f0f2f7;
@@ -38,7 +38,102 @@ body {
 }
 
 /* ------------------------------------------------------------------
- * Centered application frame and desktop header
+ * Ambient production light
+ * ------------------------------------------------------------------
+ * A pair of very slow, blurred colour fields restores depth to the operational
+ * canvas without adding decorative markup or a JavaScript animation loop.
+ * Content stays above the fields and reduced-motion users see a quiet static
+ * version instead.
+ */
+
+.main {
+    position: relative;
+    isolation: isolate;
+}
+
+.main::before,
+.main::after {
+    position: absolute;
+    z-index: 0;
+    width: clamp(250px, 31vw, 560px);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    content: "";
+    filter: blur(74px);
+    opacity: 0.24;
+    pointer-events: none;
+    will-change: transform;
+}
+
+.main::before {
+    top: 4%;
+    right: -13%;
+    background: rgba(0, 229, 255, 0.58);
+    animation: workspace-blob-cyan 28s ease-in-out infinite alternate;
+}
+
+.main::after {
+    bottom: 2%;
+    left: -12%;
+    background: rgba(255, 51, 102, 0.36);
+    animation: workspace-blob-rose 34s ease-in-out infinite alternate;
+}
+
+.main > :not(.main-loader) {
+    position: relative;
+    z-index: 1;
+}
+
+@keyframes workspace-blob-cyan {
+    from {
+        transform: translate3d(0, 0, 0) scale(0.94);
+    }
+    to {
+        transform: translate3d(-9vw, 8vh, 0) scale(1.14);
+    }
+}
+
+@keyframes workspace-blob-rose {
+    from {
+        transform: translate3d(0, 0, 0) scale(1);
+    }
+    to {
+        transform: translate3d(11vw, -7vh, 0) scale(1.12);
+    }
+}
+
+/* The sign-in shell retains its useful stage photography; the same atmosphere
+   remains visible around it on the otherwise quiet canvas. */
+body:has(.login-shell)::before,
+body:has(.login-shell)::after {
+    position: fixed;
+    z-index: 0;
+    width: min(48vw, 540px);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    content: "";
+    filter: blur(82px);
+    opacity: 0.24;
+    pointer-events: none;
+    will-change: transform;
+}
+
+body:has(.login-shell)::before {
+    top: -18vw;
+    left: -9vw;
+    background: rgba(0, 229, 255, 0.5);
+    animation: workspace-blob-cyan 30s ease-in-out infinite alternate;
+}
+
+body:has(.login-shell)::after {
+    right: -13vw;
+    bottom: -20vw;
+    background: rgba(255, 153, 0, 0.32);
+    animation: workspace-blob-rose 36s ease-in-out infinite alternate;
+}
+
+/* ------------------------------------------------------------------
+ * Full-canvas application frame and desktop header
  * ------------------------------------------------------------------ */
 
 .workspace-header,
@@ -828,6 +923,204 @@ textarea.wtfinput {
 .member-roster-row,
 .member-facts > div + div {
     border-color: var(--workspace-line);
+}
+
+/* ------------------------------------------------------------------
+ * Report photo capture
+ * ------------------------------------------------------------------ */
+
+.photo-capture {
+    display: grid;
+    gap: 10px;
+    padding: 12px;
+    border: 1px dashed var(--workspace-line-strong);
+    border-radius: var(--workspace-radius);
+    background: rgba(16, 20, 29, 0.7);
+    transition: border-color var(--ease-ui), background var(--ease-ui);
+}
+
+.photo-capture:hover,
+.photo-capture:focus-within {
+    border-color: rgba(0, 229, 255, 0.55);
+    background: rgba(0, 229, 255, 0.045);
+}
+
+.photo-capture.is-attached {
+    border-style: solid;
+    border-color: rgba(0, 229, 255, 0.52);
+    background: rgba(0, 229, 255, 0.065);
+}
+
+.photo-capture.has-error {
+    border-style: solid;
+    border-color: rgba(255, 51, 102, 0.62);
+    background: rgba(255, 51, 102, 0.06);
+}
+
+.photo-file-input {
+    width: 100%;
+}
+
+.photo-upload-trigger {
+    display: none;
+}
+
+html.js .photo-file-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    border: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    opacity: 0;
+    white-space: nowrap;
+}
+
+html.js .photo-upload-trigger {
+    display: flex;
+    min-height: 68px;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 11px;
+    border: 1px solid var(--workspace-line);
+    border-radius: var(--workspace-radius-small);
+    background: rgba(21, 25, 35, 0.86);
+    color: var(--workspace-body);
+    cursor: pointer;
+    text-decoration: none;
+    transition: border-color var(--ease-ui), background var(--ease-ui), color var(--ease-ui);
+}
+
+html.js .photo-upload-trigger:hover {
+    border-color: var(--workspace-line-strong);
+    background: var(--workspace-surface-hover);
+    color: var(--workspace-text);
+}
+
+html.js .photo-file-input:focus-visible + .photo-upload-trigger {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.12);
+}
+
+.photo-upload-icon {
+    display: grid;
+    width: 34px;
+    height: 34px;
+    flex: 0 0 34px;
+    place-items: center;
+    border: 1px solid rgba(0, 229, 255, 0.3);
+    border-radius: 7px;
+    background: rgba(0, 229, 255, 0.11);
+    color: var(--primary);
+}
+
+.photo-upload-icon svg {
+    width: 17px;
+    height: 17px;
+}
+
+.photo-upload-copy {
+    display: grid;
+    min-width: 0;
+    flex: 1 1 auto;
+    gap: 3px;
+}
+
+.photo-upload-copy strong,
+.photo-upload-copy small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.photo-upload-copy strong {
+    color: var(--workspace-text);
+    font-size: 11px;
+    font-weight: 720;
+}
+
+.photo-upload-copy small {
+    color: var(--workspace-muted);
+    font-size: 9px;
+}
+
+.photo-upload-browse {
+    display: inline-flex;
+    min-height: 28px;
+    flex: 0 0 auto;
+    align-items: center;
+    padding: 0 8px;
+    border: 1px solid var(--workspace-line);
+    border-radius: 5px;
+    background: var(--workspace-surface-raised);
+    color: var(--workspace-body);
+    font-size: 9px;
+    font-weight: 720;
+}
+
+.photo-capture.is-attached .photo-upload-icon {
+    border-color: var(--primary);
+    background: var(--primary);
+    color: var(--on-primary);
+}
+
+.photo-capture.has-error .photo-upload-icon {
+    border-color: rgba(255, 51, 102, 0.55);
+    background: rgba(255, 51, 102, 0.12);
+    color: #ffb1c2;
+}
+
+.photo-capture-actions {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin: 0;
+}
+
+.photo-camera-button {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 6px;
+}
+
+.photo-camera-button svg {
+    width: 14px;
+    height: 14px;
+    color: var(--primary);
+}
+
+.file-hint,
+.photo-capture-actions .file-hint {
+    min-width: 0;
+    flex: 1 1 210px;
+    color: var(--workspace-muted);
+    font-size: 10px;
+    line-height: 1.45;
+}
+
+.file-hint.file-hint--error {
+    color: #ffb1c2;
+}
+
+.photo-preview {
+    margin-top: 0;
+    padding-top: 10px;
+    border-top-color: var(--workspace-line);
+    color: var(--workspace-muted);
+    font-size: 10px;
+}
+
+.photo-preview img {
+    border-color: var(--workspace-line-strong);
+    border-radius: var(--workspace-radius-small);
+}
+
+html:not(.js) .photo-camera-button {
+    display: none;
 }
 
 .calendar--roster,
@@ -1968,6 +2261,13 @@ textarea.wtfinput {
     .schedule-page-actions .btn-primary {
         width: 100%;
     }
+
+    .main::before,
+    .main::after {
+        width: min(430px, 90vw);
+        filter: blur(62px);
+        opacity: 0.18;
+    }
 }
 
 @media (max-width: 520px) {
@@ -2020,12 +2320,32 @@ textarea.wtfinput {
         justify-content: flex-end;
         margin-left: 0;
     }
+
+    .photo-capture-actions {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .file-hint,
+    .photo-capture-actions .file-hint {
+        flex-basis: auto;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
     .workspace-nav-link,
     .workspace-alert,
-    .workspace-logout button {
+    .workspace-logout button,
+    .photo-capture,
+    .photo-upload-trigger {
         transition: none;
+    }
+
+    .main::before,
+    .main::after,
+    body:has(.login-shell)::before,
+    body:has(.login-shell)::after {
+        animation: none;
+        will-change: auto;
     }
 }

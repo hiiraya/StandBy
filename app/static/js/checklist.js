@@ -28,6 +28,27 @@
         return closest(input, "[data-photo-capture]");
     }
 
+    function setCaptureState(input, hasFile, hasError) {
+        var container = photoContainer(input);
+        if (!container) {
+            return;
+        }
+        container.classList.toggle("is-attached", Boolean(hasFile));
+        container.classList.toggle("has-error", Boolean(hasError));
+    }
+
+    function setTriggerTitle(input, value) {
+        var container = photoContainer(input);
+        var title = container && container.querySelector("[data-photo-trigger] strong");
+        if (!title) {
+            return;
+        }
+        if (!title.hasAttribute("data-default-label")) {
+            title.setAttribute("data-default-label", title.textContent);
+        }
+        title.textContent = value || title.getAttribute("data-default-label");
+    }
+
     function fileHint(input) {
         var container = photoContainer(input);
         return container ? container.querySelector("[data-file-name]") : null;
@@ -120,9 +141,13 @@
         if (error) {
             input.value = "";
             clearPreview(input);
+            setCaptureState(input, false, true);
+            setTriggerTitle(input, "");
             showHint(input, error, true);
             return false;
         }
+        setCaptureState(input, true, false);
+        setTriggerTitle(input, file.name);
         showHint(input, file.name + " · " + formatSize(file.size), false);
         showPreview(input, file);
         return true;
@@ -365,6 +390,8 @@
         var file = input.files && input.files[0];
         if (!file) {
             clearPreview(input);
+            setCaptureState(input, false, false);
+            setTriggerTitle(input, "");
             showHint(input, "", false);
             return;
         }

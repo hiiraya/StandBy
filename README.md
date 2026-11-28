@@ -448,10 +448,12 @@ StandBy keeps motion tied to an outcome rather than decoration:
   dialogs a short transition. Initial page content does not stagger or animate
   into view.
 
-There is no ambient pulse-field background. Cyan is reserved for the primary
-action and focus; amber and red communicate warning/error states only. All
-transitions and JavaScript motion are disabled when
-`prefers-reduced-motion: reduce` is set.
+The signed-in canvas uses two low-contrast, CSS-only blurred light fields to add
+depth behind the work surface; they do not add markup, JavaScript animation, or
+pointer interaction. Cyan remains the primary action/focus colour, while amber
+and red still communicate warning/error states in controls and status. The light
+fields become static, and all transitions and JavaScript motion are disabled,
+when `prefers-reduced-motion: reduce` is set.
 
 The shared load order lives in `app/templates/partials/scripts.html`: anime.js,
 `animations.js`, `toast.js`, globally delegated `schedule.js`, globally
@@ -483,8 +485,9 @@ The interface follows a small set of rules:
   call to action, while amber/red are reserved for actual state;
 - tabs, metric cards, forms, and tables use meaningful labels and tabular
   numerals where values are compared; and
-- decorative serial codes, redundant kickers, ambient glows, fake counters,
-  and italic-only labels are intentionally omitted.
+- decorative serial codes, redundant kickers, fake counters, and italic-only
+  labels are intentionally omitted; the only atmospheric treatment is the
+  low-contrast CSS light field behind signed-in work surfaces.
 
 Photography remains only where it supports orientation and identity in the
 sign-in flow; signed-in operational pages prioritize the current work and data.
