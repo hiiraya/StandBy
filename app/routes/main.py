@@ -99,20 +99,39 @@ def index():
 @main_bp.route("/overview")
 @admin_required
 def overview():
+    now = now_pht()
     crew_total = _scalar(db.select(db.func.count(User.id)))
     checked_in = _scalar(
         db.select(db.func.count(db.distinct(Attendance.user_id))).where(
             Attendance.checked_out_at.is_(None)
         )
     )
+    # An active session is normally unique per person. De-duplicate defensively
+    # so the compact crew row stays useful even if old test data has duplicates.
+    active_crew = []
+    active_ids = set()
+    active_records = db.session.scalars(
+        db.select(Attendance)
+        .where(Attendance.checked_out_at.is_(None))
+        .order_by(Attendance.checked_in_at.asc())
+    ).all()
+    for record in active_records:
+        if record.user is not None and record.user_id not in active_ids:
+            active_crew.append(record.user)
+            active_ids.add(record.user_id)
+        if len(active_crew) == 5:
+            break
 
-    checklist = checklist_status()
+    checklist = checklist_status(now.date())
     gear_out, gear_total, gear_issues = _gear_totals()
+    greeting = "morning" if now.hour < 12 else "afternoon" if now.hour < 18 else "evening"
 
     return render_template(
         "overview.html",
         checked_in=checked_in,
         crew_total=crew_total,
+        active_crew=active_crew,
+        greeting=greeting,
         pending_checklists=checklist["pending"],
         checklist_total=checklist["total"],
         checklist_rows=checklist["rows"],
@@ -120,7 +139,7 @@ def overview():
         gear_total=gear_total,
         gear_issues=gear_issues,
         verse=VERSE,
-        **overview_digest(),
+        **overview_digest(now),
     )
 
 
@@ -190,13 +209,15 @@ def member_overview():
 INCIDENT_PRIORITIES = ("Critical", "High", "Medium", "Low")
 
 
-def overview_digest():
+def overview_digest(now=None):
     """The at-a-glance material for the overview page.
 
     Incident counts, the next few scheduled services, and the activity feed of
     what other admins have changed lately — this is what fills the lower half
     of the page instead of empty space.
     """
+    now = now or now_pht()
+
     # priority_rank is a Python property, so urgency is sorted in memory.
     open_reports = sorted(
         db.session.scalars(
@@ -228,7 +249,7 @@ def overview_digest():
     )
 
     # Upcoming = today onwards, in Philippine time.
-    start_of_today = datetime.combine(now_pht().date(), time.min)
+    start_of_today = datetime.combine(now.date(), time.min)
     upcoming = db.session.scalars(
         db.select(ScheduleEvent)
         .where(ScheduleEvent.starts_at >= start_of_today)
@@ -247,7 +268,7 @@ def overview_digest():
         "incident_resolved_7d": resolved_7d,
         "upcoming_events": upcoming,
         "activity_feed": activity,
-        "today": now_pht().date(),
+        "today": now.date(),
     }
 
 

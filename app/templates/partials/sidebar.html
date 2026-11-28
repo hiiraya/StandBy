@@ -1,11 +1,91 @@
 {% from 'partials/avatar.html' import avatar %}
-{# Shared dashboard sidebar.
-   Operations are admin-only; every signed-in member gets the Personal links.
-   The active item is derived from request.endpoint so no page has to pass it. #}
-{% set dashboard_home = 'main.overview' if current_user.is_admin else 'main.member_overview' %}
+{#
+  Shared navigation.
 
-{# The app bar and drawer share this one navigation tree at every viewport.
-   Soft navigation keeps the drawer mounted, so its focus state stays reliable. #}
+  Desktop uses the compact production header; the same destinations remain in an
+  accessible drawer on smaller screens. Keeping the drawer outside <main> means
+  soft navigation can replace page content without recreating its focus trap.
+#}
+{% set dashboard_home = 'main.overview' if current_user.is_admin else 'main.member_overview' %}
+{% if current_user.is_admin %}
+    {% set alert_endpoint = 'admin.incidents' %}
+    {% set alert_count = open_incident_count %}
+    {% set alert_label = 'Incidents' %}
+{% else %}
+    {% set alert_endpoint = 'main.notifications' %}
+    {% set alert_count = unread_notifications %}
+    {% set alert_label = 'Notifications' %}
+{% endif %}
+
+{% macro desktop_link(endpoint, label) -%}
+    <a href="{{ url_for(endpoint) }}"
+       class="workspace-nav-link {{ 'active' if request.endpoint == endpoint }}"
+       {% if request.endpoint == endpoint %}aria-current="page"{% endif %}>{{ label }}</a>
+{%- endmacro %}
+
+<header class="workspace-header" aria-label="StandBy workspace header">
+    <a class="workspace-brand" href="{{ url_for(dashboard_home) }}">
+        <strong>StandBy.</strong>
+        <span>Lighting production</span>
+    </a>
+
+    <nav class="workspace-nav" aria-label="Primary navigation">
+        {% if current_user.is_admin %}
+            {{ desktop_link('main.overview', 'Overview') }}
+            {{ desktop_link('main.members', 'Members') }}
+            {{ desktop_link('main.inventory', 'Inventory') }}
+            {{ desktop_link('admin.schedule', 'Schedule') }}
+            {{ desktop_link('admin.checklist_status', 'Checklist') }}
+        {% else %}
+            {{ desktop_link('main.member_overview', 'Overview') }}
+            {{ desktop_link('main.my_schedule', 'My schedule') }}
+            {{ desktop_link('main.checklist', 'Checklist') }}
+            {{ desktop_link('main.incidents', 'Report an incident') }}
+        {% endif %}
+    </nav>
+
+    {% if current_user.is_admin %}
+    <details class="workspace-more">
+        <summary>More</summary>
+        <div class="workspace-more-menu">
+            <a href="{{ url_for('main.my_schedule') }}" class="{{ 'active' if request.endpoint == 'main.my_schedule' }}" {% if request.endpoint == 'main.my_schedule' %}aria-current="page"{% endif %}>My schedule</a>
+            <a href="{{ url_for('main.checklist') }}" class="{{ 'active' if request.endpoint == 'main.checklist' }}" {% if request.endpoint == 'main.checklist' %}aria-current="page"{% endif %}>Submit checklist</a>
+            <a href="{{ url_for('main.notifications') }}" class="{{ 'active' if request.endpoint == 'main.notifications' }}" {% if request.endpoint == 'main.notifications' %}aria-current="page"{% endif %}>Notifications{% if unread_notifications %}<span>{{ unread_notifications }}</span>{% endif %}</a>
+        </div>
+    </details>
+    {% endif %}
+
+    <div class="workspace-actions">
+        <a href="{{ url_for(alert_endpoint) }}"
+           class="workspace-alert {{ 'active' if request.endpoint == alert_endpoint }}"
+           {% if request.endpoint == alert_endpoint %}aria-current="page"{% endif %}>
+            <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path>
+                <path d="M10 21h4"></path>
+            </svg>
+            <span>{{ alert_label }}</span>
+            {% if alert_count %}<b>{{ alert_count }}</b>{% endif %}
+        </a>
+        <a class="workspace-user" href="{{ url_for('main.profile') }}">
+            {{ avatar(current_user, 'sm') }}
+            <span>
+                <strong>{{ current_user.full_name }}</strong>
+                <small>{{ current_user.role_label }}</small>
+            </span>
+        </a>
+        <form class="workspace-logout" method="post" action="{{ url_for('login.logout') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" aria-label="Log out" title="Log out">
+                <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                    <path d="m16 17 5-5-5-5"></path>
+                    <path d="M21 12H9"></path>
+                </svg>
+            </button>
+        </form>
+    </div>
+</header>
+
 <div class="mobile-nav-bar" data-mobile-nav-bar>
     <button class="mobile-nav-toggle" type="button" data-mobile-nav-toggle
             aria-controls="dashboard-sidebar" aria-expanded="false"
@@ -24,26 +104,26 @@
 <aside id="dashboard-sidebar" class="sidebar" data-mobile-nav aria-label="Dashboard navigation">
     <div class="logo">
         <strong>StandBy.</strong>
-        <span class="logo-subtitle">Lighting operations</span>
+        <span class="logo-subtitle">Lighting production</span>
     </div>
     <button class="mobile-nav-close" type="button" data-mobile-nav-close aria-label="Close navigation">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
              stroke-width="2" stroke-linecap="round" aria-hidden="true">
-            <path d="M6 6l12 12M18 6L6 18"></path>
+            <path d="M6 6l12 12M18 6 6 18"></path>
         </svg>
         <span class="sr-only">Close navigation</span>
     </button>
 
     {% if current_user.is_admin %}
-    <p class="nav-label">Operations</p>
+    <p class="nav-label">Workspace</p>
     <nav>
         <ul>
-            <li><a href="{{ url_for('main.overview') }}" class="{{ 'active' if request.endpoint == 'main.overview' }}"><img src="{{ url_for('static', filename='images/Icons/square-kanban.svg') }}" class="icons" alt="" aria-hidden="true">Overview</a></li>
-            <li><a href="{{ url_for('main.members') }}" class="{{ 'active' if request.endpoint == 'main.members' }}"><img src="{{ url_for('static', filename='images/Icons/users.svg') }}" class="icons" alt="" aria-hidden="true">Members</a></li>
-            <li><a href="{{ url_for('main.inventory') }}" class="{{ 'active' if request.endpoint == 'main.inventory' }}"><img src="{{ url_for('static', filename='images/Icons/shelving-unit.svg') }}" class="icons" alt="" aria-hidden="true">Inventory</a></li>
-            <li><a href="{{ url_for('admin.schedule') }}" class="{{ 'active' if request.endpoint == 'admin.schedule' }}"><img src="{{ url_for('static', filename='images/Icons/calendar-plus.svg') }}" class="icons" alt="" aria-hidden="true">Schedule</a></li>
-            <li><a href="{{ url_for('admin.checklist_status') }}" class="{{ 'active' if request.endpoint == 'admin.checklist_status' }}"><img src="{{ url_for('static', filename='images/Icons/scroll.svg') }}" class="icons" alt="" aria-hidden="true">Checklist Status</a></li>
-            <li><a href="{{ url_for('admin.incidents') }}" class="{{ 'active' if request.endpoint == 'admin.incidents' }}"><img src="{{ url_for('static', filename='images/Icons/square-kanban.svg') }}" class="icons" alt="" aria-hidden="true">Incident Reports{% if open_incident_count %}<span class="nav-badge">{{ open_incident_count }}</span>{% endif %}</a></li>
+            <li><a href="{{ url_for('main.overview') }}" class="{{ 'active' if request.endpoint == 'main.overview' }}" {% if request.endpoint == 'main.overview' %}aria-current="page"{% endif %}><img src="{{ url_for('static', filename='images/Icons/square-kanban.svg') }}" class="icons" alt="" aria-hidden="true">Overview</a></li>
+            <li><a href="{{ url_for('main.members') }}" class="{{ 'active' if request.endpoint == 'main.members' }}" {% if request.endpoint == 'main.members' %}aria-current="page"{% endif %}><img src="{{ url_for('static', filename='images/Icons/users.svg') }}" class="icons" alt="" aria-hidden="true">Members</a></li>
+            <li><a href="{{ url_for('main.inventory') }}" class="{{ 'active' if request.endpoint == 'main.inventory' }}" {% if request.endpoint == 'main.inventory' %}aria-current="page"{% endif %}><img src="{{ url_for('static', filename='images/Icons/shelving-unit.svg') }}" class="icons" alt="" aria-hidden="true">Inventory</a></li>
+            <li><a href="{{ url_for('admin.schedule') }}" class="{{ 'active' if request.endpoint == 'admin.schedule' }}" {% if request.endpoint == 'admin.schedule' %}aria-current="page"{% endif %}><img src="{{ url_for('static', filename='images/Icons/calendar-plus.svg') }}" class="icons" alt="" aria-hidden="true">Schedule</a></li>
+            <li><a href="{{ url_for('admin.checklist_status') }}" class="{{ 'active' if request.endpoint == 'admin.checklist_status' }}" {% if request.endpoint == 'admin.checklist_status' %}aria-current="page"{% endif %}><img src="{{ url_for('static', filename='images/Icons/scroll.svg') }}" class="icons" alt="" aria-hidden="true">Checklist status</a></li>
+            <li><a href="{{ url_for('admin.incidents') }}" class="{{ 'active' if request.endpoint == 'admin.incidents' }}" {% if request.endpoint == 'admin.incidents' %}aria-current="page"{% endif %}><img src="{{ url_for('static', filename='images/Icons/square-kanban.svg') }}" class="icons" alt="" aria-hidden="true">Incident reports{% if open_incident_count %}<span class="nav-badge">{{ open_incident_count }}</span>{% endif %}</a></li>
         </ul>
     </nav>
     {% endif %}
@@ -52,12 +132,12 @@
     <nav>
         <ul>
             {% if not current_user.is_admin %}
-            <li><a href="{{ url_for('main.member_overview') }}" class="{{ 'active' if request.endpoint == 'main.member_overview' }}"><img src="{{ url_for('static', filename='images/Icons/square-kanban.svg') }}" class="icons" alt="" aria-hidden="true">Overview</a></li>
+            <li><a href="{{ url_for('main.member_overview') }}" class="{{ 'active' if request.endpoint == 'main.member_overview' }}" {% if request.endpoint == 'main.member_overview' %}aria-current="page"{% endif %}><img src="{{ url_for('static', filename='images/Icons/square-kanban.svg') }}" class="icons" alt="" aria-hidden="true">Overview</a></li>
             {% endif %}
-            <li><a href="{{ url_for('main.my_schedule') }}" class="{{ 'active' if request.endpoint == 'main.my_schedule' }}"><img src="{{ url_for('static', filename='images/Icons/calendar-plus.svg') }}" class="icons" alt="" aria-hidden="true">My Schedule</a></li>
-            <li><a href="{{ url_for('main.checklist') }}" class="{{ 'active' if request.endpoint == 'main.checklist' }}"><img src="{{ url_for('static', filename='images/Icons/scroll.svg') }}" class="icons" alt="" aria-hidden="true">Checklist</a></li>
-            <li><a href="{{ url_for('main.incidents') }}" class="{{ 'active' if request.endpoint == 'main.incidents' }}"><img src="{{ url_for('static', filename='images/Icons/square-check.svg') }}" class="icons" alt="" aria-hidden="true">Report an Incident</a></li>
-            <li><a href="{{ url_for('main.notifications') }}" class="{{ 'active' if request.endpoint == 'main.notifications' }}"><img src="{{ url_for('static', filename='images/Icons/calendar-plus.svg') }}" class="icons" alt="" aria-hidden="true">Notifications{% if unread_notifications %}<span class="nav-badge nav-badge--primary">{{ unread_notifications }}</span>{% endif %}</a></li>
+            <li><a href="{{ url_for('main.my_schedule') }}" class="{{ 'active' if request.endpoint == 'main.my_schedule' }}" {% if request.endpoint == 'main.my_schedule' %}aria-current="page"{% endif %}><img src="{{ url_for('static', filename='images/Icons/calendar-plus.svg') }}" class="icons" alt="" aria-hidden="true">My schedule</a></li>
+            <li><a href="{{ url_for('main.checklist') }}" class="{{ 'active' if request.endpoint == 'main.checklist' }}" {% if request.endpoint == 'main.checklist' %}aria-current="page"{% endif %}><img src="{{ url_for('static', filename='images/Icons/scroll.svg') }}" class="icons" alt="" aria-hidden="true">Checklist</a></li>
+            <li><a href="{{ url_for('main.incidents') }}" class="{{ 'active' if request.endpoint == 'main.incidents' }}" {% if request.endpoint == 'main.incidents' %}aria-current="page"{% endif %}><img src="{{ url_for('static', filename='images/Icons/square-check.svg') }}" class="icons" alt="" aria-hidden="true">Report an incident</a></li>
+            <li><a href="{{ url_for('main.notifications') }}" class="{{ 'active' if request.endpoint == 'main.notifications' }}" {% if request.endpoint == 'main.notifications' %}aria-current="page"{% endif %}><img src="{{ url_for('static', filename='images/Icons/calendar-plus.svg') }}" class="icons" alt="" aria-hidden="true">Notifications{% if unread_notifications %}<span class="nav-badge nav-badge--primary">{{ unread_notifications }}</span>{% endif %}</a></li>
         </ul>
     </nav>
 

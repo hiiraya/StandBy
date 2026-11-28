@@ -1,3 +1,4 @@
+{% from 'partials/avatar.html' import avatar %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,221 +8,198 @@
 <body>
 {% include 'partials/flash.html' %}
 
-
-    <div class="layout">
+<div class="layout">
     {% include 'partials/sidebar.html' %}
 
-    <main class="main">
-        <article class="welcome-card welcome-card--command welcome-card--member-photo"
-                 style="--welcome-photo: url('{{ url_for('static', filename='images/bgorng.jpeg') }}');">
-            <div class="welcome-text welcome-text--command">
-                <h1 class="welcome-name">Today's lighting operations</h1>
-                <p class="welcome-sub">{{ today.strftime('%A, %b %d') }} &middot; {{ current_user.location }}</p>
+    <main class="main main--overview">
+        <header class="dashboard-intro">
+            <div>
+                <p class="dashboard-eyebrow">Team overview</p>
+                <h1>Good {{ greeting }}, {{ current_user.firstname or current_user.member_id }}.</h1>
+                <p class="dashboard-intro-copy">{{ today.strftime('%A, %d %B') }} &middot; {{ current_user.location }} &middot; &ldquo;{{ verse.text }}&rdquo; <span>{{ verse.reference }}</span></p>
+            </div>
+            <div class="dashboard-intro-actions">
+                <a class="btn-ghost btn-ghost--small" href="{{ url_for('admin.schedule') }}">View schedule</a>
+                <a class="btn-primary btn-primary--compact" href="{{ url_for('main.incidents') }}">New report</a>
+            </div>
+        </header>
+
+        {% set next_event = upcoming_events[0] if upcoming_events else none %}
+        <div class="overview-board">
+            <div class="overview-board-main">
+                <section class="panel live-service-card" aria-labelledby="live-service-heading">
+                    <header class="board-section-head">
+                        <div>
+                            <p class="board-kicker">Up next</p>
+                            <h2 id="live-service-heading">{% if next_event %}{{ next_event.schedule_label }}{% else %}No service scheduled{% endif %}</h2>
+                            <p class="board-subline">{% if next_event %}{{ next_event.venue }} &middot; Lighting production{% else %}Start a service plan to set the next lighting run.{% endif %}</p>
+                        </div>
+                        {% if next_event %}
+                            <span class="pill pill--{{ 'success' if next_event.is_published else 'warning' }}">{{ 'Published' if next_event.is_published else 'Draft' }}</span>
+                        {% endif %}
+                    </header>
+
+                    {% if next_event %}
+                    <dl class="service-facts">
+                        <div>
+                            <dt>Service date</dt>
+                            <dd>{{ next_event.starts_at.strftime('%a, %d %b') }}</dd>
+                        </div>
+                        <div>
+                            <dt>Start time</dt>
+                            <dd>{{ next_event.starts_at.strftime('%I:%M %p') }}</dd>
+                        </div>
+                        <div>
+                            <dt>Crew confirmed</dt>
+                            <dd>{{ next_event.confirmed_count }} / {{ next_event.assignments | length }}</dd>
+                        </div>
+                    </dl>
+                    {% else %}
+                    <p class="board-empty">There is no upcoming service on the board yet.</p>
+                    {% endif %}
+
+                    <a class="service-card-action" href="{{ url_for('admin.schedule') }}">{{ 'View schedule' if next_event else 'Create a service' }} <span aria-hidden="true">→</span></a>
+                </section>
+
+                <section class="panel incident-board" aria-labelledby="incident-board-heading">
+                    <header class="board-section-head board-section-head--compact">
+                        <div class="board-heading-inline">
+                            <h2 id="incident-board-heading">Incident reports</h2>
+                            <span class="pill pill--{{ 'danger' if incident_open else 'success' }}">{{ incident_open }} open</span>
+                        </div>
+                        <a class="panel-link" href="{{ url_for('admin.incidents') }}">View all</a>
+                    </header>
+
+                    {% if incident_latest %}
+                    <div class="incident-board-table" role="list">
+                        <div class="incident-board-labels" aria-hidden="true">
+                            <span>Issue</span><span>Reported at</span><span>Status</span>
+                        </div>
+                        {% for report in incident_latest %}
+                        <a class="incident-board-row" href="{{ url_for('admin.incidents') }}" role="listitem">
+                            <span>
+                                <strong>{{ report.title }}</strong>
+                                <small>{{ report.location }}</small>
+                            </span>
+                            <time datetime="{{ report.created_at.isoformat() }}">{{ report.created_at | time_ago }}</time>
+                            <span class="pill pill--{{ report.priority | lower }}">{{ report.priority }}</span>
+                        </a>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p class="board-empty">No open incident reports. The lighting board is clear.</p>
+                    {% endif %}
+                </section>
+
+                <section class="panel crew-board" aria-labelledby="crew-board-heading">
+                    <header class="board-section-head board-section-head--compact">
+                        <div>
+                            <h2 id="crew-board-heading">Crew attendance</h2>
+                            <p class="board-subline">Current team check-in</p>
+                        </div>
+                        <a class="panel-link" href="{{ url_for('main.members') }}">View members</a>
+                    </header>
+
+                    {% if active_crew %}
+                    <ul class="crew-presence-list">
+                        {% for person in active_crew %}
+                        <li>
+                            {{ avatar(person, 'sm') }}
+                            <span>
+                                <strong>{{ person.full_name }}</strong>
+                                <small>{{ person.location }}</small>
+                            </span>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                    {% else %}
+                    <p class="board-empty">No crew members are checked in right now.</p>
+                    {% endif %}
+                    <p class="crew-board-total"><strong>{{ checked_in }} / {{ crew_total }}</strong> checked in</p>
+                </section>
             </div>
 
-            <aside class="ops-priority" aria-label="Next action">
-                <p class="ops-priority-label">Next action</p>
-                {% if pending_checklists %}
-                    <p class="ops-priority-value ops-priority-value--warning"><span aria-hidden="true">!</span>{{ pending_checklists | length }} pending</p>
-                    <p class="ops-priority-copy">{{ pending_checklists | map(attribute='location') | join(', ') }} still need{{ 's' if pending_checklists | length == 1 else '' }} a checklist.</p>
-                    <a class="ops-priority-action" href="{{ url_for('admin.checklist_status') }}">Clear checklist queue <span aria-hidden="true">↗</span></a>
-                {% elif incident_open %}
-                    <p class="ops-priority-value ops-priority-value--alert"><span aria-hidden="true">!</span>{{ incident_open }} open</p>
-                    <p class="ops-priority-copy">A reported issue needs a decision from the lighting team.</p>
-                    <a class="ops-priority-action" href="{{ url_for('admin.incidents') }}">Review incidents <span aria-hidden="true">↗</span></a>
-                {% elif upcoming_events %}
-                    <p class="ops-priority-value"><span aria-hidden="true">✓</span>Roster ready</p>
-                    <p class="ops-priority-copy">{{ upcoming_events[0].schedule_label }} is the next service in the run.</p>
-                    <a class="ops-priority-action" href="{{ url_for('admin.schedule') }}">Open next roster <span aria-hidden="true">↗</span></a>
-                {% else %}
-                    <p class="ops-priority-value"><span aria-hidden="true">+</span>Set the run</p>
-                    <p class="ops-priority-copy">Start the next service plan while the board is clear.</p>
-                    <a class="ops-priority-action" href="{{ url_for('admin.schedule') }}">Create a service <span aria-hidden="true">↗</span></a>
-                {% endif %}
-            </aside>
+            <aside class="overview-board-side" aria-label="Production summary">
+                <section class="panel glance-board" aria-labelledby="glance-board-heading">
+                    <header class="board-section-head board-section-head--compact">
+                        <div>
+                            <h2 id="glance-board-heading">Production at a glance</h2>
+                            <p class="board-subline">Today&rsquo;s readiness</p>
+                        </div>
+                    </header>
+                    <div class="glance-grid">
+                        <div>
+                            <strong>{{ checked_in }} / {{ crew_total }}</strong>
+                            <span>Crew checked in</span>
+                        </div>
+                        <div>
+                            <strong>{{ gear_total - gear_issues }} / {{ gear_total }}</strong>
+                            <span>Fixtures ready</span>
+                        </div>
+                    </div>
+                    <div class="glance-notes">
+                        {% if pending_checklists %}
+                        <a href="{{ url_for('admin.checklist_status') }}"><span class="pill pill--warning">{{ pending_checklists | length }} awaiting reply</span></a>
+                        {% endif %}
+                        {% if gear_issues %}
+                        <a href="{{ url_for('main.inventory') }}"><span class="pill pill--danger">{{ gear_issues }} need attention</span></a>
+                        {% endif %}
+                        {% if not pending_checklists and not gear_issues %}
+                        <span class="pill pill--success">Board ready</span>
+                        {% endif %}
+                    </div>
+                </section>
 
-            <aside class="welcome-pulse" aria-label="Crew check-in">
-                <p class="welcome-pulse-label">Crew check-in</p>
-                <p class="welcome-pulse-value">{{ checked_in }}<span>/{{ crew_total }}</span></p>
-                <progress class="welcome-pulse-progress" value="{{ checked_in }}" max="{{ crew_total or 1 }}">{{ checked_in }} of {{ crew_total }} checked in</progress>
-                <p class="welcome-pulse-note">
-                    {{ checklist_total - (pending_checklists | length) }} of {{ checklist_total }} satellite checklists received
-                </p>
-                {% if upcoming_events %}
-                <p class="welcome-pulse-next"><span>Next up</span>{{ upcoming_events[0].schedule_label }}</p>
-                {% else %}
-                <p class="welcome-pulse-next"><span>Next up</span>Schedule a service</p>
-                {% endif %}
-            </aside>
-
-            <blockquote class="verse verse--command">
-                <p class="verse-text">&ldquo;{{ verse.text }}&rdquo;</p>
-                <cite class="verse-ref">{{ verse.reference }}</cite>
-            </blockquote>
-        </article>
-
-        <section class="stats-grid">
-
-            <a class="stat-card stat-card--link" href="{{ url_for('main.members') }}">
-                <div class="stat-head">
-                    <span class="stat-label">Crew check-in</span>
-                    <span class="stat-icon stat-icon--users" aria-hidden="true"></span>
-                </div>
-                <div class="stat-value">{{ checked_in }}<span class="stat-total">/{{ crew_total }}</span></div>
-                <progress class="progress" value="{{ checked_in }}" max="{{ crew_total or 1 }}"></progress>
-                <p class="stat-note">
-                    {%- if crew_total == 0 -%}
-                        No crew accounts yet
-                    {%- elif checked_in == 0 -%}
-                        No one on board yet
-                    {%- else -%}
-                        {{ checked_in }} crew currently on board
-                    {%- endif -%}
-                </p>
-            </a>
-
-            <a class="stat-card stat-card--link {{ 'stat-card--pending' if pending_checklists else 'stat-card--clear' }}"
-               href="{{ url_for('admin.checklist_status') if current_user.is_admin else url_for('main.checklist') }}">
-                <div class="stat-head">
-                    <span class="stat-label">
-                        {%- if pending_checklists %}<span class="pulse-dot" aria-hidden="true"></span>{% endif -%}
-                        Pending Checklists
-                    </span>
-                    <span class="stat-icon stat-icon--scroll" aria-hidden="true"></span>
-                </div>
-                <div class="stat-value">{{ pending_checklists | length }}<span class="stat-total">/{{ checklist_total }}</span></div>
-                <progress class="progress{% if pending_checklists %} alert{% endif %}" value="{{ pending_checklists | length }}" max="{{ checklist_total or 1 }}"></progress>
-                <p class="stat-note">
-                    {%- if pending_checklists | length == 0 -%}
-                        All locations submitted today
-                    {%- else -%}
-                        {{ pending_checklists | map(attribute='location') | join(', ') }} still pending
-                    {%- endif -%}
-                </p>
-            </a>
-
-            <a class="stat-card stat-card--link" href="{{ url_for('main.inventory') }}">
-                <div class="stat-head">
-                    <span class="stat-label">Inventory</span>
-                    <span class="stat-icon stat-icon--inventory" aria-hidden="true"></span>
-                </div>
-                <div class="stat-value">{{ gear_out }}<span class="stat-total"> checked out</span></div>
-                <progress class="progress warn" value="{{ gear_issues }}" max="{{ gear_total or 1 }}"></progress>
-                <p class="stat-note">
-                    {%- if gear_total == 0 -%}
-                        No gear recorded yet
-                    {%- elif gear_issues == 0 -%}
-                        No items flagged
-                    {%- else -%}
-                        {{ gear_issues }} item(s) flagged
-                    {%- endif -%}
-                </p>
-            </a>
-
-        </section>
-
-        <div class="overview-columns">
-
-            <section class="overview-section panel">
-                <header class="panel-head">
-                    <h2 class="panel-title">Incident reports</h2>
-                    <a class="panel-link" href="{{ url_for('admin.incidents') if current_user.is_admin else url_for('main.incidents') }}">View all</a>
-                </header>
-
-                <p class="digest-lead">
-                    <span class="digest-number {{ 'digest-number--alert' if incident_open else '' }}">{{ incident_open }}</span>
-                    <span class="digest-caption">
-                        open {{ 'report' if incident_open == 1 else 'reports' }}
-                        &middot; {{ incident_resolved_7d }} resolved this week
-                    </span>
-                </p>
-
-                <ul class="priority-list">
-                    {% for row in incident_priorities %}
-                        <li class="priority-row">
-                            <span class="priority-name priority-name--{{ row.label | lower }}">{{ row.label }}</span>
-                            <span class="priority-track" aria-hidden="true">
-                                <span class="priority-fill priority-fill--{{ row.label | lower }}" style="width: {{ row.share }}%"></span>
+                <section class="panel checklist-board" aria-labelledby="checklist-board-heading">
+                    <header class="board-section-head board-section-head--compact">
+                        <div>
+                            <h2 id="checklist-board-heading">Pre-show checklist</h2>
+                            <p class="board-subline">{{ checklist_total - (pending_checklists | length) }} of {{ checklist_total }} complete</p>
+                        </div>
+                        <a class="panel-link" href="{{ url_for('admin.checklist_status') }}">View all</a>
+                    </header>
+                    <progress class="board-progress" value="{{ checklist_total - (pending_checklists | length) }}" max="{{ checklist_total or 1 }}">{{ checklist_total - (pending_checklists | length) }} of {{ checklist_total }} complete</progress>
+                    <ul class="checklist-board-list">
+                        {% for row in checklist_rows %}
+                        <li class="{{ 'is-complete' if row.submitted else 'is-pending' }}">
+                            <span aria-hidden="true">{{ '✓' if row.submitted else '○' }}</span>
+                            <span>
+                                <strong>{{ row.location }}</strong>
+                                <small>{% if row.submitted %}Submitted{{ ' ' ~ (row.report.created_at | time_ago) if row.report else '' }}{% else %}Waiting for submission{% endif %}</small>
                             </span>
-                            <span class="priority-count">{{ row.count }}</span>
                         </li>
-                    {% endfor %}
-                </ul>
-
-                {% if incident_latest %}
-                    <ul class="digest-list">
-                        {% for report in incident_latest %}
-                            <li class="digest-item">
-                                <span class="pill pill--{{ report.priority | lower }}">{{ report.priority }}</span>
-                                <span class="digest-item-main">
-                                    <span class="digest-item-title">{{ report.title }}</span>
-                                    <span class="digest-item-meta">{{ report.location }} &middot; {{ report.created_at | time_ago }}</span>
-                                </span>
-                            </li>
                         {% endfor %}
                     </ul>
-                {% else %}
-                    <p class="digest-empty">Nothing open — every report is resolved.</p>
-                {% endif %}
-            </section>
-
-            <section class="overview-section panel">
-                <header class="panel-head">
-                    <h2 class="panel-title">Upcoming events</h2>
-                    <a class="panel-link" href="{{ url_for('admin.schedule') if current_user.is_admin else url_for('main.my_schedule') }}">Calendar</a>
-                </header>
-
-                {% if upcoming_events %}
-                    <ul class="digest-list digest-list--events">
-                        {% for event in upcoming_events %}
-                            <li class="digest-item">
-                                <span class="event-date">
-                                    <span class="event-date-day">{{ event.starts_at.strftime('%d') }}</span>
-                                    <span class="event-date-month">{{ event.starts_at.strftime('%b') }}</span>
-                                </span>
-                                <span class="digest-item-main">
-                                    <span class="digest-item-title">{{ event.schedule_label }}</span>
-                                    <span class="digest-item-meta">
-                                        {{ event.starts_at.strftime('%I:%M %p') }} &middot; {{ event.venue }}
-                                        {%- if event.is_published %} &middot; {{ event.confirmed_count }}/{{ event.assignments | length }} confirmed{% else %} &middot; draft{% endif %}
-                                    </span>
-                                </span>
-                            </li>
-                        {% endfor %}
-                    </ul>
-                {% else %}
-                    <p class="digest-empty">No services on the calendar yet.</p>
-                {% endif %}
-            </section>
-
-            <section class="overview-section panel">
-                <header class="panel-head">
-                    <h2 class="panel-title">Recent activity</h2>
-                </header>
-
-                {% if activity_feed %}
-                    <ul class="activity-list">
-                        {% for entry in activity_feed %}
-                            <li class="activity-item">
-                                <span class="avatar avatar--sm avatar--initials" aria-hidden="true">{{ entry.actor.initials if entry.actor else 'SY' }}</span>
-                                <span class="activity-main">
-                                    <span class="activity-text">
-                                        <strong>{{ entry.actor_name }}</strong> {{ entry.action }} {{ entry.detail }}
-                                    </span>
-                                    <span class="activity-time">{{ entry.created_at | time_ago }}</span>
-                                </span>
-                            </li>
-                        {% endfor %}
-                    </ul>
-                {% else %}
-                    <p class="digest-empty">No admin changes logged yet.</p>
-                {% endif %}
-            </section>
-
+                </section>
+            </aside>
         </div>
-    </main>
-    </div>
 
-    {% include 'partials/scripts.html' %}
+        <section class="panel activity-board" aria-labelledby="activity-board-heading">
+            <header class="board-section-head board-section-head--compact">
+                <div>
+                    <h2 id="activity-board-heading">Recent activity</h2>
+                    <p class="board-subline">Latest operational changes</p>
+                </div>
+            </header>
+            {% if activity_feed %}
+            <ul class="activity-list">
+                {% for entry in activity_feed %}
+                <li class="activity-item">
+                    <span class="avatar avatar--sm avatar--initials" aria-hidden="true">{{ entry.actor.initials if entry.actor else 'SY' }}</span>
+                    <span class="activity-main">
+                        <span class="activity-text"><strong>{{ entry.actor_name }}</strong> {{ entry.action }} {{ entry.detail }}</span>
+                        <span class="activity-time">{{ entry.created_at | time_ago }}</span>
+                    </span>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p class="board-empty">No admin changes logged yet.</p>
+            {% endif %}
+        </section>
+    </main>
+</div>
+
+{% include 'partials/scripts.html' %}
 </body>
 </html>

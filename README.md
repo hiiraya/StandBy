@@ -152,15 +152,17 @@ calculation feeds the overview card, and both live in `app/services.py`
 (`checklist_status()`).
 
 The route is protected by `admin_required` (403 for signed-in non-admins, and a
-login redirect for anonymous visitors). The sidebar link only renders for
-admins, and non-admin users see the Checklist form instead when they click the
-overview card. Location names come from `LOCATIONS` in `app/models/checklist.py`.
+login redirect for anonymous visitors). The production header's Checklist link
+only renders for admins, and non-admin users see the Checklist form instead when
+they click the overview card. Location names come from `LOCATIONS` in
+`app/models/checklist.py`.
 
 ## Who can see what
 
-Operations are administrator-only. Members get a Personal section instead, and
-every page renders the same shared sidebar (`templates/partials/sidebar.html`)
-which hides the Operations links unless `current_user.is_admin`.
+Operations are administrator-only. Every signed-in page renders the same shared
+production header (`templates/partials/sidebar.html`) and its role-aware mobile
+drawer; administrator-only destinations are omitted unless
+`current_user.is_admin`.
 
 | Area | Admin | Member |
 | --- | --- | --- |
@@ -212,19 +214,19 @@ on the members page.
 uploads it immediately. PNG or JPG, up to 5 MB, checked by extension *and* magic
 bytes. Files live in `instance/uploads/avatars/` and are served through
 `/members/<id>/avatar`, not from `/static`. Replacing a picture deletes the old
-file; *Remove picture* falls back to initials. The picture shows in the sidebar,
-on your account page, and on the members page. Without JavaScript a `<noscript>` upload
-button covers the same ground.
+file; *Remove picture* falls back to initials. The picture shows in the
+production header, on your account page, and on the members page. Without
+JavaScript a `<noscript>` upload button covers the same ground.
 
 The same page edits name, email, satellite, birthday, and contact number.
 
-**Getting to your account.** There is no nav item for it: the sidebar footer
-(your picture and name) is the link, and it never shows an active/selected state,
-so nothing is highlighted while you are on that page.
+**Getting to your account.** The signed-in identity at the right of the
+production header is the profile link. It shows your avatar or initials, name,
+and role; the mobile drawer keeps the same account card as its fallback.
 
-**Logging out.** The sidebar footer under your name shows your picture, name,
-role, member ID, and a *Log out* button — a POST form with a CSRF token that
-ends the session and returns to the login page.
+**Logging out.** The header has an accessible icon-only *Log out* control; the
+mobile drawer also exposes a labelled *Log out* button. Both are POST forms with
+a CSRF token that end the session and return to the login page.
 
 ## Time zone
 
@@ -317,11 +319,11 @@ published.
 
 ## Notifications
 
-Announcements are in-app only, stored in the `notification` table. The sidebar
-shows a count badge, and `/notifications` lists the most recent 50, marking them
-read on view. Each notification links through to My Schedule
-(`/notifications/<id>`). Members only ever see their own; another member's
-notification ID returns 404.
+Announcements are in-app only, stored in the `notification` table. The production
+header's notification control shows a count badge for members, and
+`/notifications` lists the most recent 50, marking them read on view. Each
+notification links through to My Schedule (`/notifications/<id>`). Members only
+ever see their own; another member's notification ID returns 404.
 
 ## Incident reports
 
@@ -334,7 +336,7 @@ the native file picker remains the fallback. Members see their own submissions
 and can only open their own photos.
 
 Admins triage them at **Incident Reports** (`/admin/incidents`): most urgent
-first, with per-priority filters, an open/total count in the sidebar badge, and
+first, with per-priority filters, an open count in the header alert control, and
 a resolve/reopen toggle. Resolved reports drop to the bottom and can be hidden
 with the resolved filter.
 
@@ -357,14 +359,14 @@ distinct loading states:
 | Situation | What the user sees |
 | --- | --- |
 | Hard page load, back/forward, non-dashboard links, form submits | Full-screen overlay with the wordmark and a cyan sweep (minimum 700ms) |
-| Moving between dashboard pages (sidebar links, browser back/forward) | A spinner inside `<main>` only; the sidebar stays put |
+| Moving between dashboard pages (header/drawer links, browser back/forward) | A spinner inside `<main>` only; the production header stays put |
 | Signing in | Full-screen overlay only after the credentials are accepted |
 
 **Dashboard navigation is soft.** Internal links fetch the next page and replace
-only `<main>`, so the page never reloads. The sidebar highlight, `<title>`, and
-history entry update to match. If the session has expired the response has no
-`<main>`, and the script falls back to a normal navigation instead of swapping in
-a broken page.
+only `<main>`, so the page never reloads. The desktop header and mobile drawer
+highlight, `<title>`, and history entry update to match. If the session has
+expired the response has no `<main>`, and the script falls back to a normal
+navigation instead of swapping in a broken page.
 
 **The login form posts through `fetch`** (`forms[data-ajax]`). Members can sign
 in with either their permanent member ID or the email saved on their profile. A
@@ -380,13 +382,12 @@ happens, and `prefers-reduced-motion` swaps the sweep for a static bar.
 
 ## Responsive layout
 
-The signed-in dashboard is burger-first at every viewport: the compact app bar
-opens an off-canvas navigation drawer instead of permanently consuming desktop
-workspace. The drawer uses the same role-aware sidebar markup (rather than a
-duplicated menu), closes after a link is selected, and supports its backdrop,
-**Escape**, keyboard focus wrapping, and reduced motion. The account card remains
-in that drawer, so it is still the way to open the profile. Without JavaScript,
-the ordinary sidebar remains visible as a usable fallback.
+At desktop widths the signed-in product is a centered production workspace with a
+horizontal header: brand, role-aware primary destinations, alert control, signed-in
+identity, and log-out action. At phone and narrow tablet widths it switches to an
+off-canvas, role-aware drawer. The drawer closes after a link is selected and
+supports its backdrop, **Escape**, keyboard focus wrapping, and reduced motion.
+Without JavaScript, the ordinary sidebar remains visible as a usable fallback.
 
 Dashboard content switches to single-column cards and stacked actions on phone
 widths. Data tables retain a horizontal scroll container, while the admin and
@@ -459,16 +460,19 @@ fetched document script tags.
 ## Workspace UI system
 
 Every signed-in page and the sign-in flow load
-`app/static/styles/refinement.css` after their existing feature styles. It is
-the final shared system layer for consistent page spacing, surface hierarchy,
-controls, tables, responsive layouts, focus treatment, loading feedback, and
-reduced-motion behavior.
+`app/static/styles/refinement.css` and then
+`app/static/styles/workspace.css` after their existing feature styles. The final
+workspace layer gives the product its centered production frame, compact
+horizontal desktop header, shared dark surfaces, controls, tables, responsive
+layouts, focus treatment, loading feedback, and reduced-motion behavior.
 
 The interface follows a small set of rules:
 
 - each page starts with one specific title and a short supporting sentence;
-- panels use a 16px outer radius, nested areas use 12px, controls use 8px, and
-  status pills are the only fully rounded elements;
+- the overview is a practical production board: next service, incident queue,
+  live crew attendance, readiness metrics, and satellite checklist status;
+- desktop panels use a compact 10px radius and nested controls use 6px so the
+  hierarchy remains clear without excessive rounding;
 - the primary cyan accent identifies active navigation, focus, and the main
   call to action, while amber/red are reserved for actual state;
 - tabs, metric cards, forms, and tables use meaningful labels and tabular
@@ -476,9 +480,8 @@ The interface follows a small set of rules:
 - decorative serial codes, redundant kickers, ambient glows, fake counters,
   and italic-only labels are intentionally omitted.
 
-Photography remains only where it supports orientation and identity: the sign-in
-stage and welcome surfaces retain their worship-stage imagery behind legible
-operational content.
+Photography remains only where it supports orientation and identity in the
+sign-in flow; signed-in operational pages prioritize the current work and data.
 
 ## Design tokens
 
