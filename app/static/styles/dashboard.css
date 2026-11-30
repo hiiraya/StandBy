@@ -2536,6 +2536,16 @@ body.modal-open {
     overflow: hidden;
 }
 
+/* The standard password control is enhanced by profile.js. A no-script account
+   instead receives the adjacent normal link that opens the same form. */
+.password-launch {
+    display: none;
+}
+
+html.js .password-launch {
+    display: inline-flex;
+}
+
 .modal {
     position: fixed;
     inset: 0;
@@ -3951,8 +3961,8 @@ body.gate {
 /* ------------------------------------------------------------------ *
  * Responsive shell
  *
- * The no-JavaScript fallback remains a regular sidebar. Burger-first styles
- * below use the same navigation tree as an accessible drawer at every viewport.
+ * The no-JavaScript fallback remains a regular sidebar. JavaScript-enabled
+ * handsets use the direct five-target dock defined in mobile.css.
  * ------------------------------------------------------------------ */
 
 body {
@@ -3978,9 +3988,7 @@ body {
     overscroll-behavior: contain;
 }
 
-.mobile-nav-bar,
-.mobile-nav-backdrop,
-.mobile-nav-close {
+.mobile-nav-bar {
     display: none;
 }
 
@@ -4196,6 +4204,7 @@ body {
     .role-grid,
     .member-overview-columns,
     .overview-columns,
+    .profile-grid,
     .status-grid,
     .member-grid {
         grid-template-columns: minmax(0, 1fr);
@@ -4299,12 +4308,6 @@ body {
     }
 }
 
-@media (prefers-reduced-motion: reduce) {
-    html.js .sidebar,
-    html.js .mobile-nav-backdrop {
-        transition: none;
-    }
-}
 /* ------------------------------------------------------------------ *
  * Colourful month calendar
  * Saturday is warm amber; Sunday is rose, so colour never has to carry the
@@ -5141,8 +5144,8 @@ input.wtfinput[type="time"] {
 }
 
 /* ------------------------------------------------------------------ *
- * Burger-first app shell
- * The navigation drawer replaces the permanently occupied desktop sidebar,
+ * JavaScript application shell
+ * The compact top bar and direct lower dock replace the no-script sidebar,
  * giving reports, calendar, and member workspaces the entire canvas.
  * ------------------------------------------------------------------ */
 
@@ -5180,59 +5183,6 @@ html.js .mobile-nav-bar {
     -webkit-backdrop-filter: blur(18px);
 }
 
-html.js .mobile-nav-toggle,
-html.js .mobile-nav-spacer {
-    width: 42px;
-    height: 42px;
-    flex: 0 0 42px;
-}
-
-html.js .mobile-nav-toggle {
-    display: grid;
-    place-items: center;
-    padding: 0;
-    border: 1px solid var(--line-strong);
-    border-radius: 11px;
-    background: var(--bg-inner);
-    color: var(--text-color);
-    cursor: pointer;
-}
-
-html.js .mobile-nav-toggle:hover,
-html.js .mobile-nav-toggle:focus-visible {
-    border-color: var(--primary);
-    color: var(--primary);
-    outline: none;
-}
-
-.nav-toggle-glyph {
-    display: grid;
-    width: 18px;
-    gap: 4px;
-}
-
-.nav-toggle-glyph span {
-    display: block;
-    width: 18px;
-    height: 2px;
-    border-radius: 999px;
-    background: currentColor;
-    transform-origin: center;
-    transition: transform 0.22s ease, opacity 0.18s ease;
-}
-
-body.mobile-nav-open .nav-toggle-glyph span:nth-child(1) {
-    transform: translateY(6px) rotate(45deg);
-}
-
-body.mobile-nav-open .nav-toggle-glyph span:nth-child(2) {
-    opacity: 0;
-}
-
-body.mobile-nav-open .nav-toggle-glyph span:nth-child(3) {
-    transform: translateY(-6px) rotate(-45deg);
-}
-
 html.js .mobile-nav-brand {
     flex: 1;
     overflow: hidden;
@@ -5253,90 +5203,10 @@ html.js .mobile-nav-brand:focus-visible {
     outline-offset: 2px;
 }
 
+/* The sidebar is deliberately hidden only after JavaScript loads. It stays
+   server-rendered as a complete navigation fallback when scripts are unavailable. */
 html.js .sidebar {
-    position: fixed;
-    z-index: 70;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    display: flex;
-    width: min(360px, calc(100vw - 28px));
-    height: 100vh;
-    height: 100dvh;
-    flex-direction: column;
-    padding: calc(26px + env(safe-area-inset-top, 0px)) 18px calc(20px + env(safe-area-inset-bottom, 0px));
-    overflow-y: auto;
-    border-right: 1px solid var(--line-strong);
-    background: var(--bg-sidebar);
-    box-shadow: 18px 0 48px rgba(0, 0, 0, 0.44);
-    overscroll-behavior: contain;
-    transform: translateX(-105%);
-    transition: transform 0.24s ease;
-    will-change: transform;
-}
-
-html.js .sidebar .logo {
-    padding-right: 52px;
-}
-
-html.js .sidebar nav + .nav-label {
-    margin-top: 24px;
-}
-
-html.js .sidebar-user {
-    margin-top: auto;
-}
-
-html.js .mobile-nav-close {
-    position: absolute;
-    top: calc(20px + env(safe-area-inset-top, 0px));
-    right: 18px;
-    display: grid;
-    width: 40px;
-    height: 40px;
-    place-items: center;
-    padding: 0;
-    border: 1px solid var(--line-strong);
-    border-radius: 10px;
-    background: var(--bg-inner);
-    color: var(--text-muted);
-    cursor: pointer;
-}
-
-html.js .mobile-nav-close:hover,
-html.js .mobile-nav-close:focus-visible {
-    border-color: var(--primary);
-    color: var(--primary);
-    outline: none;
-}
-
-html.js body.mobile-nav-open .sidebar {
-    transform: translateX(0);
-}
-
-html.js .mobile-nav-backdrop {
-    position: fixed;
-    z-index: 60;
-    inset: 0;
-    display: block;
-    width: 100%;
-    height: 100%;
-    padding: 0;
-    border: 0;
-    background: rgba(2, 4, 9, 0.62);
-    cursor: pointer;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.24s ease;
-}
-
-html.js body.mobile-nav-open .mobile-nav-backdrop {
-    opacity: 1;
-    pointer-events: auto;
-}
-
-body.mobile-nav-open {
-    overflow: hidden;
+    display: none;
 }
 
 @media (max-width: 720px) {
@@ -5369,16 +5239,6 @@ body.mobile-nav-open {
         padding: 18px 16px;
     }
 
-    html.js .sidebar {
-        width: min(340px, calc(100vw - 24px));
-        padding-right: 14px;
-        padding-left: 14px;
-    }
-
-    html.js .mobile-nav-close {
-        right: 14px;
-    }
-
     .service-window-fields {
         grid-template-columns: 1fr;
     }
@@ -5393,9 +5253,6 @@ body.mobile-nav-open {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    html.js .sidebar,
-    html.js .mobile-nav-backdrop,
-    .nav-toggle-glyph span,
     .incident-choice-content {
         transition: none;
     }
@@ -5630,8 +5487,6 @@ body {
 .file-input::file-selector-button,
 .cal-nav,
 .cal-today,
-.mobile-nav-toggle,
-.mobile-nav-close,
 .camera-dialog__close,
 .modal-close {
     border-radius: 4px;
@@ -5774,8 +5629,7 @@ body {
 }
 
 /* Application chrome: no blur, only a clear solid system rail. */
-html.js .mobile-nav-bar,
-html.js .sidebar {
+html.js .mobile-nav-bar {
     background: var(--bg-sidebar);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
@@ -5821,11 +5675,6 @@ html.js .mobile-nav-brand {
     background: var(--primary);
     box-shadow: 0 0 0 3px var(--primary-soft), 0 0 12px var(--primary-glow);
     animation: signal-beat 1.8s ease-in-out infinite;
-}
-
-html.js .sidebar {
-    border-right-color: var(--line-strong);
-    box-shadow: 14px 0 0 rgba(0, 229, 255, 0.05), 18px 0 42px rgba(0, 0, 0, 0.42);
 }
 
 .logo {
@@ -5880,10 +5729,6 @@ html.js .sidebar {
 
 .sidebar-user-card:hover {
     background: var(--bg-hover);
-}
-
-html.js .mobile-nav-backdrop {
-    background: rgba(11, 13, 20, 0.82);
 }
 
 /* The bold conversion change: a live command deck prioritises the one next

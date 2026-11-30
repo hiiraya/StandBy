@@ -457,6 +457,7 @@ def profile():
         remove_form=remove_form,
         password_form=password_form,
         forced=False,
+        show_password=request.method == "GET" and request.args.get("password") == "1",
     )
 
 

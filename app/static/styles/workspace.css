@@ -161,9 +161,7 @@ body:has(.login-shell)::after {
     .layout > .sidebar,
     html.js .layout > .sidebar,
     html.js .mobile-nav-bar,
-    html.js .mobile-nav-backdrop,
-    .mobile-nav-bar,
-    .mobile-nav-backdrop {
+    .mobile-nav-bar {
         display: none !important;
     }
 

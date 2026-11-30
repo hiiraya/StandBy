@@ -1,15 +1,16 @@
 {# Shared scripts for every dashboard page.
-   schedule.js, checklist.js, members.js, logout.js, and stage-scene.js are
-   intentionally global: drawer soft navigation can swap <main> without executing fetched
-   page scripts. Set `page_scripts` only for truly page-local files. #}
+   schedule.js, checklist.js, members.js, profile.js, logout.js, and
+   stage-scene.js are intentionally global: soft navigation can swap <main>
+   without executing fetched page scripts. Set `page_scripts` only for truly
+   page-local files. #}
 <script src="{{ url_for('static', filename='vendor/anime.min.js') }}"></script>
 <script src="{{ url_for('static', filename='js/animations.js') }}"></script>
 <script src="{{ url_for('static', filename='js/toast.js') }}"></script>
 <script src="{{ url_for('static', filename='js/schedule.js') }}"></script>
 <script src="{{ url_for('static', filename='js/checklist.js') }}"></script>
 <script src="{{ url_for('static', filename='js/members.js') }}"></script>
+<script src="{{ url_for('static', filename='js/profile.js') }}"></script>
 <script src="{{ url_for('static', filename='js/logout.js') }}"></script>
-<script src="{{ url_for('static', filename='js/mobile-nav.js') }}"></script>
 <script src="{{ url_for('static', filename='js/stage-scene.js') }}"></script>
 {% for script in page_scripts | default([]) %}
     {% if script != 'js/schedule.js' %}

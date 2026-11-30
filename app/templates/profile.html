@@ -15,7 +15,7 @@
     <main class="main">
         <header class="page-head">
             <h1>Your account</h1>
-            <p class="page-sub">Your picture is what the crew sees on the members page.</p>
+            <p class="page-sub">Manage the picture, details, password, and session connected to your account.</p>
         </header>
 
         <section class="profile-head">
@@ -123,19 +123,33 @@
                     {% endif %}
                 </p>
                 <div class="form-actions">
-                    <button class="btn-ghost" type="button"
+                    <button class="btn-ghost password-launch" type="button"
                             data-open-password>Change password</button>
+                    <noscript>
+                        <a class="btn-ghost" href="{{ url_for('main.profile', password=1) }}">Change password</a>
+                    </noscript>
                 </div>
             </section>
+
+            <section class="panel account-session-panel">
+                <h2 class="panel-title">Session</h2>
+                <p class="page-sub">Sign out of this device when you are finished. You will need to sign in again to return to StandBy.</p>
+                <form method="post" action="{{ url_for('login.logout') }}" data-logout-form>
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="form-actions">
+                        <button class="btn-ghost btn-ghost--danger" type="submit"
+                                aria-haspopup="dialog" aria-controls="logout-confirmation">Log out</button>
+                    </div>
+                </form>
+            </section>
         </div>
+
+        {% with form = password_form, forced = false, initially_open = show_password %}
+        {% include 'partials/password_modal.html' %}
+        {% endwith %}
     </main>
     </div>
 
-    {% with form = password_form, forced = false %}
-    {% include 'partials/password_modal.html' %}
-    {% endwith %}
-
-    {% set page_scripts = ['js/profile.js'] %}
     {% include 'partials/scripts.html' %}
 </body>
 </html>
