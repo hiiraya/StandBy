@@ -146,7 +146,8 @@
 
         // Mirror the active nav highlight from the page we just fetched. The
         // desktop header and compact mobile dock stay mounted while only <main>
-        // is swapped, so they need the same update.
+        // is swapped, so they need the same update. Administrators also retain
+        // a URL-less More drawer control in that dock.
         var navSelector = ".sidebar a, .workspace-nav-link, .workspace-alert, .workspace-more a, .mobile-tabbar a";
         var activeHrefs = [];
         nextDocument.querySelectorAll(navSelector).forEach(function (link) {
@@ -163,6 +164,14 @@
             } else {
                 link.removeAttribute("aria-current");
             }
+        });
+
+        // Member Account is an ordinary anchor and is synchronized above. The
+        // administrator More control has no URL, so mirror its fetched state
+        // independently when that role-specific control is present.
+        var nextMore = nextDocument.querySelector("[data-mobile-nav-more]");
+        document.querySelectorAll("[data-mobile-nav-more]").forEach(function (button) {
+            button.classList.toggle("active", Boolean(nextMore && nextMore.classList.contains("active")));
         });
 
         document.querySelectorAll("details.workspace-more[open]").forEach(function (menu) {

@@ -3962,7 +3962,8 @@ body.gate {
  * Responsive shell
  *
  * The no-JavaScript fallback remains a regular sidebar. JavaScript-enabled
- * handsets use the direct five-target dock defined in mobile.css.
+ * members use the direct Account dock, while administrators retain a More
+ * drawer from the same role-aware navigation tree.
  * ------------------------------------------------------------------ */
 
 body {
@@ -3988,7 +3989,9 @@ body {
     overscroll-behavior: contain;
 }
 
-.mobile-nav-bar {
+.mobile-nav-bar,
+.mobile-nav-backdrop,
+.mobile-nav-close {
     display: none;
 }
 
@@ -5203,10 +5206,97 @@ html.js .mobile-nav-brand:focus-visible {
     outline-offset: 2px;
 }
 
-/* The sidebar is deliberately hidden only after JavaScript loads. It stays
-   server-rendered as a complete navigation fallback when scripts are unavailable. */
-html.js .sidebar {
+/* Member navigation is deliberately hidden only after JavaScript loads: the
+   direct dock handles their frequent routes and Account. The administrator
+   variant keeps this same tree as the More drawer. */
+html.js .sidebar:not(.sidebar--mobile-drawer) {
     display: none;
+}
+
+html.js .sidebar--mobile-drawer {
+    position: fixed;
+    z-index: 70;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    width: min(360px, calc(100vw - 28px));
+    height: 100vh;
+    height: 100dvh;
+    flex-direction: column;
+    padding: calc(26px + env(safe-area-inset-top, 0px)) 18px calc(20px + env(safe-area-inset-bottom, 0px));
+    overflow-y: auto;
+    border-right: 1px solid var(--line-strong);
+    background: var(--bg-sidebar);
+    box-shadow: 18px 0 48px rgba(0, 0, 0, 0.44);
+    overscroll-behavior: contain;
+    transform: translateX(-105%);
+    transition: transform 0.24s ease;
+    will-change: transform;
+}
+
+html.js .sidebar--mobile-drawer .logo {
+    padding-right: 52px;
+}
+
+html.js .sidebar--mobile-drawer nav + .nav-label {
+    margin-top: 24px;
+}
+
+html.js .sidebar--mobile-drawer .sidebar-user {
+    margin-top: auto;
+}
+
+html.js .mobile-nav-close {
+    position: absolute;
+    top: calc(20px + env(safe-area-inset-top, 0px));
+    right: 18px;
+    display: grid;
+    width: 40px;
+    height: 40px;
+    place-items: center;
+    padding: 0;
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    background: var(--bg-inner);
+    color: var(--text-muted);
+    cursor: pointer;
+}
+
+html.js .mobile-nav-close:hover,
+html.js .mobile-nav-close:focus-visible {
+    border-color: var(--primary);
+    color: var(--primary);
+    outline: none;
+}
+
+html.js body.mobile-nav-open .sidebar--mobile-drawer {
+    transform: translateX(0);
+}
+
+html.js .mobile-nav-backdrop {
+    position: fixed;
+    z-index: 60;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: rgba(2, 4, 9, 0.62);
+    cursor: pointer;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.24s ease;
+}
+
+html.js body.mobile-nav-open .mobile-nav-backdrop {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+body.mobile-nav-open {
+    overflow: hidden;
 }
 
 @media (max-width: 720px) {
@@ -5239,6 +5329,16 @@ html.js .sidebar {
         padding: 18px 16px;
     }
 
+    html.js .sidebar--mobile-drawer {
+        width: min(340px, calc(100vw - 24px));
+        padding-right: 14px;
+        padding-left: 14px;
+    }
+
+    html.js .mobile-nav-close {
+        right: 14px;
+    }
+
     .service-window-fields {
         grid-template-columns: 1fr;
     }
@@ -5253,6 +5353,8 @@ html.js .sidebar {
 }
 
 @media (prefers-reduced-motion: reduce) {
+    html.js .sidebar--mobile-drawer,
+    html.js .mobile-nav-backdrop,
     .incident-choice-content {
         transition: none;
     }
@@ -5629,7 +5731,8 @@ body {
 }
 
 /* Application chrome: no blur, only a clear solid system rail. */
-html.js .mobile-nav-bar {
+html.js .mobile-nav-bar,
+html.js .sidebar--mobile-drawer {
     background: var(--bg-sidebar);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
@@ -5664,6 +5767,11 @@ html.js .mobile-nav-brand {
     font-weight: 700;
     letter-spacing: 0.12em;
     text-transform: uppercase;
+}
+
+html.js .sidebar--mobile-drawer {
+    border-right-color: var(--line-strong);
+    box-shadow: 14px 0 0 rgba(0, 229, 255, 0.05), 18px 0 42px rgba(0, 0, 0, 0.42);
 }
 
 .nav-signal-dot,
@@ -5729,6 +5837,10 @@ html.js .mobile-nav-brand {
 
 .sidebar-user-card:hover {
     background: var(--bg-hover);
+}
+
+html.js .mobile-nav-backdrop {
+    background: rgba(11, 13, 20, 0.82);
 }
 
 /* The bold conversion change: a live command deck prioritises the one next

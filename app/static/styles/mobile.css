@@ -4,9 +4,9 @@
  * The narrow-screen shell takes its rhythm from the supplied mobile references:
  * a compact app chrome, touch-sized cards, and a five-item lower dock with one
  * unmistakable active destination. It stays in the StandBy dark production
- * palette while sending each dock target directly to its destination. Account
- * consolidates profile management and sign-out instead of opening an overflow
- * drawer that repeats the dock.
+ * palette. Members send each dock target directly to its destination, with
+ * Account consolidating profile management and sign-out; administrators retain
+ * their role-aware More drawer for the expanded operations navigation.
  */
 
 .mobile-tabbar {
@@ -83,7 +83,8 @@
 
 @media (max-width: 960px) {
     /* The top line carries product context; primary navigation moves to the
-       thumb-friendly dock below, including a direct Account destination. */
+       thumb-friendly dock below. Members receive Account directly; admins keep
+       More as their role-aware operations overflow. */
     html.js .layout {
         padding-top: calc(60px + env(safe-area-inset-top, 0px));
         padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px));
@@ -264,6 +265,11 @@
 
     html.js .mobile-tabbar-item.active .mobile-tabbar-badge {
         border-color: var(--primary);
+    }
+
+    /* The administrator drawer owns the interaction plane while open. */
+    html.js body.mobile-nav-open .mobile-tabbar {
+        pointer-events: none;
     }
 
     .command-dashboard {
