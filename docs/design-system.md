@@ -37,15 +37,19 @@ controls only when they are surrounded by a larger touch-safe tap region.
 3. The actionable queue or current roster.
 4. Contextual detail: readiness, crew list, activity, calendar detail, and
    reporting forms.
-5. Persistent five-target dock: Home, Schedule, Checklist, Alerts, More.
+5. Persistent five-target dock: Home, Schedule, Checklist, Alerts, and either
+   Account for members or More for administrators.
 
 **Reflow and visibility**
 
 - Page insets are 16px at 390–480px and 13–16px at 320px. Cards use 10–14px
   internal padding and 8–12px gaps.
-- The desktop header is hidden after JavaScript initializes. The compact bar
-  replaces it; the full, role-aware navigation stays in the **More** drawer.
-  Without JavaScript, the regular server-rendered sidebar remains available.
+- The desktop header is hidden after JavaScript initializes. The compact bar and
+  five dock destinations replace it. Members receive direct **Account** access
+  for profile changes, password changes, and confirmed sign-out; administrators
+  retain **More** and its role-aware operations drawer. Without JavaScript, the
+  regular server-rendered sidebar remains available as a complete navigation
+  fallback.
 - Dashboard status cards use a two-column rhythm; a third status card spans both
   columns. At 320–360px, crew rows collapse to one column and labels tighten,
   while the 52px dock targets remain intact.
@@ -118,18 +122,23 @@ to jump.
 
 | Component | Handset | Tablet | Desktop |
 | --- | --- | --- | --- |
-| Navigation | Compact bar plus five-item thumb dock; More opens the full drawer. | Dock through 960px; a labelled header starts in landscape when width allows. | Single horizontal header with a compact More disclosure; no permanent navigation rail. |
+| Navigation | Compact bar plus five-item thumb dock; members open Account directly, while administrators keep More and its focus-managed drawer. | Dock through 960px; a labelled header starts in landscape when width allows. | Single horizontal header with a compact More disclosure; no permanent navigation rail. |
 | Schedule creation | Full-width, internally scrolling bottom sheet with sticky submit action. | Centered dialog when height permits; sheet for short handheld landscape. | 760px centered floating planner with four-up field row and all crew roles visible. |
 | Command dashboard | Status cards are two-up; action queue leads; roster/activity follow. | Work and readiness expand to two columns; crew list becomes two-up. | Dominant queue, adjacent readiness, contextual crew/calendar/activity panels use the full canvas. |
 
 ### Navigation pattern
 
 Use one role-aware information architecture at every width. Frequent, high-value
-destinations are exposed directly; all other routes live in **More**. The same
-navigation tree is used by the desktop header and mobile drawer, so permissions,
-current-route state, logout confirmation, Escape, focus trapping, and soft
-navigation behave consistently. The lower dock is not a second complete menu:
-it is a five-action shortcut layer and More is the only overflow path.
+destinations are exposed directly. On mobile, members use Home, Schedule,
+Checklist, Alerts, and **Account**, intentionally avoiding a repetitive overflow
+drawer. Administrators use the same first four targets plus **More**, which keeps
+their full role-aware operations drawer, Escape handling, focus trap, and soft
+navigation behavior. Account remains the direct member location for profile
+changes, password changes, and confirmed sign-out; administrators reach it from
+the profile shortcut or their More drawer. The desktop header retains its compact
+More disclosure for secondary desktop destinations. Current-route state, logout
+confirmation, soft navigation, and the no-JavaScript sidebar fallback remain
+consistent across the shell.
 
 ## Color system
 

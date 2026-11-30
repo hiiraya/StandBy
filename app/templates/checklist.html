@@ -114,12 +114,14 @@
                         {% endfor %}
                     </div>
                 </div>
-            </section>
 
-            <div class="form-actions">
-                {{ form.submit(class="btn-primary") }}
-                <a class="btn-ghost" href="{{ url_for('main.checklist') }}">Reset</a>
-            </div>
+                {# Keep the final actions with the photo field, matching the
+                   incident-report composition and avoiding a detached action row. #}
+                <div class="form-actions">
+                    {{ form.submit(class="btn-primary") }}
+                    <a class="btn-ghost" href="{{ url_for('main.checklist') }}">Reset</a>
+                </div>
+            </section>
         </form>
 
         <section class="panel">

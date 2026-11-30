@@ -1,9 +1,10 @@
 /*
- * Accessible compact navigation for the dashboard shell.
+ * Accessible administrator More drawer.
  *
- * The sidebar is a drawer at every viewport so the workspace keeps the full
- * canvas. It is deliberately persistent outside <main>: loader.js can replace
- * page content without recreating focus traps or navigation listeners.
+ * Administrators keep the role-aware overflow drawer on compact screens. It is
+ * deliberately persistent outside <main> so loader.js can replace page content
+ * without recreating its focus trap. Members render no matching controls and
+ * this controller intentionally becomes a no-op for them.
  */
 (function () {
     "use strict";

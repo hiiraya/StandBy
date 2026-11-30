@@ -2,9 +2,10 @@
 {#
   Shared navigation.
 
-  Desktop uses the compact production header; the same destinations remain in an
-  accessible drawer on smaller screens. Keeping the drawer outside <main> means
-  soft navigation can replace page content without recreating its focus trap.
+  Desktop uses the compact production header. On JavaScript-enabled handsets,
+  administrators retain the role-aware More drawer while members use the fifth
+  dock target for Account. The ordinary sidebar remains a complete
+  no-JavaScript fallback for both roles.
 #}
 {% set dashboard_home = 'main.overview' if current_user.is_admin else 'main.member_overview' %}
 {% if current_user.is_admin %}
@@ -15,6 +16,7 @@
     {% set mobile_checklist_endpoint = 'admin.checklist_status' %}
     {% set mobile_schedule_label = 'Schedule' %}
     {% set mobile_checklist_label = 'Checklist' %}
+    {% set mobile_primary_endpoints = [dashboard_home, mobile_schedule_endpoint, mobile_checklist_endpoint, alert_endpoint] %}
 {% else %}
     {% set alert_endpoint = 'main.notifications' %}
     {% set alert_count = unread_notifications %}
@@ -24,8 +26,6 @@
     {% set mobile_schedule_label = 'Schedule' %}
     {% set mobile_checklist_label = 'Checklist' %}
 {% endif %}
-{% set mobile_primary_endpoints = [dashboard_home, mobile_schedule_endpoint, mobile_checklist_endpoint, alert_endpoint] %}
-
 {% macro desktop_link(endpoint, label) -%}
     <a href="{{ url_for(endpoint) }}"
        class="workspace-nav-link {{ 'active' if request.endpoint == endpoint }}"
@@ -95,7 +95,7 @@
     </div>
 </header>
 
-<div class="mobile-nav-bar" data-mobile-nav-bar>
+<div class="mobile-nav-bar">
     <a class="mobile-nav-brand" href="{{ url_for(dashboard_home) }}" aria-label="Go to workspace overview">
         <span class="mobile-nav-brand-name">StandBy.</span>
         <span class="mobile-nav-brand-status">{{ page_title | default('Workspace') }}</span>
@@ -105,8 +105,10 @@
         <span class="sr-only">Open my profile</span>
     </a>
 </div>
+{% if current_user.is_admin %}
 <button class="mobile-nav-backdrop" type="button" data-mobile-nav-backdrop
         aria-label="Close navigation" aria-hidden="true" tabindex="-1"></button>
+{% endif %}
 
 <nav class="mobile-tabbar" aria-label="Quick navigation">
     <a class="mobile-tabbar-item {{ 'active' if request.endpoint == dashboard_home }}"
@@ -142,6 +144,7 @@
         </span>
         <span>{{ alert_label }}</span>
     </a>
+    {% if current_user.is_admin %}
     <button class="mobile-tabbar-item mobile-tabbar-item--more {{ 'active' if request.endpoint not in mobile_primary_endpoints }}"
             type="button" data-mobile-nav-toggle data-mobile-nav-more
             aria-controls="dashboard-sidebar" aria-expanded="false">
@@ -151,13 +154,29 @@
         <span>More</span>
         <span class="sr-only" data-mobile-nav-label>Open navigation</span>
     </button>
+    {% else %}
+    <a class="mobile-tabbar-item mobile-tabbar-item--account {{ 'active' if request.endpoint == 'main.profile' }}"
+       href="{{ url_for('main.profile') }}"
+       {% if request.endpoint == 'main.profile' %}aria-current="page"{% endif %}>
+        <span class="mobile-tabbar-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"></circle><path d="M4.5 21a7.5 7.5 0 0 1 15 0"></path></svg>
+        </span>
+        <span>Account</span>
+    </a>
+    {% endif %}
 </nav>
 
-<aside id="dashboard-sidebar" class="sidebar" data-mobile-nav aria-label="Dashboard navigation">
+{# A JavaScript-enabled admin uses this same tree as its More drawer; otherwise
+   it remains the complete navigation fallback for either role. #}
+<aside{% if current_user.is_admin %} id="dashboard-sidebar"{% endif %}
+       class="sidebar{% if current_user.is_admin %} sidebar--mobile-drawer{% endif %}"
+       {% if current_user.is_admin %}data-mobile-nav{% endif %}
+       aria-label="Dashboard navigation">
     <div class="logo">
         <strong>StandBy.</strong>
         <span class="logo-subtitle">Lighting production</span>
     </div>
+    {% if current_user.is_admin %}
     <button class="mobile-nav-close" type="button" data-mobile-nav-close aria-label="Close navigation">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
              stroke-width="2" stroke-linecap="round" aria-hidden="true">
@@ -165,7 +184,7 @@
         </svg>
         <span class="sr-only">Close navigation</span>
     </button>
-
+    {% endif %}
     {% if current_user.is_admin %}
     <p class="nav-label">Workspace</p>
     <nav>

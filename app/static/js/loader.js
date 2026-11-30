@@ -20,6 +20,11 @@
 (function () {
     "use strict";
 
+    // The responsive shell keeps its server-rendered sidebar visible until
+    // JavaScript is known to be available. Once enabled, the direct mobile
+    // dock and compact chrome take over without a drawer controller.
+    document.documentElement.classList.add("js");
+
     var MIN_VISIBLE_MS = 700;
     var MIN_MAIN_VISIBLE_MS = 320;
     var STUCK_TIMEOUT_MS = 15000;
@@ -139,9 +144,10 @@
             document.title = nextTitle.textContent;
         }
 
-        // Mirror the active nav highlight from the page we just fetched. Both
-        // the desktop production header and the mobile drawer stay mounted
-        // while only <main> is swapped, so they need the same update.
+        // Mirror the active nav highlight from the page we just fetched. The
+        // desktop header and compact mobile dock stay mounted while only <main>
+        // is swapped, so they need the same update. Administrators also retain
+        // a URL-less More drawer control in that dock.
         var navSelector = ".sidebar a, .workspace-nav-link, .workspace-alert, .workspace-more a, .mobile-tabbar a";
         var activeHrefs = [];
         nextDocument.querySelectorAll(navSelector).forEach(function (link) {
@@ -160,8 +166,9 @@
             }
         });
 
-        // The compact mobile dock is kept outside <main>, just like the drawer.
-        // Its More button has no URL, so mirror that state explicitly too.
+        // Member Account is an ordinary anchor and is synchronized above. The
+        // administrator More control has no URL, so mirror its fetched state
+        // independently when that role-specific control is present.
         var nextMore = nextDocument.querySelector("[data-mobile-nav-more]");
         document.querySelectorAll("[data-mobile-nav-more]").forEach(function (button) {
             button.classList.toggle("active", Boolean(nextMore && nextMore.classList.contains("active")));

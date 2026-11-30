@@ -2536,6 +2536,16 @@ body.modal-open {
     overflow: hidden;
 }
 
+/* The standard password control is enhanced by profile.js. A no-script account
+   instead receives the adjacent normal link that opens the same form. */
+.password-launch {
+    display: none;
+}
+
+html.js .password-launch {
+    display: inline-flex;
+}
+
 .modal {
     position: fixed;
     inset: 0;
@@ -3951,8 +3961,9 @@ body.gate {
 /* ------------------------------------------------------------------ *
  * Responsive shell
  *
- * The no-JavaScript fallback remains a regular sidebar. Burger-first styles
- * below use the same navigation tree as an accessible drawer at every viewport.
+ * The no-JavaScript fallback remains a regular sidebar. JavaScript-enabled
+ * members use the direct Account dock, while administrators retain a More
+ * drawer from the same role-aware navigation tree.
  * ------------------------------------------------------------------ */
 
 body {
@@ -4196,6 +4207,7 @@ body {
     .role-grid,
     .member-overview-columns,
     .overview-columns,
+    .profile-grid,
     .status-grid,
     .member-grid {
         grid-template-columns: minmax(0, 1fr);
@@ -4299,12 +4311,6 @@ body {
     }
 }
 
-@media (prefers-reduced-motion: reduce) {
-    html.js .sidebar,
-    html.js .mobile-nav-backdrop {
-        transition: none;
-    }
-}
 /* ------------------------------------------------------------------ *
  * Colourful month calendar
  * Saturday is warm amber; Sunday is rose, so colour never has to carry the
@@ -5141,8 +5147,8 @@ input.wtfinput[type="time"] {
 }
 
 /* ------------------------------------------------------------------ *
- * Burger-first app shell
- * The navigation drawer replaces the permanently occupied desktop sidebar,
+ * JavaScript application shell
+ * The compact top bar and direct lower dock replace the no-script sidebar,
  * giving reports, calendar, and member workspaces the entire canvas.
  * ------------------------------------------------------------------ */
 
@@ -5180,59 +5186,6 @@ html.js .mobile-nav-bar {
     -webkit-backdrop-filter: blur(18px);
 }
 
-html.js .mobile-nav-toggle,
-html.js .mobile-nav-spacer {
-    width: 42px;
-    height: 42px;
-    flex: 0 0 42px;
-}
-
-html.js .mobile-nav-toggle {
-    display: grid;
-    place-items: center;
-    padding: 0;
-    border: 1px solid var(--line-strong);
-    border-radius: 11px;
-    background: var(--bg-inner);
-    color: var(--text-color);
-    cursor: pointer;
-}
-
-html.js .mobile-nav-toggle:hover,
-html.js .mobile-nav-toggle:focus-visible {
-    border-color: var(--primary);
-    color: var(--primary);
-    outline: none;
-}
-
-.nav-toggle-glyph {
-    display: grid;
-    width: 18px;
-    gap: 4px;
-}
-
-.nav-toggle-glyph span {
-    display: block;
-    width: 18px;
-    height: 2px;
-    border-radius: 999px;
-    background: currentColor;
-    transform-origin: center;
-    transition: transform 0.22s ease, opacity 0.18s ease;
-}
-
-body.mobile-nav-open .nav-toggle-glyph span:nth-child(1) {
-    transform: translateY(6px) rotate(45deg);
-}
-
-body.mobile-nav-open .nav-toggle-glyph span:nth-child(2) {
-    opacity: 0;
-}
-
-body.mobile-nav-open .nav-toggle-glyph span:nth-child(3) {
-    transform: translateY(-6px) rotate(-45deg);
-}
-
 html.js .mobile-nav-brand {
     flex: 1;
     overflow: hidden;
@@ -5253,7 +5206,14 @@ html.js .mobile-nav-brand:focus-visible {
     outline-offset: 2px;
 }
 
-html.js .sidebar {
+/* Member navigation is deliberately hidden only after JavaScript loads: the
+   direct dock handles their frequent routes and Account. The administrator
+   variant keeps this same tree as the More drawer. */
+html.js .sidebar:not(.sidebar--mobile-drawer) {
+    display: none;
+}
+
+html.js .sidebar--mobile-drawer {
     position: fixed;
     z-index: 70;
     top: 0;
@@ -5275,15 +5235,15 @@ html.js .sidebar {
     will-change: transform;
 }
 
-html.js .sidebar .logo {
+html.js .sidebar--mobile-drawer .logo {
     padding-right: 52px;
 }
 
-html.js .sidebar nav + .nav-label {
+html.js .sidebar--mobile-drawer nav + .nav-label {
     margin-top: 24px;
 }
 
-html.js .sidebar-user {
+html.js .sidebar--mobile-drawer .sidebar-user {
     margin-top: auto;
 }
 
@@ -5310,7 +5270,7 @@ html.js .mobile-nav-close:focus-visible {
     outline: none;
 }
 
-html.js body.mobile-nav-open .sidebar {
+html.js body.mobile-nav-open .sidebar--mobile-drawer {
     transform: translateX(0);
 }
 
@@ -5369,7 +5329,7 @@ body.mobile-nav-open {
         padding: 18px 16px;
     }
 
-    html.js .sidebar {
+    html.js .sidebar--mobile-drawer {
         width: min(340px, calc(100vw - 24px));
         padding-right: 14px;
         padding-left: 14px;
@@ -5393,9 +5353,8 @@ body.mobile-nav-open {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    html.js .sidebar,
+    html.js .sidebar--mobile-drawer,
     html.js .mobile-nav-backdrop,
-    .nav-toggle-glyph span,
     .incident-choice-content {
         transition: none;
     }
@@ -5630,8 +5589,6 @@ body {
 .file-input::file-selector-button,
 .cal-nav,
 .cal-today,
-.mobile-nav-toggle,
-.mobile-nav-close,
 .camera-dialog__close,
 .modal-close {
     border-radius: 4px;
@@ -5775,7 +5732,7 @@ body {
 
 /* Application chrome: no blur, only a clear solid system rail. */
 html.js .mobile-nav-bar,
-html.js .sidebar {
+html.js .sidebar--mobile-drawer {
     background: var(--bg-sidebar);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
@@ -5812,6 +5769,11 @@ html.js .mobile-nav-brand {
     text-transform: uppercase;
 }
 
+html.js .sidebar--mobile-drawer {
+    border-right-color: var(--line-strong);
+    box-shadow: 14px 0 0 rgba(0, 229, 255, 0.05), 18px 0 42px rgba(0, 0, 0, 0.42);
+}
+
 .nav-signal-dot,
 .ops-live-dot {
     width: 6px;
@@ -5821,11 +5783,6 @@ html.js .mobile-nav-brand {
     background: var(--primary);
     box-shadow: 0 0 0 3px var(--primary-soft), 0 0 12px var(--primary-glow);
     animation: signal-beat 1.8s ease-in-out infinite;
-}
-
-html.js .sidebar {
-    border-right-color: var(--line-strong);
-    box-shadow: 14px 0 0 rgba(0, 229, 255, 0.05), 18px 0 42px rgba(0, 0, 0, 0.42);
 }
 
 .logo {

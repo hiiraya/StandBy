@@ -4,8 +4,9 @@
  * The narrow-screen shell takes its rhythm from the supplied mobile references:
  * a compact app chrome, touch-sized cards, and a five-item lower dock with one
  * unmistakable active destination. It stays in the StandBy dark production
- * palette and deliberately keeps the full drawer as the accessible overflow
- * navigation instead of duplicating desktop navigation.
+ * palette. Members send each dock target directly to its destination, with
+ * Account consolidating profile management and sign-out; administrators retain
+ * their role-aware More drawer for the expanded operations navigation.
  */
 
 .mobile-tabbar {
@@ -73,8 +74,8 @@
         max-inline-size: 100%;
     }
 
-    /* Keep ambient fields and off-canvas drawer transforms out of the page's
-       scrollable width; intentional table scrolling stays on .table-wrap. */
+    /* Keep ambient fields out of the page's scrollable width; intentional
+       table scrolling stays on .table-wrap. */
     .main {
         overflow-x: clip;
     }
@@ -82,7 +83,8 @@
 
 @media (max-width: 960px) {
     /* The top line carries product context; primary navigation moves to the
-       thumb-friendly dock below. The full drawer remains available via More. */
+       thumb-friendly dock below. Members receive Account directly; admins keep
+       More as their role-aware operations overflow. */
     html.js .layout {
         padding-top: calc(60px + env(safe-area-inset-top, 0px));
         padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px));
@@ -265,7 +267,7 @@
         border-color: var(--primary);
     }
 
-    /* A drawer overlay must own the interaction plane while it is open. */
+    /* The administrator drawer owns the interaction plane while open. */
     html.js body.mobile-nav-open .mobile-tabbar {
         pointer-events: none;
     }
