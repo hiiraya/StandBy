@@ -163,9 +163,10 @@ they click the overview card. Location names come from `LOCATIONS` in
 ## Who can see what
 
 Operations are administrator-only. Every signed-in page renders the same shared
-production header (`templates/partials/sidebar.html`) and its role-aware mobile
-drawer; administrator-only destinations are omitted unless
-`current_user.is_admin`.
+production header (`templates/partials/sidebar.html`) and a role-aware mobile
+dock; administrator-only destinations are omitted unless `current_user.is_admin`.
+On JavaScript-enabled handsets, the dock goes directly to the frequent work
+routes plus Account rather than opening a second, repetitive navigation menu.
 
 | Area | Admin | Member |
 | --- | --- | --- |
@@ -202,10 +203,12 @@ The first sign-in goes straight to a **New password** dialog; the rest of the
 site stays shut until it is saved, and logging out is the only other option.
 
 **Changing a password** is a dialog on your account page, not a page of its own — it is posted with
-`fetch` and answers JSON, so the page never reloads. There is no current-password
-field: the session already proves who you are, and new accounts arrive with the
-default password. The default password itself is refused as a new password.
-Errors come back as 422 with field-level messages.
+`fetch` and answers JSON, so the page never reloads. Without JavaScript, the
+Account page exposes a normal **Change password** link that opens the same form
+and posts it normally. There is no current-password field: the session already
+proves who you are, and new accounts arrive with the default password. The default
+password itself is refused as a new password. Errors come back as 422 with
+field-level messages for the enhanced flow.
 
 **Satellite.** Every member belongs to one of four sites — `COG Dasma`,
 `COG Silang`, `COG Jabez`, `COG Trece` (`app/constants.py`). Admins pick it when
@@ -225,11 +228,14 @@ The same page edits name, email, satellite, birthday, and contact number.
 
 **Getting to your account.** The signed-in identity at the right of the
 production header is the profile link. It shows your avatar or initials, name,
-and role; the mobile drawer keeps the same account card as its fallback.
+and role. On a JavaScript-enabled phone, the fifth persistent dock target is
+**Account**, which opens this same account page directly.
 
-**Logging out.** The header has an accessible icon-only *Log out* control; the
-mobile drawer also exposes a labelled *Log out* button. Both are POST forms with
-a CSRF token that end the session and return to the login page.
+**Logging out.** The header has an accessible icon-only *Log out* control, and
+the Account page includes a labelled *Log out* action in its Session panel. Both
+are POST forms with a CSRF token. JavaScript pauses either action in a
+confirmation dialog; without JavaScript, the Account form remains a normal,
+usable POST fallback that ends the session and returns to the login page.
 
 ## Time zone
 
@@ -372,7 +378,7 @@ distinct loading states:
 | Signing in | Full-screen overlay only after the credentials are accepted |
 
 **Dashboard navigation is soft.** Internal links fetch the next page and replace
-only `<main>`, so the page never reloads. The desktop header and mobile drawer
+only `<main>`, so the page never reloads. The desktop header and mobile dock
 highlight, `<title>`, and history entry update to match. If the session has
 expired the response has no `<main>`, and the script falls back to a normal
 navigation instead of swapping in a broken page.
@@ -395,20 +401,20 @@ At desktop widths the signed-in product uses the full canvas as a production
 workspace with one horizontal header for brand, role-aware destinations, alert
 control, signed-in identity, and log-out. At phone and narrow tablet widths it
 uses a compact product bar plus a five-item lower dock for Home, Schedule,
-Checklist, alerts, and **More**. More opens the same off-canvas, role-aware
-drawer for every remaining destination. The drawer closes after a link is
-selected and supports its backdrop, **Escape**, keyboard focus wrapping, and
-reduced motion. Without JavaScript, the ordinary sidebar remains visible as a
-usable fallback.
+Checklist, alerts, and **Account**. Account opens the shared account page, where
+users can update their picture, details, and password or confirm a sign-out.
+There is no redundant off-canvas mobile menu. Without JavaScript, the ordinary
+server-rendered sidebar remains visible as a complete usable fallback, including
+its profile card and labelled sign-out form.
 
 Dashboard content uses touch-sized, compact cards and preserves a useful two-up
 status rhythm on phones before stacking only at the smallest widths. Data tables
 retain a horizontal scroll container, while the admin and member month calendars
 compact their seven-day grids to fit their cards with no nested scroll area.
 Saturday is marked in amber and Sunday in rose, with compact coloured service-
-slot chips on the month view. `mobile-nav.js` owns the drawer and dock trigger,
-while `loader.js` continues to replace only `<main>`, preserving soft navigation
-and in-place calendar updates.
+slot chips on the month view. `loader.js` enables the compact shell and continues
+to replace only `<main>`, preserving direct-dock soft navigation and in-place
+calendar updates.
 
 ## Checklist
 
@@ -467,10 +473,13 @@ when `prefers-reduced-motion: reduce` is set.
 The shared load order lives in `app/templates/partials/scripts.html`: anime.js,
 `animations.js`, `toast.js`, globally delegated `schedule.js`, globally
 delegated `checklist.js` (shared photo/camera capture), `members.js` (directory
-search), `mobile-nav.js`, `stage-scene.js`, any remaining page scripts
-(`page_scripts`), and `loader.js` last. The delegated/global scripts are loaded
-up front because soft navigation swaps content into `<main>` without executing
-fetched document script tags.
+search), `profile.js` (soft-navigation-safe account controls), `logout.js`,
+`stage-scene.js`, any remaining page scripts
+(`page_scripts`), and `loader.js` last. `loader.js` marks the compact shell as
+JavaScript-ready and synchronizes its direct Account dock link after soft
+navigation. The delegated/global scripts are loaded up front because soft
+navigation swaps content into `<main>` without executing fetched document script
+tags.
 
 ## Workspace UI system
 
