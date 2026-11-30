@@ -165,8 +165,9 @@ they click the overview card. Location names come from `LOCATIONS` in
 Operations are administrator-only. Every signed-in page renders the same shared
 production header (`templates/partials/sidebar.html`) and a role-aware mobile
 dock; administrator-only destinations are omitted unless `current_user.is_admin`.
-On JavaScript-enabled handsets, the dock goes directly to the frequent work
-routes plus Account rather than opening a second, repetitive navigation menu.
+On JavaScript-enabled handsets, administrators retain their role-aware **More**
+drawer for the expanded operations tree, while members use the fifth dock target
+for **Account** instead of a repetitive navigation drawer.
 
 | Area | Admin | Member |
 | --- | --- | --- |
@@ -228,8 +229,9 @@ The same page edits name, email, satellite, birthday, and contact number.
 
 **Getting to your account.** The signed-in identity at the right of the
 production header is the profile link. It shows your avatar or initials, name,
-and role. On a JavaScript-enabled phone, the fifth persistent dock target is
-**Account**, which opens this same account page directly.
+and role. On a JavaScript-enabled member phone, the fifth persistent dock target
+is **Account**, which opens this same account page directly. Administrators keep
+their mobile **More** drawer and can open Account from the profile shortcut.
 
 **Logging out.** The header has an accessible icon-only *Log out* control, and
 the Account page includes a labelled *Log out* action in its Session panel. Both
@@ -400,10 +402,11 @@ happens, and `prefers-reduced-motion` swaps the sweep for a static bar.
 At desktop widths the signed-in product uses the full canvas as a production
 workspace with one horizontal header for brand, role-aware destinations, alert
 control, signed-in identity, and log-out. At phone and narrow tablet widths it
-uses a compact product bar plus a five-item lower dock for Home, Schedule,
-Checklist, alerts, and **Account**. Account opens the shared account page, where
-users can update their picture, details, and password or confirm a sign-out.
-There is no redundant off-canvas mobile menu. Without JavaScript, the ordinary
+uses a compact product bar plus a five-item lower dock. Administrators keep Home,
+Schedule, Checklist, alerts, and **More**; More opens their role-aware operations
+drawer. Members use Home, Schedule, Checklist, alerts, and **Account** instead.
+Account opens the shared account page, where members can update their picture,
+details, and password or confirm a sign-out. Without JavaScript, the ordinary
 server-rendered sidebar remains visible as a complete usable fallback, including
 its profile card and labelled sign-out form.
 
@@ -412,8 +415,9 @@ status rhythm on phones before stacking only at the smallest widths. Data tables
 retain a horizontal scroll container, while the admin and member month calendars
 compact their seven-day grids to fit their cards with no nested scroll area.
 Saturday is marked in amber and Sunday in rose, with compact coloured service-
-slot chips on the month view. `loader.js` enables the compact shell and continues
-to replace only `<main>`, preserving direct-dock soft navigation and in-place
+slot chips on the month view. `mobile-nav.js` owns the administrator drawer while
+`loader.js` enables the compact shell and replaces only `<main>`, preserving
+member Account and administrator More soft-navigation state along with in-place
 calendar updates.
 
 ## Checklist
@@ -474,12 +478,12 @@ The shared load order lives in `app/templates/partials/scripts.html`: anime.js,
 `animations.js`, `toast.js`, globally delegated `schedule.js`, globally
 delegated `checklist.js` (shared photo/camera capture), `members.js` (directory
 search), `profile.js` (soft-navigation-safe account controls), `logout.js`,
-`stage-scene.js`, any remaining page scripts
-(`page_scripts`), and `loader.js` last. `loader.js` marks the compact shell as
-JavaScript-ready and synchronizes its direct Account dock link after soft
-navigation. The delegated/global scripts are loaded up front because soft
-navigation swaps content into `<main>` without executing fetched document script
-tags.
+`mobile-nav.js` (administrator More drawer), `stage-scene.js`, any remaining
+page scripts (`page_scripts`), and `loader.js` last. `loader.js` marks the
+compact shell as JavaScript-ready and synchronizes the member Account link or
+administrator More state after soft navigation. The delegated/global scripts are
+loaded up front because soft navigation swaps content into `<main>` without
+executing fetched document script tags.
 
 ## Workspace UI system
 

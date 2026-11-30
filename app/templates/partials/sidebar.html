@@ -3,9 +3,9 @@
   Shared navigation.
 
   Desktop uses the compact production header. On JavaScript-enabled handsets,
-  the five-target dock goes directly to the role-aware work destinations and
-  Account; the account screen owns profile changes and sign-out. The ordinary
-  sidebar remains a complete no-JavaScript fallback.
+  administrators retain the role-aware More drawer while members use the fifth
+  dock target for Account. The ordinary sidebar remains a complete
+  no-JavaScript fallback for both roles.
 #}
 {% set dashboard_home = 'main.overview' if current_user.is_admin else 'main.member_overview' %}
 {% if current_user.is_admin %}
@@ -16,6 +16,7 @@
     {% set mobile_checklist_endpoint = 'admin.checklist_status' %}
     {% set mobile_schedule_label = 'Schedule' %}
     {% set mobile_checklist_label = 'Checklist' %}
+    {% set mobile_primary_endpoints = [dashboard_home, mobile_schedule_endpoint, mobile_checklist_endpoint, alert_endpoint] %}
 {% else %}
     {% set alert_endpoint = 'main.notifications' %}
     {% set alert_count = unread_notifications %}
@@ -104,6 +105,11 @@
         <span class="sr-only">Open my profile</span>
     </a>
 </div>
+{% if current_user.is_admin %}
+<button class="mobile-nav-backdrop" type="button" data-mobile-nav-backdrop
+        aria-label="Close navigation" aria-hidden="true" tabindex="-1"></button>
+{% endif %}
+
 <nav class="mobile-tabbar" aria-label="Quick navigation">
     <a class="mobile-tabbar-item {{ 'active' if request.endpoint == dashboard_home }}"
        href="{{ url_for(dashboard_home) }}"
@@ -138,6 +144,17 @@
         </span>
         <span>{{ alert_label }}</span>
     </a>
+    {% if current_user.is_admin %}
+    <button class="mobile-tabbar-item mobile-tabbar-item--more {{ 'active' if request.endpoint not in mobile_primary_endpoints }}"
+            type="button" data-mobile-nav-toggle data-mobile-nav-more
+            aria-controls="dashboard-sidebar" aria-expanded="false">
+        <span class="mobile-tabbar-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h.01M12 12h.01M19 12h.01"></path></svg>
+        </span>
+        <span>More</span>
+        <span class="sr-only" data-mobile-nav-label>Open navigation</span>
+    </button>
+    {% else %}
     <a class="mobile-tabbar-item mobile-tabbar-item--account {{ 'active' if request.endpoint == 'main.profile' }}"
        href="{{ url_for('main.profile') }}"
        {% if request.endpoint == 'main.profile' %}aria-current="page"{% endif %}>
@@ -146,14 +163,28 @@
         </span>
         <span>Account</span>
     </a>
+    {% endif %}
 </nav>
 
-{# Visible only without JavaScript, where it remains the complete navigation fallback. #}
-<aside class="sidebar" aria-label="Dashboard navigation">
+{# A JavaScript-enabled admin uses this same tree as its More drawer; otherwise
+   it remains the complete navigation fallback for either role. #}
+<aside{% if current_user.is_admin %} id="dashboard-sidebar"{% endif %}
+       class="sidebar{% if current_user.is_admin %} sidebar--mobile-drawer{% endif %}"
+       {% if current_user.is_admin %}data-mobile-nav{% endif %}
+       aria-label="Dashboard navigation">
     <div class="logo">
         <strong>StandBy.</strong>
         <span class="logo-subtitle">Lighting production</span>
     </div>
+    {% if current_user.is_admin %}
+    <button class="mobile-nav-close" type="button" data-mobile-nav-close aria-label="Close navigation">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6 6 18"></path>
+        </svg>
+        <span class="sr-only">Close navigation</span>
+    </button>
+    {% endif %}
     {% if current_user.is_admin %}
     <p class="nav-label">Workspace</p>
     <nav>
